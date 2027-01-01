@@ -77,6 +77,8 @@ class Advice(unittest.TestCase):
     def test_what_was_not_measured_is_a_hypothesis(self):
         d=self.three();r=self.ask(d,"color",form="BC7");self.assertEqual("hypothesis",r["state"]);self.assertIn("stored as bc1, not bc7",r["far"]);self.assertEqual("inferred",self.ask(d,"cutout",form="DXT5")["state"])
         self.assertEqual("hypothesis",self.ask(d,"normal",form="BC5")["state"])
+        d["rows"]+=[{**r,"family":"masonry"} for r in d["rows"]];ask=lambda name:self.ask(d,"color",form="BC1",name=name)
+        r=ask("wood_floor.dds");self.assertEqual("hypothesis",r["state"]);self.assertIn("no wood was among",str(r["far"]));self.assertEqual(("inferred",[]),(ask("brick.dds")["state"],ask("brick.dds")["far"]));self.assertIn("does not say its material",str(ask("t_0012.dds")["notes"]))
         for kind in ("data","ui"):r=self.ask(d,kind);self.assertEqual(("lanczos","confirmed"),(r["method"],r["state"]))
         for bad in (("colour",{}),("color",{"scale":3}),("color",{"goal":"best"})):
             with self.assertRaises(ValueError):self.ask(d,bad[0],**bad[1])

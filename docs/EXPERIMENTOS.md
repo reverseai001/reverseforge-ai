@@ -40,3 +40,5 @@ O que já foi tentado, com o resultado e o motivo, para ninguém repetir sem raz
 | 31/12/2026 | rz-ghidra 0.9.0 no lugar do Ghidra | Mais leve, menos exato; caiu em 50 de 80 funções com DWARF | Não integrado (seção 15) |
 | 31/12/2026 | Rizin 0.9.1 `aaa` como segunda opinião | Ajuda em ARM de 32 bits; em MIPS e PowerPC não. No PowerPC os dois concordaram em 137 inícios errados | Candidato, `second-reader-arm`. Concordância não é prova |
 | 31/12/2026 | Pacote de evidências (`knowledge-pack`) pelo MCP | Não traz mais evidência pelos mesmos bytes | Não oferecido (seção 14) |
+| 01/01/2027 | Mapas normais, de rugosidade e de altura feitos só da cor (PBRify) | Mais longe do mapa verdadeiro que um mapa liso ou um valor médio, em 27 e 25 de 30 materiais | Só como comando, com aviso; nenhum plano os usa (seção 39) |
+| 01/01/2027 | Contar todo defeito apontado contra o método | O próprio original recebe os mesmos avisos em boa parte das texturas | Só conta o que o original não mostra (seção 38) |

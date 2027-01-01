@@ -1,1 +1,496 @@
-{"schema_version":1,"kind":"texture-results","made":"","side":512,"published_after":"2025-05-19","materials":0,"methods":{},"rows":[]}
+{
+ "schema_version": 1,
+ "kind": "texture-results",
+ "made": "2027-01-01",
+ "side": 512,
+ "published_after": "2025-05-19",
+ "materials": 12,
+ "methods": {
+  "bicubic": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 0.02,
+    "x4": 0.02
+   },
+   "memory_bytes": 1514213376,
+   "gpu_memory_bytes": null
+  },
+  "hdcube": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 141.35,
+    "x4": 18.26
+   },
+   "memory_bytes": 1514864640,
+   "gpu_memory_bytes": null
+  },
+  "hdcube-compact": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 5.14
+   },
+   "memory_bytes": 1514778624,
+   "gpu_memory_bytes": null
+  },
+  "hdcube3": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 239.42,
+    "x4": 31.68
+   },
+   "memory_bytes": 1513992192,
+   "gpu_memory_bytes": null
+  },
+  "hdcube4-compact": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 6.95,
+    "x4": 1.24
+   },
+   "memory_bytes": 1514168320,
+   "gpu_memory_bytes": null
+  },
+  "lanczos": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 0.07,
+    "x4": 0.06
+   },
+   "memory_bytes": 1513988096,
+   "gpu_memory_bytes": null
+  },
+  "lsdirplus-c": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 232.9,
+    "x4": 30.33
+   },
+   "memory_bytes": 1513979904,
+   "gpu_memory_bytes": null
+  },
+  "nomosuni-dat2": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 631.84,
+    "x4": 71.86
+   },
+   "memory_bytes": 2025721856,
+   "gpu_memory_bytes": null
+  },
+  "nomosuni-dat2-jpg": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 633.19,
+    "x4": 71.27
+   },
+   "memory_bytes": 2027487232,
+   "gpu_memory_bytes": null
+  },
+  "normal-rg0": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 123.72,
+    "x4": 16.14
+   },
+   "memory_bytes": 1514569728,
+   "gpu_memory_bytes": null
+  },
+  "normal-rg0-bc1": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 235.46,
+    "x4": 30.04
+   },
+   "memory_bytes": 1513877504,
+   "gpu_memory_bytes": null
+  },
+  "normal-rg0-bc7": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 114.46,
+    "x4": 15.3
+   },
+   "memory_bytes": 1514696704,
+   "gpu_memory_bytes": null
+  },
+  "pbrify-rplksrd-v3": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 103.08,
+    "x4": 13.28
+   },
+   "memory_bytes": 1514409984,
+   "gpu_memory_bytes": null
+  },
+  "pbrify-span-neutral": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 4.32,
+    "x4": 0.79
+   },
+   "memory_bytes": 1514774528,
+   "gpu_memory_bytes": null
+  },
+  "pbrify-span-v4": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 3.74,
+    "x4": 0.67
+   },
+   "memory_bytes": 1514663936,
+   "gpu_memory_bytes": null
+  },
+  "pbrify-v4": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 740.94,
+    "x4": 85.4
+   },
+   "memory_bytes": 2028904448,
+   "gpu_memory_bytes": null
+  },
+  "realistic-rescaler": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 210.64,
+    "x4": 26.69
+   },
+   "memory_bytes": 1514696704,
+   "gpu_memory_bytes": null
+  },
+  "x2plus": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 22.44
+   },
+   "memory_bytes": 1513861120,
+   "gpu_memory_bytes": null
+  },
+  "x4plus": {
+   "device": "cpu",
+   "seconds_for_a_megapixel": {
+    "x2": 237.15,
+    "x4": 31.73
+   },
+   "memory_bytes": 1514151936,
+   "gpu_memory_bytes": null
+  }
+ },
+ "maps": [
+  {
+   "map": "normal",
+   "method": "pbrify-normal-v3",
+   "textures": 30,
+   "degrees": 9.705,
+   "same_x": 0.029,
+   "same_y": 0.04,
+   "strength": 1.478
+  },
+  {
+   "map": "normal",
+   "method": "slopes of brightness",
+   "textures": 30,
+   "degrees": 7.952,
+   "same_x": 0.007,
+   "same_y": 0.034,
+   "strength": 0.696
+  },
+  {
+   "map": "normal",
+   "method": "flat",
+   "textures": 30,
+   "degrees": 7.201,
+   "same_x": 0.0,
+   "same_y": 0.0,
+   "strength": 0.119
+  },
+  {
+   "map": "roughness",
+   "method": "pbrify-roughness-v2",
+   "textures": 30,
+   "error": 70.103,
+   "level_off": -57.277,
+   "same": -0.25
+  },
+  {
+   "map": "roughness",
+   "method": "brightness turned round",
+   "textures": 30,
+   "error": 62.866,
+   "level_off": -57.258,
+   "same": 0.292
+  },
+  {
+   "map": "roughness",
+   "method": "middle value",
+   "textures": 30,
+   "error": 55.002,
+   "level_off": -39.027,
+   "same": 0.0
+  },
+  {
+   "map": "height",
+   "method": "pbrify-height",
+   "textures": 30,
+   "same": 0.075,
+   "same_slopes": 0.053
+  },
+  {
+   "map": "height",
+   "method": "brightness",
+   "textures": 30,
+   "same": 0.017,
+   "same_slopes": 0.029
+  }
+ ],
+ "rows": [
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "model", "method": "hdcube-compact", "family": "all", "textures": 12, "error": 4.2363, "ssim": 0.8302, "unlike": 0.1082, "detail": 0.6155, "in_bc7": 0.1135, "far_error": 1.5936, "lpips": 0.1845, "dists": 0.1644, "closer": 0.75, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "model", "method": "x2plus", "family": "all", "textures": 12, "error": 4.9971, "ssim": 0.7729, "unlike": 0.1511, "detail": 0.6682, "in_bc7": 0.1544, "far_error": 2.3403, "lpips": 0.2827, "dists": 0.2103, "closer": 0.33, "faults": {"blur": 0.5, "colors": 0.42, "halo": 0.08, "invented": 0.08, "seam": 0.17}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "bicubic", "family": "all", "textures": 12, "error": 4.0387, "ssim": 0.8519, "unlike": 0.1232, "detail": 0.5167, "in_bc7": 0.1239, "far_error": 1.7852, "lpips": 0.3553, "dists": 0.2074, "closer": 0.0, "faults": {}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "bicubic", "family": "ground", "textures": 2, "error": 2.1279, "ssim": 0.9253, "unlike": 0.1493, "detail": 0.447, "in_bc7": 0.1501, "far_error": 1.192, "lpips": 0.2651, "dists": 0.2288, "closer": 0.0, "faults": {}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "bicubic", "family": "masonry", "textures": 10, "error": 4.4209, "ssim": 0.8373, "unlike": 0.118, "detail": 0.5307, "in_bc7": 0.1187, "far_error": 1.9039, "lpips": 0.3734, "dists": 0.2031, "closer": 0.0, "faults": {}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "hdcube", "family": "all", "textures": 12, "error": 5.1606, "ssim": 0.769, "unlike": 0.092, "detail": 0.818, "in_bc7": 0.0964, "far_error": 1.9696, "lpips": 0.1944, "dists": 0.1848, "closer": 0.75, "faults": {"blur": 0.25, "seam": 0.08}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "hdcube", "family": "ground", "textures": 2, "error": 2.296, "ssim": 0.9055, "unlike": 0.1274, "detail": 0.5305, "in_bc7": 0.1328, "far_error": 1.1423, "lpips": 0.2143, "dists": 0.2248, "closer": 0.5, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "hdcube", "family": "masonry", "textures": 10, "error": 5.7335, "ssim": 0.7416, "unlike": 0.0849, "detail": 0.8755, "in_bc7": 0.0892, "far_error": 2.1351, "lpips": 0.1904, "dists": 0.1768, "closer": 0.8, "faults": {"blur": 0.2, "seam": 0.1}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "hdcube-compact", "family": "all", "textures": 12, "error": 4.2881, "ssim": 0.8301, "unlike": 0.1088, "detail": 0.6159, "in_bc7": 0.114, "far_error": 1.7154, "lpips": 0.1885, "dists": 0.1673, "closer": 0.75, "faults": {"blur": 0.42}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "hdcube-compact", "family": "ground", "textures": 2, "error": 2.1069, "ssim": 0.9139, "unlike": 0.1327, "detail": 0.461, "in_bc7": 0.1382, "far_error": 1.0031, "lpips": 0.1946, "dists": 0.2044, "closer": 1.0, "faults": {"blur": 1.0}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "hdcube-compact", "family": "masonry", "textures": 10, "error": 4.7243, "ssim": 0.8133, "unlike": 0.104, "detail": 0.6469, "in_bc7": 0.1092, "far_error": 1.8579, "lpips": 0.1873, "dists": 0.1599, "closer": 0.7, "faults": {"blur": 0.3}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "hdcube3", "family": "all", "textures": 12, "error": 4.9554, "ssim": 0.7779, "unlike": 0.084, "detail": 0.8488, "in_bc7": 0.0898, "far_error": 1.8408, "lpips": 0.1718, "dists": 0.1721, "closer": 1.0, "faults": {"blur": 0.08, "seam": 0.08}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "hdcube3", "family": "ground", "textures": 2, "error": 2.4988, "ssim": 0.8837, "unlike": 0.1121, "detail": 0.7435, "in_bc7": 0.1181, "far_error": 1.1088, "lpips": 0.1739, "dists": 0.2027, "closer": 1.0, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "hdcube3", "family": "masonry", "textures": 10, "error": 5.4467, "ssim": 0.7567, "unlike": 0.0783, "detail": 0.8698, "in_bc7": 0.0842, "far_error": 1.9872, "lpips": 0.1714, "dists": 0.166, "closer": 1.0, "faults": {"seam": 0.1}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "hdcube4-compact", "family": "all", "textures": 12, "error": 4.5383, "ssim": 0.8076, "unlike": 0.1092, "detail": 0.7622, "in_bc7": 0.1134, "far_error": 1.8094, "lpips": 0.1764, "dists": 0.1603, "closer": 0.58, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "hdcube4-compact", "family": "ground", "textures": 2, "error": 2.231, "ssim": 0.9063, "unlike": 0.1096, "detail": 0.6735, "in_bc7": 0.1143, "far_error": 1.0831, "lpips": 0.1541, "dists": 0.1756, "closer": 1.0, "faults": {"blur": 1.0}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "hdcube4-compact", "family": "masonry", "textures": 10, "error": 4.9997, "ssim": 0.7878, "unlike": 0.1091, "detail": 0.78, "in_bc7": 0.1133, "far_error": 1.9546, "lpips": 0.1808, "dists": 0.1573, "closer": 0.5, "faults": {"blur": 0.4}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "lanczos", "family": "all", "textures": 12, "error": 4.0919, "ssim": 0.8525, "unlike": 0.1151, "detail": 0.5733, "in_bc7": 0.1163, "far_error": 1.7888, "lpips": 0.4083, "dists": 0.2108, "closer": null, "faults": {}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "lanczos", "family": "ground", "textures": 2, "error": 2.1679, "ssim": 0.9247, "unlike": 0.1434, "detail": 0.506, "in_bc7": 0.1447, "far_error": 1.1974, "lpips": 0.2822, "dists": 0.231, "closer": null, "faults": {}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "lanczos", "family": "masonry", "textures": 10, "error": 4.4767, "ssim": 0.8381, "unlike": 0.1094, "detail": 0.5867, "in_bc7": 0.1106, "far_error": 1.9071, "lpips": 0.4335, "dists": 0.2068, "closer": null, "faults": {}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "lsdirplus-c", "family": "all", "textures": 12, "error": 5.7483, "ssim": 0.7498, "unlike": 0.1077, "detail": 1.091, "in_bc7": 0.1056, "far_error": 2.0517, "lpips": 0.2027, "dists": 0.1846, "closer": 0.67, "faults": {"blur": 0.08, "colors": 0.08, "halo": 0.08}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "lsdirplus-c", "family": "ground", "textures": 2, "error": 2.7247, "ssim": 0.8623, "unlike": 0.0917, "detail": 1.0285, "in_bc7": 0.0943, "far_error": 1.1163, "lpips": 0.164, "dists": 0.1998, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "lsdirplus-c", "family": "masonry", "textures": 10, "error": 6.353, "ssim": 0.7273, "unlike": 0.1109, "detail": 1.1035, "in_bc7": 0.1078, "far_error": 2.2387, "lpips": 0.2104, "dists": 0.1815, "closer": 0.6, "faults": {"blur": 0.1, "colors": 0.1, "halo": 0.1}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "nomosuni-dat2", "family": "all", "textures": 12, "error": 4.7468, "ssim": 0.8013, "unlike": 0.1036, "detail": 0.7972, "in_bc7": 0.1038, "far_error": 1.8343, "lpips": 0.1792, "dists": 0.2003, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "nomosuni-dat2", "family": "ground", "textures": 2, "error": 2.4139, "ssim": 0.9014, "unlike": 0.1291, "detail": 0.7195, "in_bc7": 0.1306, "far_error": 1.2052, "lpips": 0.1899, "dists": 0.2046, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "nomosuni-dat2", "family": "masonry", "textures": 10, "error": 5.2134, "ssim": 0.7813, "unlike": 0.0985, "detail": 0.8127, "in_bc7": 0.0984, "far_error": 1.9601, "lpips": 0.1771, "dists": 0.1995, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "nomosuni-dat2-jpg", "family": "all", "textures": 12, "error": 4.4977, "ssim": 0.8131, "unlike": 0.1315, "detail": 0.6225, "in_bc7": 0.1335, "far_error": 1.9684, "lpips": 0.2034, "dists": 0.1707, "closer": 0.33, "faults": {"blur": 0.58, "colors": 0.08, "seam": 0.08}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "nomosuni-dat2-jpg", "family": "ground", "textures": 2, "error": 2.2037, "ssim": 0.9118, "unlike": 0.1531, "detail": 0.4765, "in_bc7": 0.1546, "far_error": 1.1548, "lpips": 0.2074, "dists": 0.2122, "closer": 0.5, "faults": {"blur": 1.0}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "nomosuni-dat2-jpg", "family": "masonry", "textures": 10, "error": 4.9565, "ssim": 0.7934, "unlike": 0.1271, "detail": 0.6517, "in_bc7": 0.1292, "far_error": 2.1311, "lpips": 0.2026, "dists": 0.1624, "closer": 0.3, "faults": {"blur": 0.5, "colors": 0.1, "seam": 0.1}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "pbrify-rplksrd-v3", "family": "all", "textures": 12, "error": 4.6808, "ssim": 0.8021, "unlike": 0.0985, "detail": 0.8111, "in_bc7": 0.1027, "far_error": 1.7736, "lpips": 0.1918, "dists": 0.1622, "closer": 0.75, "faults": {"blur": 0.25, "halo": 0.08, "seam": 0.25}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "pbrify-rplksrd-v3", "family": "ground", "textures": 2, "error": 2.3098, "ssim": 0.9014, "unlike": 0.0966, "detail": 0.721, "in_bc7": 0.1049, "far_error": 1.1123, "lpips": 0.1283, "dists": 0.1604, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "pbrify-rplksrd-v3", "family": "masonry", "textures": 10, "error": 5.155, "ssim": 0.7822, "unlike": 0.0988, "detail": 0.8291, "in_bc7": 0.1023, "far_error": 1.9059, "lpips": 0.2045, "dists": 0.1626, "closer": 0.7, "faults": {"blur": 0.3, "halo": 0.1, "seam": 0.3}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "pbrify-span-neutral", "family": "all", "textures": 12, "error": 4.4076, "ssim": 0.8121, "unlike": 0.1117, "detail": 0.6686, "in_bc7": 0.1177, "far_error": 1.7916, "lpips": 0.174, "dists": 0.1649, "closer": 0.5, "faults": {"blur": 0.58}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "pbrify-span-neutral", "family": "ground", "textures": 2, "error": 2.2176, "ssim": 0.9071, "unlike": 0.1185, "detail": 0.599, "in_bc7": 0.125, "far_error": 1.1079, "lpips": 0.1601, "dists": 0.1883, "closer": 1.0, "faults": {"blur": 1.0}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "pbrify-span-neutral", "family": "masonry", "textures": 10, "error": 4.8457, "ssim": 0.7931, "unlike": 0.1103, "detail": 0.6825, "in_bc7": 0.1162, "far_error": 1.9284, "lpips": 0.1768, "dists": 0.1602, "closer": 0.4, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "pbrify-span-v4", "family": "all", "textures": 12, "error": 4.4413, "ssim": 0.8094, "unlike": 0.1075, "detail": 0.6943, "in_bc7": 0.113, "far_error": 1.8128, "lpips": 0.1702, "dists": 0.1595, "closer": 0.5, "faults": {"blur": 0.33}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "pbrify-span-v4", "family": "ground", "textures": 2, "error": 2.2417, "ssim": 0.9062, "unlike": 0.1145, "detail": 0.6335, "in_bc7": 0.1204, "far_error": 1.1158, "lpips": 0.1575, "dists": 0.1806, "closer": 1.0, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "pbrify-span-v4", "family": "masonry", "textures": 10, "error": 4.8812, "ssim": 0.7901, "unlike": 0.1061, "detail": 0.7064, "in_bc7": 0.1116, "far_error": 1.9523, "lpips": 0.1727, "dists": 0.1553, "closer": 0.4, "faults": {"blur": 0.3}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "pbrify-v4", "family": "all", "textures": 12, "error": 4.6023, "ssim": 0.8114, "unlike": 0.0918, "detail": 0.9516, "in_bc7": 0.0953, "far_error": 1.7587, "lpips": 0.1782, "dists": 0.1505, "closer": 0.92, "faults": {"blur": 0.08, "halo": 0.08, "seam": 0.17}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "pbrify-v4", "family": "ground", "textures": 2, "error": 2.5301, "ssim": 0.8923, "unlike": 0.1235, "detail": 1.0095, "in_bc7": 0.128, "far_error": 1.2429, "lpips": 0.1651, "dists": 0.1811, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "pbrify-v4", "family": "masonry", "textures": 10, "error": 5.0168, "ssim": 0.7952, "unlike": 0.0855, "detail": 0.94, "in_bc7": 0.0887, "far_error": 1.8618, "lpips": 0.1809, "dists": 0.1444, "closer": 0.9, "faults": {"blur": 0.1, "halo": 0.1, "seam": 0.2}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "realistic-rescaler", "family": "all", "textures": 12, "error": 5.1763, "ssim": 0.7534, "unlike": 0.1295, "detail": 0.7849, "in_bc7": 0.1362, "far_error": 2.3369, "lpips": 0.2274, "dists": 0.2284, "closer": 0.33, "faults": {"blur": 0.67, "colors": 0.17, "invented": 0.08, "seam": 0.17}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "realistic-rescaler", "family": "ground", "textures": 2, "error": 2.7742, "ssim": 0.8518, "unlike": 0.0898, "detail": 0.9235, "in_bc7": 0.0964, "far_error": 1.1377, "lpips": 0.1764, "dists": 0.2198, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "realistic-rescaler", "family": "masonry", "textures": 10, "error": 5.6567, "ssim": 0.7337, "unlike": 0.1374, "detail": 0.7572, "in_bc7": 0.1442, "far_error": 2.5768, "lpips": 0.2376, "dists": 0.2301, "closer": 0.2, "faults": {"blur": 0.8, "colors": 0.2, "invented": 0.1, "seam": 0.2}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "x2plus", "family": "all", "textures": 12, "error": 4.8864, "ssim": 0.7732, "unlike": 0.1425, "detail": 0.6713, "in_bc7": 0.1461, "far_error": 2.0655, "lpips": 0.2887, "dists": 0.2096, "closer": 0.42, "faults": {"blur": 0.5, "colors": 0.08, "halo": 0.08, "invented": 0.08, "seam": 0.17}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "x2plus", "family": "ground", "textures": 2, "error": 3.6488, "ssim": 0.8242, "unlike": 0.1563, "detail": 1.055, "in_bc7": 0.1605, "far_error": 1.7896, "lpips": 0.2787, "dists": 0.2645, "closer": 0.5, "faults": {"halo": 0.5, "invented": 0.5, "seam": 0.5}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "x2plus", "family": "masonry", "textures": 10, "error": 5.1339, "ssim": 0.763, "unlike": 0.1397, "detail": 0.5946, "in_bc7": 0.1432, "far_error": 2.1207, "lpips": 0.2907, "dists": 0.1986, "closer": 0.4, "faults": {"blur": 0.6, "colors": 0.1, "seam": 0.1}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "x4plus", "family": "all", "textures": 12, "error": 4.6134, "ssim": 0.7965, "unlike": 0.1569, "detail": 0.5649, "in_bc7": 0.1608, "far_error": 2.077, "lpips": 0.2686, "dists": 0.212, "closer": 0.08, "faults": {"blur": 0.67, "seam": 0.08}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "x4plus", "family": "ground", "textures": 2, "error": 2.2654, "ssim": 0.8965, "unlike": 0.177, "detail": 0.394, "in_bc7": 0.1817, "far_error": 1.1541, "lpips": 0.2765, "dists": 0.2601, "closer": 0.0, "faults": {"blur": 1.0}},
+  {"kind": "color", "scale": 2, "stored": "bc1", "tones": "source", "method": "x4plus", "family": "masonry", "textures": 10, "error": 5.083, "ssim": 0.7765, "unlike": 0.1528, "detail": 0.5991, "in_bc7": 0.1566, "far_error": 2.2616, "lpips": 0.267, "dists": 0.2023, "closer": 0.1, "faults": {"blur": 0.6, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "model", "method": "hdcube", "family": "all", "textures": 12, "error": 7.5817, "ssim": 0.6263, "unlike": 0.1287, "detail": 0.8774, "in_bc7": 0.1345, "far_error": 3.943, "lpips": 0.336, "dists": 0.2531, "closer": 0.92, "faults": {"blur": 0.08, "colors": 0.83, "edge": 0.17, "halo": 0.08, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "model", "method": "hdcube3", "family": "all", "textures": 12, "error": 6.8378, "ssim": 0.6499, "unlike": 0.1174, "detail": 0.8335, "in_bc7": 0.1242, "far_error": 3.1069, "lpips": 0.3038, "dists": 0.2419, "closer": 1.0, "faults": {"colors": 0.42, "edge": 0.17, "halo": 0.08, "seam": 0.17}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "model", "method": "hdcube4-compact", "family": "all", "textures": 12, "error": 6.3882, "ssim": 0.6633, "unlike": 0.1325, "detail": 0.8927, "in_bc7": 0.1397, "far_error": 2.5563, "lpips": 0.2825, "dists": 0.233, "closer": 0.92, "faults": {"blur": 0.17, "colors": 0.08, "edge": 0.17, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "model", "method": "lsdirplus-c", "family": "all", "textures": 12, "error": 8.0955, "ssim": 0.6096, "unlike": 0.1305, "detail": 1.1521, "in_bc7": 0.1319, "far_error": 3.6608, "lpips": 0.3241, "dists": 0.231, "closer": 0.92, "faults": {"blur": 0.08, "colors": 0.58, "edge": 0.17, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "model", "method": "nomosuni-dat2", "family": "all", "textures": 12, "error": 6.3858, "ssim": 0.6662, "unlike": 0.1231, "detail": 0.7612, "in_bc7": 0.1257, "far_error": 2.5219, "lpips": 0.3168, "dists": 0.2959, "closer": 1.0, "faults": {"edge": 0.08, "seam": 0.17}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "model", "method": "nomosuni-dat2-jpg", "family": "all", "textures": 12, "error": 7.1255, "ssim": 0.6865, "unlike": 0.1502, "detail": 0.659, "in_bc7": 0.152, "far_error": 4.5203, "lpips": 0.2897, "dists": 0.2363, "closer": 0.92, "faults": {"blur": 0.5, "colors": 0.5, "edge": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "model", "method": "pbrify-rplksrd-v3", "family": "all", "textures": 12, "error": 6.5226, "ssim": 0.6902, "unlike": 0.1427, "detail": 0.6469, "in_bc7": 0.1474, "far_error": 3.2217, "lpips": 0.3234, "dists": 0.2448, "closer": 0.92, "faults": {"blur": 0.17, "colors": 0.67, "edge": 0.17, "halo": 0.08, "seam": 0.17}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "model", "method": "pbrify-span-neutral", "family": "all", "textures": 12, "error": 5.9134, "ssim": 0.6939, "unlike": 0.1448, "detail": 0.5946, "in_bc7": 0.1514, "far_error": 2.5176, "lpips": 0.2832, "dists": 0.2387, "closer": 0.92, "faults": {"blur": 0.42, "colors": 0.25}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "model", "method": "pbrify-span-v4", "family": "all", "textures": 12, "error": 6.0017, "ssim": 0.6888, "unlike": 0.1352, "detail": 0.6436, "in_bc7": 0.1409, "far_error": 2.5822, "lpips": 0.2712, "dists": 0.2289, "closer": 1.0, "faults": {"blur": 0.33}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "model", "method": "pbrify-v4", "family": "all", "textures": 12, "error": 6.3641, "ssim": 0.6863, "unlike": 0.1318, "detail": 0.8341, "in_bc7": 0.1336, "far_error": 2.9783, "lpips": 0.3061, "dists": 0.2092, "closer": 1.0, "faults": {"colors": 0.58, "edge": 0.17, "halo": 0.08, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "model", "method": "realistic-rescaler", "family": "all", "textures": 12, "error": 7.2758, "ssim": 0.6057, "unlike": 0.1428, "detail": 1.0892, "in_bc7": 0.1465, "far_error": 3.5474, "lpips": 0.3387, "dists": 0.2901, "closer": 0.83, "faults": {"blur": 0.5, "colors": 0.5, "edge": 0.17, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "model", "method": "x4plus", "family": "all", "textures": 12, "error": 5.9741, "ssim": 0.7034, "unlike": 0.1924, "detail": 0.5294, "in_bc7": 0.1956, "far_error": 3.0416, "lpips": 0.35, "dists": 0.2586, "closer": 0.5, "faults": {"blur": 0.33, "colors": 0.25, "edge": 0.25, "halo": 0.08, "seam": 0.25}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "bicubic", "family": "all", "textures": 12, "error": 5.2886, "ssim": 0.7397, "unlike": 0.1976, "detail": 0.2852, "in_bc7": 0.1963, "far_error": 2.3917, "lpips": 0.6095, "dists": 0.2961, "closer": 0.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "bicubic", "family": "ground", "textures": 2, "error": 2.5153, "ssim": 0.888, "unlike": 0.2048, "detail": 0.2035, "in_bc7": 0.2031, "far_error": 1.4093, "lpips": 0.4566, "dists": 0.3156, "closer": 0.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "bicubic", "family": "masonry", "textures": 10, "error": 5.8433, "ssim": 0.71, "unlike": 0.1961, "detail": 0.3015, "in_bc7": 0.195, "far_error": 2.5882, "lpips": 0.6401, "dists": 0.2922, "closer": 0.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "hdcube", "family": "all", "textures": 12, "error": 7.0303, "ssim": 0.6265, "unlike": 0.126, "detail": 0.8783, "in_bc7": 0.1316, "far_error": 2.9534, "lpips": 0.3337, "dists": 0.2532, "closer": 1.0, "faults": {"blur": 0.08, "colors": 0.08, "edge": 0.17, "halo": 0.08, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "hdcube", "family": "ground", "textures": 2, "error": 2.8997, "ssim": 0.8523, "unlike": 0.1659, "detail": 0.564, "in_bc7": 0.1713, "far_error": 1.4756, "lpips": 0.3224, "dists": 0.2865, "closer": 1.0, "faults": {"halo": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "hdcube", "family": "masonry", "textures": 10, "error": 7.8564, "ssim": 0.5814, "unlike": 0.118, "detail": 0.9412, "in_bc7": 0.1236, "far_error": 3.249, "lpips": 0.336, "dists": 0.2465, "closer": 1.0, "faults": {"blur": 0.1, "colors": 0.1, "edge": 0.2, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "hdcube3", "family": "all", "textures": 12, "error": 6.6007, "ssim": 0.6501, "unlike": 0.1162, "detail": 0.8342, "in_bc7": 0.1229, "far_error": 2.7107, "lpips": 0.3048, "dists": 0.2414, "closer": 1.0, "faults": {"edge": 0.17, "halo": 0.08, "seam": 0.17}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "hdcube3", "family": "ground", "textures": 2, "error": 2.9372, "ssim": 0.8433, "unlike": 0.1407, "detail": 0.6355, "in_bc7": 0.1472, "far_error": 1.4803, "lpips": 0.2644, "dists": 0.2544, "closer": 1.0, "faults": {"halo": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "hdcube3", "family": "masonry", "textures": 10, "error": 7.3334, "ssim": 0.6115, "unlike": 0.1113, "detail": 0.8739, "in_bc7": 0.1181, "far_error": 2.9568, "lpips": 0.3128, "dists": 0.2388, "closer": 1.0, "faults": {"edge": 0.2, "seam": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "hdcube4-compact", "family": "all", "textures": 12, "error": 6.3905, "ssim": 0.6633, "unlike": 0.1308, "detail": 0.8928, "in_bc7": 0.1379, "far_error": 2.5646, "lpips": 0.2854, "dists": 0.232, "closer": 0.92, "faults": {"blur": 0.17, "colors": 0.08, "edge": 0.17, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "hdcube4-compact", "family": "ground", "textures": 2, "error": 2.7934, "ssim": 0.8538, "unlike": 0.1118, "detail": 0.732, "in_bc7": 0.1182, "far_error": 1.3075, "lpips": 0.2022, "dists": 0.2072, "closer": 1.0, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "hdcube4-compact", "family": "masonry", "textures": 10, "error": 7.1099, "ssim": 0.6251, "unlike": 0.1346, "detail": 0.925, "in_bc7": 0.1419, "far_error": 2.8161, "lpips": 0.302, "dists": 0.237, "closer": 0.9, "faults": {"blur": 0.1, "colors": 0.1, "edge": 0.2, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "lanczos", "family": "all", "textures": 12, "error": 5.3294, "ssim": 0.7395, "unlike": 0.1846, "detail": 0.3119, "in_bc7": 0.1837, "far_error": 2.3997, "lpips": 0.6311, "dists": 0.301, "closer": null, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "lanczos", "family": "ground", "textures": 2, "error": 2.5483, "ssim": 0.8875, "unlike": 0.1941, "detail": 0.2295, "in_bc7": 0.1928, "far_error": 1.4302, "lpips": 0.4717, "dists": 0.3163, "closer": null, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "lanczos", "family": "masonry", "textures": 10, "error": 5.8857, "ssim": 0.7099, "unlike": 0.1827, "detail": 0.3284, "in_bc7": 0.182, "far_error": 2.5936, "lpips": 0.663, "dists": 0.298, "closer": null, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "lsdirplus-c", "family": "all", "textures": 12, "error": 7.799, "ssim": 0.61, "unlike": 0.1274, "detail": 1.1526, "in_bc7": 0.1283, "far_error": 3.0511, "lpips": 0.3219, "dists": 0.2294, "closer": 0.92, "faults": {"blur": 0.08, "colors": 0.08, "edge": 0.17, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "lsdirplus-c", "family": "ground", "textures": 2, "error": 3.2366, "ssim": 0.8127, "unlike": 0.0998, "detail": 0.9315, "in_bc7": 0.1043, "far_error": 1.391, "lpips": 0.2057, "dists": 0.2095, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "lsdirplus-c", "family": "masonry", "textures": 10, "error": 8.7114, "ssim": 0.5695, "unlike": 0.1329, "detail": 1.1968, "in_bc7": 0.1331, "far_error": 3.3832, "lpips": 0.3451, "dists": 0.2334, "closer": 0.9, "faults": {"blur": 0.1, "colors": 0.1, "edge": 0.2, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "nomosuni-dat2", "family": "all", "textures": 12, "error": 6.3728, "ssim": 0.6663, "unlike": 0.1225, "detail": 0.7616, "in_bc7": 0.1247, "far_error": 2.4491, "lpips": 0.3155, "dists": 0.2952, "closer": 1.0, "faults": {"edge": 0.08, "seam": 0.17}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "nomosuni-dat2", "family": "ground", "textures": 2, "error": 2.8879, "ssim": 0.8558, "unlike": 0.1352, "detail": 0.6355, "in_bc7": 0.1388, "far_error": 1.4087, "lpips": 0.2782, "dists": 0.259, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "nomosuni-dat2", "family": "masonry", "textures": 10, "error": 7.0698, "ssim": 0.6283, "unlike": 0.1199, "detail": 0.7868, "in_bc7": 0.1218, "far_error": 2.6572, "lpips": 0.3229, "dists": 0.3025, "closer": 1.0, "faults": {"edge": 0.1, "seam": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "nomosuni-dat2-jpg", "family": "all", "textures": 12, "error": 6.0999, "ssim": 0.6873, "unlike": 0.1452, "detail": 0.6597, "in_bc7": 0.1467, "far_error": 2.5781, "lpips": 0.2927, "dists": 0.2369, "closer": 1.0, "faults": {"blur": 0.5, "edge": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "nomosuni-dat2-jpg", "family": "ground", "textures": 2, "error": 2.6022, "ssim": 0.876, "unlike": 0.1666, "detail": 0.4495, "in_bc7": 0.167, "far_error": 1.3097, "lpips": 0.2409, "dists": 0.2457, "closer": 1.0, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "nomosuni-dat2-jpg", "family": "masonry", "textures": 10, "error": 6.7995, "ssim": 0.6496, "unlike": 0.1409, "detail": 0.7017, "in_bc7": 0.1426, "far_error": 2.8318, "lpips": 0.303, "dists": 0.2352, "closer": 1.0, "faults": {"blur": 0.5, "edge": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "pbrify-rplksrd-v3", "family": "all", "textures": 12, "error": 6.1128, "ssim": 0.6902, "unlike": 0.1395, "detail": 0.6474, "in_bc7": 0.1437, "far_error": 2.4881, "lpips": 0.3223, "dists": 0.2437, "closer": 0.92, "faults": {"blur": 0.17, "colors": 0.08, "edge": 0.17, "seam": 0.17}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "pbrify-rplksrd-v3", "family": "ground", "textures": 2, "error": 2.5236, "ssim": 0.8808, "unlike": 0.162, "detail": 0.325, "in_bc7": 0.1688, "far_error": 1.3337, "lpips": 0.2773, "dists": 0.2759, "closer": 1.0, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "pbrify-rplksrd-v3", "family": "masonry", "textures": 10, "error": 6.8307, "ssim": 0.6521, "unlike": 0.135, "detail": 0.7119, "in_bc7": 0.1387, "far_error": 2.719, "lpips": 0.3312, "dists": 0.2373, "closer": 0.9, "faults": {"blur": 0.1, "colors": 0.1, "edge": 0.2, "seam": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "pbrify-span-neutral", "family": "all", "textures": 12, "error": 5.8356, "ssim": 0.6939, "unlike": 0.1438, "detail": 0.5948, "in_bc7": 0.1501, "far_error": 2.4424, "lpips": 0.2841, "dists": 0.2392, "closer": 0.92, "faults": {"blur": 0.33}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "pbrify-span-neutral", "family": "ground", "textures": 2, "error": 2.6187, "ssim": 0.8705, "unlike": 0.1417, "detail": 0.473, "in_bc7": 0.1484, "far_error": 1.3397, "lpips": 0.2263, "dists": 0.2355, "closer": 1.0, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "pbrify-span-neutral", "family": "masonry", "textures": 10, "error": 6.479, "ssim": 0.6586, "unlike": 0.1442, "detail": 0.6192, "in_bc7": 0.1505, "far_error": 2.6629, "lpips": 0.2956, "dists": 0.2399, "closer": 0.9, "faults": {"blur": 0.3}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "pbrify-span-v4", "family": "all", "textures": 12, "error": 5.8973, "ssim": 0.6888, "unlike": 0.134, "detail": 0.6438, "in_bc7": 0.1396, "far_error": 2.4469, "lpips": 0.2656, "dists": 0.2291, "closer": 1.0, "faults": {"blur": 0.33}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "pbrify-span-v4", "family": "ground", "textures": 2, "error": 2.6776, "ssim": 0.8667, "unlike": 0.1353, "detail": 0.524, "in_bc7": 0.1409, "far_error": 1.3581, "lpips": 0.2237, "dists": 0.2228, "closer": 1.0, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "pbrify-span-v4", "family": "masonry", "textures": 10, "error": 6.5413, "ssim": 0.6532, "unlike": 0.1338, "detail": 0.6678, "in_bc7": 0.1394, "far_error": 2.6647, "lpips": 0.274, "dists": 0.2303, "closer": 1.0, "faults": {"blur": 0.3}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "pbrify-v4", "family": "all", "textures": 12, "error": 6.093, "ssim": 0.6864, "unlike": 0.1305, "detail": 0.8342, "in_bc7": 0.1324, "far_error": 2.5216, "lpips": 0.3071, "dists": 0.2095, "closer": 1.0, "faults": {"colors": 0.08, "edge": 0.17, "halo": 0.08, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "pbrify-v4", "family": "ground", "textures": 2, "error": 3.2201, "ssim": 0.8289, "unlike": 0.1275, "detail": 0.8875, "in_bc7": 0.1322, "far_error": 1.5995, "lpips": 0.2684, "dists": 0.2147, "closer": 1.0, "faults": {"halo": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "pbrify-v4", "family": "masonry", "textures": 10, "error": 6.6675, "ssim": 0.6579, "unlike": 0.1311, "detail": 0.8235, "in_bc7": 0.1324, "far_error": 2.706, "lpips": 0.3148, "dists": 0.2085, "closer": 1.0, "faults": {"colors": 0.1, "edge": 0.2, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "realistic-rescaler", "family": "all", "textures": 12, "error": 7.1869, "ssim": 0.606, "unlike": 0.1399, "detail": 1.0898, "in_bc7": 0.143, "far_error": 3.3455, "lpips": 0.3393, "dists": 0.2866, "closer": 0.92, "faults": {"blur": 0.5, "colors": 0.17, "edge": 0.17, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "realistic-rescaler", "family": "ground", "textures": 2, "error": 3.8518, "ssim": 0.7484, "unlike": 0.1067, "detail": 1.252, "in_bc7": 0.1119, "far_error": 1.5869, "lpips": 0.2588, "dists": 0.2755, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "realistic-rescaler", "family": "masonry", "textures": 10, "error": 7.854, "ssim": 0.5775, "unlike": 0.1465, "detail": 1.0574, "in_bc7": 0.1492, "far_error": 3.6972, "lpips": 0.3553, "dists": 0.2888, "closer": 0.9, "faults": {"blur": 0.6, "colors": 0.2, "edge": 0.2, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "x4plus", "family": "all", "textures": 12, "error": 5.9099, "ssim": 0.7034, "unlike": 0.1859, "detail": 0.5308, "in_bc7": 0.1887, "far_error": 2.8917, "lpips": 0.3547, "dists": 0.2562, "closer": 0.42, "faults": {"blur": 0.33, "colors": 0.08, "edge": 0.25, "halo": 0.08, "seam": 0.25}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "x4plus", "family": "ground", "textures": 2, "error": 2.7595, "ssim": 0.8549, "unlike": 0.2011, "detail": 0.466, "in_bc7": 0.205, "far_error": 1.553, "lpips": 0.3471, "dists": 0.3049, "closer": 0.5, "faults": {"blur": 0.5, "halo": 0.5, "seam": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "bc1", "tones": "source", "method": "x4plus", "family": "masonry", "textures": 10, "error": 6.54, "ssim": 0.6731, "unlike": 0.1828, "detail": 0.5438, "in_bc7": 0.1854, "far_error": 3.1595, "lpips": 0.3563, "dists": 0.2465, "closer": 0.4, "faults": {"blur": 0.3, "colors": 0.1, "edge": 0.3, "seam": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "bicubic", "family": "all", "textures": 12, "error": 4.718, "ssim": 0.7489, "unlike": 0.1818, "detail": 0.2637, "in_bc7": 0.1816, "far_error": 1.3425, "lpips": 0.5398, "dists": 0.2904, "closer": 0.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "bicubic", "family": "ground", "textures": 2, "error": 2.0679, "ssim": 0.8918, "unlike": 0.1714, "detail": 0.195, "in_bc7": 0.1731, "far_error": 0.5967, "lpips": 0.3902, "dists": 0.3123, "closer": 0.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "bicubic", "family": "masonry", "textures": 10, "error": 5.248, "ssim": 0.7203, "unlike": 0.1839, "detail": 0.2775, "in_bc7": 0.1833, "far_error": 1.4916, "lpips": 0.5697, "dists": 0.286, "closer": 0.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "hdcube", "family": "all", "textures": 12, "error": 6.1202, "ssim": 0.6683, "unlike": 0.1233, "detail": 0.7094, "in_bc7": 0.1308, "far_error": 2.1968, "lpips": 0.3012, "dists": 0.2465, "closer": 0.83, "faults": {"blur": 0.17, "colors": 0.08, "edge": 0.17, "seam": 0.25}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "hdcube", "family": "ground", "textures": 2, "error": 2.3751, "ssim": 0.8734, "unlike": 0.1706, "detail": 0.3815, "in_bc7": 0.1779, "far_error": 0.8978, "lpips": 0.3039, "dists": 0.2853, "closer": 0.5, "faults": {"blur": 0.5, "seam": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "hdcube", "family": "masonry", "textures": 10, "error": 6.8692, "ssim": 0.6273, "unlike": 0.1139, "detail": 0.775, "in_bc7": 0.1215, "far_error": 2.4567, "lpips": 0.3007, "dists": 0.2388, "closer": 0.9, "faults": {"blur": 0.1, "colors": 0.1, "edge": 0.2, "seam": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "hdcube3", "family": "all", "textures": 12, "error": 5.6127, "ssim": 0.7001, "unlike": 0.125, "detail": 0.6288, "in_bc7": 0.132, "far_error": 1.8793, "lpips": 0.2792, "dists": 0.242, "closer": 0.83, "faults": {"edge": 0.17, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "hdcube3", "family": "ground", "textures": 2, "error": 2.5276, "ssim": 0.8606, "unlike": 0.145, "detail": 0.512, "in_bc7": 0.1538, "far_error": 0.9485, "lpips": 0.255, "dists": 0.2663, "closer": 0.5, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "hdcube3", "family": "masonry", "textures": 10, "error": 6.2297, "ssim": 0.668, "unlike": 0.121, "detail": 0.6522, "in_bc7": 0.1276, "far_error": 2.0655, "lpips": 0.2841, "dists": 0.2371, "closer": 0.9, "faults": {"edge": 0.2, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "hdcube4-compact", "family": "all", "textures": 12, "error": 5.6796, "ssim": 0.695, "unlike": 0.1381, "detail": 0.7703, "in_bc7": 0.1456, "far_error": 1.8085, "lpips": 0.2655, "dists": 0.2309, "closer": 0.92, "faults": {"blur": 0.17, "colors": 0.08, "edge": 0.08, "seam": 0.33}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "hdcube4-compact", "family": "ground", "textures": 2, "error": 2.4579, "ssim": 0.8635, "unlike": 0.1203, "detail": 0.6615, "in_bc7": 0.131, "far_error": 0.7715, "lpips": 0.1878, "dists": 0.2145, "closer": 1.0, "faults": {"blur": 0.5, "seam": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "hdcube4-compact", "family": "masonry", "textures": 10, "error": 6.3239, "ssim": 0.6613, "unlike": 0.1417, "detail": 0.7921, "in_bc7": 0.1485, "far_error": 2.0159, "lpips": 0.281, "dists": 0.2341, "closer": 0.9, "faults": {"blur": 0.1, "colors": 0.1, "edge": 0.1, "seam": 0.3}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "lanczos", "family": "all", "textures": 12, "error": 4.6989, "ssim": 0.7509, "unlike": 0.1675, "detail": 0.2828, "in_bc7": 0.1677, "far_error": 1.2545, "lpips": 0.5569, "dists": 0.2921, "closer": null, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "lanczos", "family": "ground", "textures": 2, "error": 2.0768, "ssim": 0.8918, "unlike": 0.1607, "detail": 0.2115, "in_bc7": 0.1633, "far_error": 0.5745, "lpips": 0.3942, "dists": 0.3106, "closer": null, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "lanczos", "family": "masonry", "textures": 10, "error": 5.2233, "ssim": 0.7227, "unlike": 0.1689, "detail": 0.2971, "in_bc7": 0.1686, "far_error": 1.3905, "lpips": 0.5895, "dists": 0.2884, "closer": null, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "lsdirplus-c", "family": "all", "textures": 12, "error": 6.3298, "ssim": 0.6725, "unlike": 0.0912, "detail": 0.9126, "in_bc7": 0.0988, "far_error": 1.9156, "lpips": 0.2207, "dists": 0.1974, "closer": 1.0, "faults": {"colors": 0.08, "edge": 0.17, "seam": 0.17}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "lsdirplus-c", "family": "ground", "textures": 2, "error": 2.9448, "ssim": 0.8213, "unlike": 0.0924, "detail": 0.913, "in_bc7": 0.1026, "far_error": 0.8509, "lpips": 0.1628, "dists": 0.2097, "closer": 1.0, "faults": {"seam": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "lsdirplus-c", "family": "masonry", "textures": 10, "error": 7.0068, "ssim": 0.6427, "unlike": 0.091, "detail": 0.9125, "in_bc7": 0.098, "far_error": 2.1286, "lpips": 0.2323, "dists": 0.1949, "closer": 1.0, "faults": {"colors": 0.1, "edge": 0.2, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "nomosuni-dat2", "family": "all", "textures": 12, "error": 5.3906, "ssim": 0.7139, "unlike": 0.0916, "detail": 0.7567, "in_bc7": 0.0982, "far_error": 1.5075, "lpips": 0.1497, "dists": 0.1486, "closer": 1.0, "faults": {"edge": 0.08, "seam": 0.17}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "nomosuni-dat2", "family": "ground", "textures": 2, "error": 2.7492, "ssim": 0.8351, "unlike": 0.09, "detail": 0.828, "in_bc7": 0.1003, "far_error": 0.6493, "lpips": 0.1555, "dists": 0.1843, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "nomosuni-dat2", "family": "masonry", "textures": 10, "error": 5.9188, "ssim": 0.6896, "unlike": 0.0919, "detail": 0.7424, "in_bc7": 0.0978, "far_error": 1.6792, "lpips": 0.1485, "dists": 0.1414, "closer": 1.0, "faults": {"edge": 0.1, "seam": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "nomosuni-dat2-jpg", "family": "all", "textures": 12, "error": 8.0711, "ssim": 0.6122, "unlike": 0.1441, "detail": 1.898, "in_bc7": 0.1481, "far_error": 2.6539, "lpips": 0.2827, "dists": 0.2323, "closer": 0.92, "faults": {"blur": 0.17, "colors": 0.17, "edge": 0.25, "halo": 0.08, "invented": 0.08, "seam": 0.25}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "nomosuni-dat2-jpg", "family": "ground", "textures": 2, "error": 14.024, "ssim": 0.4474, "unlike": 0.38, "detail": 6.746, "in_bc7": 0.3728, "far_error": 4.9271, "lpips": 0.5138, "dists": 0.3414, "closer": 0.5, "faults": {"blur": 0.5, "colors": 0.5, "halo": 0.5, "invented": 0.5, "seam": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "nomosuni-dat2-jpg", "family": "masonry", "textures": 10, "error": 6.8805, "ssim": 0.6452, "unlike": 0.097, "detail": 0.9284, "in_bc7": 0.1031, "far_error": 2.1993, "lpips": 0.2365, "dists": 0.2104, "closer": 1.0, "faults": {"blur": 0.1, "colors": 0.1, "edge": 0.3, "seam": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "pbrify-rplksrd-v3", "family": "all", "textures": 12, "error": 5.415, "ssim": 0.7204, "unlike": 0.1349, "detail": 0.5598, "in_bc7": 0.1392, "far_error": 1.6043, "lpips": 0.3251, "dists": 0.2459, "closer": 0.83, "faults": {"blur": 0.08, "colors": 0.08, "edge": 0.08, "seam": 0.25}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "pbrify-rplksrd-v3", "family": "ground", "textures": 2, "error": 2.2618, "ssim": 0.8798, "unlike": 0.133, "detail": 0.397, "in_bc7": 0.1416, "far_error": 0.6404, "lpips": 0.2183, "dists": 0.2687, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "pbrify-rplksrd-v3", "family": "masonry", "textures": 10, "error": 6.0456, "ssim": 0.6885, "unlike": 0.1353, "detail": 0.5924, "in_bc7": 0.1387, "far_error": 1.797, "lpips": 0.3465, "dists": 0.2414, "closer": 0.8, "faults": {"blur": 0.1, "colors": 0.1, "edge": 0.1, "seam": 0.3}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "pbrify-span-neutral", "family": "all", "textures": 12, "error": 5.1916, "ssim": 0.7205, "unlike": 0.1623, "detail": 0.4911, "in_bc7": 0.1698, "far_error": 1.6686, "lpips": 0.2717, "dists": 0.2386, "closer": 0.5, "faults": {"blur": 0.5, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "pbrify-span-neutral", "family": "ground", "textures": 2, "error": 2.245, "ssim": 0.8786, "unlike": 0.1584, "detail": 0.3845, "in_bc7": 0.17, "far_error": 0.7771, "lpips": 0.2385, "dists": 0.2675, "closer": 0.5, "faults": {"blur": 1.0}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "pbrify-span-neutral", "family": "masonry", "textures": 10, "error": 5.781, "ssim": 0.6888, "unlike": 0.1631, "detail": 0.5124, "in_bc7": 0.1697, "far_error": 1.847, "lpips": 0.2784, "dists": 0.2328, "closer": 0.5, "faults": {"blur": 0.4, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "pbrify-span-v4", "family": "all", "textures": 12, "error": 5.2232, "ssim": 0.7185, "unlike": 0.1489, "detail": 0.5344, "in_bc7": 0.1556, "far_error": 1.6497, "lpips": 0.2554, "dists": 0.2261, "closer": 0.75, "faults": {"blur": 0.25}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "pbrify-span-v4", "family": "ground", "textures": 2, "error": 2.3007, "ssim": 0.8758, "unlike": 0.1404, "detail": 0.4545, "in_bc7": 0.1512, "far_error": 0.7682, "lpips": 0.2239, "dists": 0.2435, "closer": 1.0, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "pbrify-span-v4", "family": "masonry", "textures": 10, "error": 5.8077, "ssim": 0.6871, "unlike": 0.1506, "detail": 0.5504, "in_bc7": 0.1565, "far_error": 1.8259, "lpips": 0.2617, "dists": 0.2226, "closer": 0.7, "faults": {"blur": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "pbrify-v4", "family": "all", "textures": 12, "error": 5.5289, "ssim": 0.7062, "unlike": 0.1079, "detail": 0.8611, "in_bc7": 0.1113, "far_error": 1.4498, "lpips": 0.257, "dists": 0.198, "closer": 0.92, "faults": {"edge": 0.17, "halo": 0.25, "invented": 0.17, "seam": 0.17}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "pbrify-v4", "family": "ground", "textures": 2, "error": 3.0648, "ssim": 0.8213, "unlike": 0.0956, "detail": 1.024, "in_bc7": 0.1044, "far_error": 0.9219, "lpips": 0.1727, "dists": 0.2001, "closer": 1.0, "faults": {"invented": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "pbrify-v4", "family": "masonry", "textures": 10, "error": 6.0217, "ssim": 0.6832, "unlike": 0.1104, "detail": 0.8285, "in_bc7": 0.1126, "far_error": 1.5554, "lpips": 0.2739, "dists": 0.1976, "closer": 0.9, "faults": {"edge": 0.2, "halo": 0.3, "invented": 0.1, "seam": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "realistic-rescaler", "family": "all", "textures": 12, "error": 6.9947, "ssim": 0.6117, "unlike": 0.1453, "detail": 1.0666, "in_bc7": 0.15, "far_error": 3.0333, "lpips": 0.3406, "dists": 0.2929, "closer": 0.5, "faults": {"blur": 0.5, "colors": 0.08, "edge": 0.17, "halo": 0.17, "invented": 0.08, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "realistic-rescaler", "family": "ground", "textures": 2, "error": 3.5505, "ssim": 0.7613, "unlike": 0.1263, "detail": 1.071, "in_bc7": 0.1365, "far_error": 1.2486, "lpips": 0.2901, "dists": 0.3149, "closer": 0.5, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "realistic-rescaler", "family": "masonry", "textures": 10, "error": 7.6836, "ssim": 0.5818, "unlike": 0.1491, "detail": 1.0657, "in_bc7": 0.1527, "far_error": 3.3903, "lpips": 0.3507, "dists": 0.2886, "closer": 0.5, "faults": {"blur": 0.5, "colors": 0.1, "edge": 0.2, "halo": 0.2, "invented": 0.1, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "x4plus", "family": "all", "textures": 12, "error": 5.6241, "ssim": 0.7108, "unlike": 0.1869, "detail": 0.5333, "in_bc7": 0.1903, "far_error": 2.4565, "lpips": 0.3465, "dists": 0.2536, "closer": 0.5, "faults": {"blur": 0.33, "colors": 0.08, "edge": 0.25, "halo": 0.08, "seam": 0.17}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "x4plus", "family": "ground", "textures": 2, "error": 2.5185, "ssim": 0.8606, "unlike": 0.2111, "detail": 0.428, "in_bc7": 0.2193, "far_error": 1.2286, "lpips": 0.3522, "dists": 0.3115, "closer": 0.5, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "pal8", "tones": "source", "method": "x4plus", "family": "masonry", "textures": 10, "error": 6.2452, "ssim": 0.6809, "unlike": 0.1821, "detail": 0.5544, "in_bc7": 0.1844, "far_error": 2.702, "lpips": 0.3453, "dists": 0.2421, "closer": 0.5, "faults": {"blur": 0.3, "colors": 0.1, "edge": 0.3, "halo": 0.1, "seam": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "bicubic", "family": "all", "textures": 12, "error": 4.6796, "ssim": 0.7496, "unlike": 0.1779, "detail": 0.2642, "in_bc7": 0.1777, "far_error": 1.2815, "lpips": 0.5382, "dists": 0.2893, "closer": 0.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "bicubic", "family": "ground", "textures": 2, "error": 2.0663, "ssim": 0.8919, "unlike": 0.1702, "detail": 0.195, "in_bc7": 0.172, "far_error": 0.5947, "lpips": 0.3864, "dists": 0.3109, "closer": 0.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "bicubic", "family": "masonry", "textures": 10, "error": 5.2023, "ssim": 0.7211, "unlike": 0.1795, "detail": 0.2781, "in_bc7": 0.1789, "far_error": 1.4189, "lpips": 0.5685, "dists": 0.285, "closer": 0.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "hdcube", "family": "all", "textures": 12, "error": 6.0477, "ssim": 0.672, "unlike": 0.1229, "detail": 0.6977, "in_bc7": 0.1304, "far_error": 2.1437, "lpips": 0.2999, "dists": 0.2447, "closer": 0.83, "faults": {"blur": 0.17, "colors": 0.08, "edge": 0.17, "seam": 0.25}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "hdcube", "family": "ground", "textures": 2, "error": 2.373, "ssim": 0.8736, "unlike": 0.1704, "detail": 0.381, "in_bc7": 0.1778, "far_error": 0.8964, "lpips": 0.3043, "dists": 0.2842, "closer": 0.5, "faults": {"blur": 0.5, "seam": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "hdcube", "family": "masonry", "textures": 10, "error": 6.7827, "ssim": 0.6317, "unlike": 0.1133, "detail": 0.7611, "in_bc7": 0.1209, "far_error": 2.3931, "lpips": 0.299, "dists": 0.2368, "closer": 0.9, "faults": {"blur": 0.1, "colors": 0.1, "edge": 0.2, "seam": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "hdcube3", "family": "all", "textures": 12, "error": 5.5568, "ssim": 0.703, "unlike": 0.1238, "detail": 0.6188, "in_bc7": 0.1307, "far_error": 1.8171, "lpips": 0.28, "dists": 0.241, "closer": 0.75, "faults": {"edge": 0.17, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "hdcube3", "family": "ground", "textures": 2, "error": 2.517, "ssim": 0.8616, "unlike": 0.1451, "detail": 0.5075, "in_bc7": 0.1539, "far_error": 0.9472, "lpips": 0.2528, "dists": 0.2643, "closer": 0.5, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "hdcube3", "family": "masonry", "textures": 10, "error": 6.1647, "ssim": 0.6713, "unlike": 0.1196, "detail": 0.641, "in_bc7": 0.1261, "far_error": 1.9911, "lpips": 0.2855, "dists": 0.2364, "closer": 0.8, "faults": {"edge": 0.2, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "hdcube4-compact", "family": "all", "textures": 12, "error": 5.6449, "ssim": 0.6966, "unlike": 0.1347, "detail": 0.7699, "in_bc7": 0.142, "far_error": 1.754, "lpips": 0.2612, "dists": 0.2258, "closer": 0.92, "faults": {"blur": 0.17, "colors": 0.08, "edge": 0.08, "seam": 0.33}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "hdcube4-compact", "family": "ground", "textures": 2, "error": 2.456, "ssim": 0.8637, "unlike": 0.1196, "detail": 0.6615, "in_bc7": 0.1303, "far_error": 0.7699, "lpips": 0.1866, "dists": 0.2122, "closer": 1.0, "faults": {"blur": 0.5, "seam": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "hdcube4-compact", "family": "masonry", "textures": 10, "error": 6.2828, "ssim": 0.6632, "unlike": 0.1378, "detail": 0.7916, "in_bc7": 0.1444, "far_error": 1.9508, "lpips": 0.2761, "dists": 0.2286, "closer": 0.9, "faults": {"blur": 0.1, "colors": 0.1, "edge": 0.1, "seam": 0.3}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "lanczos", "family": "all", "textures": 12, "error": 4.6589, "ssim": 0.7516, "unlike": 0.1637, "detail": 0.2835, "in_bc7": 0.1639, "far_error": 1.1912, "lpips": 0.555, "dists": 0.2907, "closer": null, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "lanczos", "family": "ground", "textures": 2, "error": 2.0754, "ssim": 0.8919, "unlike": 0.1595, "detail": 0.212, "in_bc7": 0.1623, "far_error": 0.5709, "lpips": 0.3906, "dists": 0.3092, "closer": null, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "lanczos", "family": "masonry", "textures": 10, "error": 5.1756, "ssim": 0.7235, "unlike": 0.1645, "detail": 0.2978, "in_bc7": 0.1642, "far_error": 1.3153, "lpips": 0.5879, "dists": 0.287, "closer": null, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "lsdirplus-c", "family": "all", "textures": 12, "error": 6.2729, "ssim": 0.6764, "unlike": 0.0906, "detail": 0.9007, "in_bc7": 0.098, "far_error": 1.8874, "lpips": 0.2154, "dists": 0.1915, "closer": 1.0, "faults": {"colors": 0.08, "edge": 0.17, "seam": 0.25}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "lsdirplus-c", "family": "ground", "textures": 2, "error": 2.9395, "ssim": 0.8218, "unlike": 0.0916, "detail": 0.9105, "in_bc7": 0.1018, "far_error": 0.8455, "lpips": 0.1613, "dists": 0.2025, "closer": 1.0, "faults": {"seam": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "lsdirplus-c", "family": "masonry", "textures": 10, "error": 6.9396, "ssim": 0.6473, "unlike": 0.0904, "detail": 0.8987, "in_bc7": 0.0973, "far_error": 2.0958, "lpips": 0.2263, "dists": 0.1893, "closer": 1.0, "faults": {"colors": 0.1, "edge": 0.2, "seam": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "nomosuni-dat2", "family": "all", "textures": 12, "error": 5.1402, "ssim": 0.7291, "unlike": 0.0891, "detail": 0.7206, "in_bc7": 0.0974, "far_error": 1.373, "lpips": 0.1407, "dists": 0.1408, "closer": 1.0, "faults": {"edge": 0.08, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "nomosuni-dat2", "family": "ground", "textures": 2, "error": 2.7456, "ssim": 0.8354, "unlike": 0.0888, "detail": 0.828, "in_bc7": 0.099, "far_error": 0.6462, "lpips": 0.1528, "dists": 0.1761, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "nomosuni-dat2", "family": "masonry", "textures": 10, "error": 5.6192, "ssim": 0.7079, "unlike": 0.0891, "detail": 0.6991, "in_bc7": 0.097, "far_error": 1.5184, "lpips": 0.1383, "dists": 0.1338, "closer": 1.0, "faults": {"edge": 0.1, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "nomosuni-dat2-jpg", "family": "all", "textures": 12, "error": 7.9064, "ssim": 0.6237, "unlike": 0.1459, "detail": 1.87, "in_bc7": 0.1488, "far_error": 2.5306, "lpips": 0.2672, "dists": 0.2184, "closer": 0.92, "faults": {"blur": 0.17, "colors": 0.17, "edge": 0.25, "halo": 0.08, "invented": 0.08, "seam": 0.25}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "nomosuni-dat2-jpg", "family": "ground", "textures": 2, "error": 14.0023, "ssim": 0.449, "unlike": 0.3802, "detail": 6.7345, "in_bc7": 0.3729, "far_error": 4.9145, "lpips": 0.5105, "dists": 0.3317, "closer": 0.5, "faults": {"blur": 0.5, "colors": 0.5, "halo": 0.5, "invented": 0.5, "seam": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "nomosuni-dat2-jpg", "family": "masonry", "textures": 10, "error": 6.6872, "ssim": 0.6587, "unlike": 0.099, "detail": 0.8971, "in_bc7": 0.104, "far_error": 2.0538, "lpips": 0.2186, "dists": 0.1957, "closer": 1.0, "faults": {"blur": 0.1, "colors": 0.1, "edge": 0.3, "seam": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "pbrify-rplksrd-v3", "family": "all", "textures": 12, "error": 5.4196, "ssim": 0.7202, "unlike": 0.1314, "detail": 0.5663, "in_bc7": 0.1357, "far_error": 1.5743, "lpips": 0.321, "dists": 0.241, "closer": 0.83, "faults": {"blur": 0.08, "colors": 0.08, "edge": 0.08, "seam": 0.25}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "pbrify-rplksrd-v3", "family": "ground", "textures": 2, "error": 2.2618, "ssim": 0.8798, "unlike": 0.1322, "detail": 0.3985, "in_bc7": 0.1409, "far_error": 0.6396, "lpips": 0.2172, "dists": 0.2656, "closer": 1.0, "faults": {}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "pbrify-rplksrd-v3", "family": "masonry", "textures": 10, "error": 6.0511, "ssim": 0.6883, "unlike": 0.1312, "detail": 0.5999, "in_bc7": 0.1346, "far_error": 1.7613, "lpips": 0.3417, "dists": 0.2361, "closer": 0.8, "faults": {"blur": 0.1, "colors": 0.1, "edge": 0.1, "seam": 0.3}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "pbrify-span-neutral", "family": "all", "textures": 12, "error": 5.162, "ssim": 0.7211, "unlike": 0.1581, "detail": 0.4954, "in_bc7": 0.1655, "far_error": 1.6055, "lpips": 0.2673, "dists": 0.2332, "closer": 0.5, "faults": {"blur": 0.5, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "pbrify-span-neutral", "family": "ground", "textures": 2, "error": 2.2447, "ssim": 0.8786, "unlike": 0.1572, "detail": 0.3865, "in_bc7": 0.1686, "far_error": 0.7762, "lpips": 0.2352, "dists": 0.2642, "closer": 0.5, "faults": {"blur": 1.0}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "pbrify-span-neutral", "family": "masonry", "textures": 10, "error": 5.7455, "ssim": 0.6896, "unlike": 0.1582, "detail": 0.5172, "in_bc7": 0.1649, "far_error": 1.7714, "lpips": 0.2738, "dists": 0.227, "closer": 0.5, "faults": {"blur": 0.4, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "pbrify-span-v4", "family": "all", "textures": 12, "error": 5.1935, "ssim": 0.7192, "unlike": 0.1449, "detail": 0.5383, "in_bc7": 0.1515, "far_error": 1.5887, "lpips": 0.2496, "dists": 0.2207, "closer": 0.75, "faults": {"blur": 0.25}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "pbrify-span-v4", "family": "ground", "textures": 2, "error": 2.3011, "ssim": 0.8758, "unlike": 0.1391, "detail": 0.4565, "in_bc7": 0.1499, "far_error": 0.7682, "lpips": 0.2202, "dists": 0.24, "closer": 1.0, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "pbrify-span-v4", "family": "masonry", "textures": 10, "error": 5.772, "ssim": 0.6879, "unlike": 0.146, "detail": 0.5546, "in_bc7": 0.1518, "far_error": 1.7529, "lpips": 0.2555, "dists": 0.2168, "closer": 0.7, "faults": {"blur": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "pbrify-v4", "family": "all", "textures": 12, "error": 5.4966, "ssim": 0.7085, "unlike": 0.1032, "detail": 0.8637, "in_bc7": 0.1069, "far_error": 1.3817, "lpips": 0.2521, "dists": 0.1923, "closer": 0.92, "faults": {"edge": 0.17, "halo": 0.25, "invented": 0.17, "seam": 0.17}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "pbrify-v4", "family": "ground", "textures": 2, "error": 3.0393, "ssim": 0.8238, "unlike": 0.0945, "detail": 1.0115, "in_bc7": 0.1036, "far_error": 0.9279, "lpips": 0.1688, "dists": 0.193, "closer": 1.0, "faults": {"invented": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "pbrify-v4", "family": "masonry", "textures": 10, "error": 5.988, "ssim": 0.6855, "unlike": 0.105, "detail": 0.8341, "in_bc7": 0.1075, "far_error": 1.4725, "lpips": 0.2688, "dists": 0.1921, "closer": 0.9, "faults": {"edge": 0.2, "halo": 0.3, "invented": 0.1, "seam": 0.2}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "realistic-rescaler", "family": "all", "textures": 12, "error": 6.9683, "ssim": 0.6131, "unlike": 0.1442, "detail": 1.0619, "in_bc7": 0.1487, "far_error": 3.013, "lpips": 0.3378, "dists": 0.29, "closer": 0.42, "faults": {"blur": 0.5, "colors": 0.08, "edge": 0.17, "halo": 0.17, "invented": 0.08, "seam": 0.08}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "realistic-rescaler", "family": "ground", "textures": 2, "error": 3.5321, "ssim": 0.763, "unlike": 0.126, "detail": 1.0625, "in_bc7": 0.1361, "far_error": 1.2455, "lpips": 0.289, "dists": 0.3089, "closer": 0.5, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "realistic-rescaler", "family": "masonry", "textures": 10, "error": 7.6556, "ssim": 0.5831, "unlike": 0.1479, "detail": 1.0618, "in_bc7": 0.1513, "far_error": 3.3665, "lpips": 0.3475, "dists": 0.2863, "closer": 0.4, "faults": {"blur": 0.5, "colors": 0.1, "edge": 0.2, "halo": 0.2, "invented": 0.1, "seam": 0.1}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "x4plus", "family": "all", "textures": 12, "error": 5.6023, "ssim": 0.7119, "unlike": 0.183, "detail": 0.5362, "in_bc7": 0.1863, "far_error": 2.4216, "lpips": 0.3407, "dists": 0.2506, "closer": 0.5, "faults": {"blur": 0.33, "colors": 0.08, "edge": 0.25, "halo": 0.08, "seam": 0.17}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "x4plus", "family": "ground", "textures": 2, "error": 2.5158, "ssim": 0.8609, "unlike": 0.2114, "detail": 0.4265, "in_bc7": 0.2196, "far_error": 1.2238, "lpips": 0.3508, "dists": 0.3123, "closer": 0.5, "faults": {"blur": 0.5}},
+  {"kind": "color", "scale": 4, "stored": "raw", "tones": "source", "method": "x4plus", "family": "masonry", "textures": 10, "error": 6.2196, "ssim": 0.6821, "unlike": 0.1773, "detail": 0.5581, "in_bc7": 0.1796, "far_error": 2.6612, "lpips": 0.3386, "dists": 0.2383, "closer": 0.5, "faults": {"blur": 0.3, "colors": 0.1, "edge": 0.3, "halo": 0.1, "seam": 0.2}},
+  {"kind": "normal", "scale": 2, "stored": "bc7", "tones": "source", "method": "lanczos", "family": "all", "textures": 12, "error": 4.7947, "ssim": 0.7932, "unlike": 0.1278, "detail": 0.4565, "in_bc7": 0.1289, "far_error": 1.9144, "degrees": 4.6425, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 2, "stored": "bc7", "tones": "source", "method": "lanczos", "family": "ground", "textures": 2, "error": 4.4455, "ssim": 0.7437, "unlike": 0.1583, "detail": 0.369, "in_bc7": 0.1597, "far_error": 1.411, "degrees": 4.414, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 2, "stored": "bc7", "tones": "source", "method": "lanczos", "family": "masonry", "textures": 10, "error": 4.8646, "ssim": 0.8032, "unlike": 0.1216, "detail": 0.474, "in_bc7": 0.1228, "far_error": 2.0151, "degrees": 4.6882, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 2, "stored": "bc7", "tones": "source", "method": "normal-rg0", "family": "all", "textures": 12, "error": 6.3204, "ssim": 0.7611, "unlike": 0.0539, "detail": 1.0242, "in_bc7": 0.0568, "far_error": 2.2701, "degrees": 6.1787, "closer": 0.0, "faults": {"halo": 0.08, "invented": 0.08}},
+  {"kind": "normal", "scale": 2, "stored": "bc7", "tones": "source", "method": "normal-rg0", "family": "ground", "textures": 2, "error": 5.8098, "ssim": 0.6979, "unlike": 0.0518, "detail": 0.984, "in_bc7": 0.0569, "far_error": 1.7058, "degrees": 5.82, "closer": 0.0, "faults": {}},
+  {"kind": "normal", "scale": 2, "stored": "bc7", "tones": "source", "method": "normal-rg0", "family": "masonry", "textures": 10, "error": 6.4226, "ssim": 0.7737, "unlike": 0.0543, "detail": 1.0322, "in_bc7": 0.0567, "far_error": 2.383, "degrees": 6.2504, "closer": 0.0, "faults": {"halo": 0.1, "invented": 0.1}},
+  {"kind": "normal", "scale": 2, "stored": "bc7", "tones": "source", "method": "normal-rg0-bc1", "family": "all", "textures": 12, "error": 7.0085, "ssim": 0.7429, "unlike": 0.0926, "detail": 0.913, "in_bc7": 0.092, "far_error": 3.44, "degrees": 6.8342, "closer": 0.0, "faults": {"halo": 0.08, "invented": 0.08, "normals": 0.75, "seam": 0.08}},
+  {"kind": "normal", "scale": 2, "stored": "bc7", "tones": "source", "method": "normal-rg0-bc1", "family": "ground", "textures": 2, "error": 6.3346, "ssim": 0.6615, "unlike": 0.0808, "detail": 1.005, "in_bc7": 0.0783, "far_error": 2.4936, "degrees": 6.3235, "closer": 0.0, "faults": {"normals": 1.0, "seam": 0.5}},
+  {"kind": "normal", "scale": 2, "stored": "bc7", "tones": "source", "method": "normal-rg0-bc1", "family": "masonry", "textures": 10, "error": 7.1432, "ssim": 0.7592, "unlike": 0.0949, "detail": 0.8946, "in_bc7": 0.0948, "far_error": 3.6292, "degrees": 6.9364, "closer": 0.0, "faults": {"halo": 0.1, "invented": 0.1, "normals": 0.7}},
+  {"kind": "normal", "scale": 2, "stored": "bc7", "tones": "source", "method": "normal-rg0-bc7", "family": "all", "textures": 12, "error": 6.4702, "ssim": 0.7707, "unlike": 0.0661, "detail": 0.9223, "in_bc7": 0.069, "far_error": 3.3438, "degrees": 6.3128, "closer": 0.0, "faults": {"halo": 0.08, "invented": 0.17, "normals": 0.42, "seam": 0.08}},
+  {"kind": "normal", "scale": 2, "stored": "bc7", "tones": "source", "method": "normal-rg0-bc7", "family": "ground", "textures": 2, "error": 5.9653, "ssim": 0.7009, "unlike": 0.0561, "detail": 0.933, "in_bc7": 0.0605, "far_error": 2.5083, "degrees": 5.967, "closer": 0.0, "faults": {}},
+  {"kind": "normal", "scale": 2, "stored": "bc7", "tones": "source", "method": "normal-rg0-bc7", "family": "masonry", "textures": 10, "error": 6.5711, "ssim": 0.7847, "unlike": 0.0682, "detail": 0.9201, "in_bc7": 0.0707, "far_error": 3.5109, "degrees": 6.3819, "closer": 0.0, "faults": {"halo": 0.1, "invented": 0.2, "normals": 0.5, "seam": 0.1}},
+  {"kind": "normal", "scale": 4, "stored": "bc1", "tones": "source", "method": "lanczos", "family": "all", "textures": 12, "error": 9.0444, "ssim": 0.5851, "unlike": 0.3105, "detail": 0.2139, "in_bc7": 0.3095, "far_error": 5.4666, "degrees": 8.9035, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc1", "tones": "source", "method": "lanczos", "family": "ground", "textures": 2, "error": 6.2385, "ssim": 0.5823, "unlike": 0.3505, "detail": 0.143, "in_bc7": 0.3489, "far_error": 2.9032, "degrees": 6.288, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc1", "tones": "source", "method": "lanczos", "family": "masonry", "textures": 10, "error": 9.6056, "ssim": 0.5856, "unlike": 0.3025, "detail": 0.2281, "in_bc7": 0.3017, "far_error": 5.9793, "degrees": 9.4266, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc1", "tones": "source", "method": "normal-rg0", "family": "all", "textures": 12, "error": 11.6556, "ssim": 0.4755, "unlike": 0.1739, "detail": 1.1188, "in_bc7": 0.175, "far_error": 5.8654, "degrees": 11.4328, "closer": 0.0, "faults": {"invented": 0.08, "seam": 0.08}},
+  {"kind": "normal", "scale": 4, "stored": "bc1", "tones": "source", "method": "normal-rg0", "family": "ground", "textures": 2, "error": 8.5605, "ssim": 0.4515, "unlike": 0.1274, "detail": 0.954, "in_bc7": 0.1306, "far_error": 3.186, "degrees": 8.5935, "closer": 0.0, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc1", "tones": "source", "method": "normal-rg0", "family": "masonry", "textures": 10, "error": 12.2747, "ssim": 0.4803, "unlike": 0.1832, "detail": 1.1518, "in_bc7": 0.1839, "far_error": 6.4013, "degrees": 12.0006, "closer": 0.0, "faults": {"invented": 0.1, "seam": 0.1}},
+  {"kind": "normal", "scale": 4, "stored": "bc1", "tones": "source", "method": "normal-rg0-bc1", "family": "all", "textures": 12, "error": 12.6316, "ssim": 0.4576, "unlike": 0.1911, "detail": 1.2548, "in_bc7": 0.1914, "far_error": 6.4241, "degrees": 12.3558, "closer": 0.0, "faults": {"invented": 0.08, "normals": 0.08}},
+  {"kind": "normal", "scale": 4, "stored": "bc1", "tones": "source", "method": "normal-rg0-bc1", "family": "ground", "textures": 2, "error": 10.1068, "ssim": 0.427, "unlike": 0.1709, "detail": 1.0285, "in_bc7": 0.1675, "far_error": 3.8336, "degrees": 10.0565, "closer": 0.0, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc1", "tones": "source", "method": "normal-rg0-bc1", "family": "masonry", "textures": 10, "error": 13.1365, "ssim": 0.4638, "unlike": 0.1951, "detail": 1.3001, "in_bc7": 0.1961, "far_error": 6.9422, "degrees": 12.8156, "closer": 0.0, "faults": {"invented": 0.1, "normals": 0.1}},
+  {"kind": "normal", "scale": 4, "stored": "bc1", "tones": "source", "method": "normal-rg0-bc7", "family": "all", "textures": 12, "error": 13.0966, "ssim": 0.434, "unlike": 0.1777, "detail": 1.2913, "in_bc7": 0.1733, "far_error": 7.0635, "degrees": 12.8349, "closer": 0.0, "faults": {"invented": 0.08, "normals": 0.33, "seam": 0.08}},
+  {"kind": "normal", "scale": 4, "stored": "bc1", "tones": "source", "method": "normal-rg0-bc7", "family": "ground", "textures": 2, "error": 10.6904, "ssim": 0.3826, "unlike": 0.1493, "detail": 1.296, "in_bc7": 0.1402, "far_error": 4.8681, "degrees": 10.6385, "closer": 0.0, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc1", "tones": "source", "method": "normal-rg0-bc7", "family": "masonry", "textures": 10, "error": 13.5778, "ssim": 0.4443, "unlike": 0.1833, "detail": 1.2903, "in_bc7": 0.18, "far_error": 7.5026, "degrees": 13.2742, "closer": 0.0, "faults": {"invented": 0.1, "normals": 0.4, "seam": 0.1}},
+  {"kind": "normal", "scale": 4, "stored": "bc5", "tones": "source", "method": "lanczos", "family": "all", "textures": 12, "error": 6.9319, "ssim": 0.6324, "unlike": 0.3077, "detail": 0.1921, "in_bc7": 0.3069, "far_error": 3.0846, "degrees": 6.7415, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc5", "tones": "source", "method": "lanczos", "family": "ground", "textures": 2, "error": 5.4996, "ssim": 0.6054, "unlike": 0.3625, "detail": 0.134, "in_bc7": 0.3618, "far_error": 1.8716, "degrees": 5.481, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc5", "tones": "source", "method": "lanczos", "family": "masonry", "textures": 10, "error": 7.2184, "ssim": 0.6378, "unlike": 0.2967, "detail": 0.2037, "in_bc7": 0.2959, "far_error": 3.3272, "degrees": 6.9936, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc5", "tones": "source", "method": "normal-rg0", "family": "all", "textures": 12, "error": 8.9937, "ssim": 0.5646, "unlike": 0.107, "detail": 0.9553, "in_bc7": 0.1099, "far_error": 3.1339, "degrees": 8.8458, "closer": 0.0, "faults": {"invented": 0.08}},
+  {"kind": "normal", "scale": 4, "stored": "bc5", "tones": "source", "method": "normal-rg0", "family": "ground", "textures": 2, "error": 7.4295, "ssim": 0.5161, "unlike": 0.0854, "detail": 0.8935, "in_bc7": 0.0889, "far_error": 2.0135, "degrees": 7.469, "closer": 0.0, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc5", "tones": "source", "method": "normal-rg0", "family": "masonry", "textures": 10, "error": 9.3065, "ssim": 0.5743, "unlike": 0.1114, "detail": 0.9676, "in_bc7": 0.1141, "far_error": 3.358, "degrees": 9.1211, "closer": 0.0, "faults": {"invented": 0.1}},
+  {"kind": "normal", "scale": 4, "stored": "bc5", "tones": "source", "method": "normal-rg0-bc1", "family": "all", "textures": 12, "error": 8.8812, "ssim": 0.5695, "unlike": 0.1457, "detail": 0.9027, "in_bc7": 0.1496, "far_error": 4.1035, "degrees": 8.7202, "closer": 0.0, "faults": {"invented": 0.17, "normals": 0.42, "turned": 0.08}},
+  {"kind": "normal", "scale": 4, "stored": "bc5", "tones": "source", "method": "normal-rg0-bc1", "family": "ground", "textures": 2, "error": 6.7521, "ssim": 0.5537, "unlike": 0.1411, "detail": 0.54, "in_bc7": 0.1467, "far_error": 2.7683, "degrees": 6.783, "closer": 0.0, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc5", "tones": "source", "method": "normal-rg0-bc1", "family": "masonry", "textures": 10, "error": 9.307, "ssim": 0.5726, "unlike": 0.1467, "detail": 0.9752, "in_bc7": 0.1502, "far_error": 4.3705, "degrees": 9.1076, "closer": 0.0, "faults": {"invented": 0.2, "normals": 0.5, "turned": 0.1}},
+  {"kind": "normal", "scale": 4, "stored": "bc5", "tones": "source", "method": "normal-rg0-bc7", "family": "all", "textures": 12, "error": 8.4223, "ssim": 0.5927, "unlike": 0.1166, "detail": 0.7447, "in_bc7": 0.122, "far_error": 3.578, "degrees": 8.2672, "closer": 0.0, "faults": {"invented": 0.08, "normals": 0.17}},
+  {"kind": "normal", "scale": 4, "stored": "bc5", "tones": "source", "method": "normal-rg0-bc7", "family": "ground", "textures": 2, "error": 6.7939, "ssim": 0.557, "unlike": 0.1095, "detail": 0.634, "in_bc7": 0.1185, "far_error": 2.4455, "degrees": 6.827, "closer": 0.0, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc5", "tones": "source", "method": "normal-rg0-bc7", "family": "masonry", "textures": 10, "error": 8.7479, "ssim": 0.5998, "unlike": 0.118, "detail": 0.7668, "in_bc7": 0.1227, "far_error": 3.8045, "degrees": 8.5552, "closer": 0.0, "faults": {"invented": 0.1, "normals": 0.2}},
+  {"kind": "normal", "scale": 4, "stored": "bc7", "tones": "source", "method": "lanczos", "family": "all", "textures": 12, "error": 6.6071, "ssim": 0.6447, "unlike": 0.2659, "detail": 0.2297, "in_bc7": 0.2652, "far_error": 2.246, "degrees": 6.4433, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc7", "tones": "source", "method": "lanczos", "family": "ground", "textures": 2, "error": 5.4732, "ssim": 0.6135, "unlike": 0.3284, "detail": 0.158, "in_bc7": 0.3274, "far_error": 1.563, "degrees": 5.46, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc7", "tones": "source", "method": "lanczos", "family": "masonry", "textures": 10, "error": 6.8339, "ssim": 0.6509, "unlike": 0.2534, "detail": 0.244, "in_bc7": 0.2527, "far_error": 2.3826, "degrees": 6.64, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc7", "tones": "source", "method": "normal-rg0", "family": "all", "textures": 12, "error": 9.1001, "ssim": 0.5768, "unlike": 0.0986, "detail": 1.0169, "in_bc7": 0.1, "far_error": 2.5389, "degrees": 8.9362, "closer": 0.0, "faults": {"invented": 0.08, "seam": 0.08}},
+  {"kind": "normal", "scale": 4, "stored": "bc7", "tones": "source", "method": "normal-rg0", "family": "ground", "textures": 2, "error": 7.8737, "ssim": 0.5005, "unlike": 0.084, "detail": 0.9925, "in_bc7": 0.0857, "far_error": 1.8481, "degrees": 7.91, "closer": 0.0, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc7", "tones": "source", "method": "normal-rg0", "family": "masonry", "textures": 10, "error": 9.3454, "ssim": 0.592, "unlike": 0.1015, "detail": 1.0218, "in_bc7": 0.1029, "far_error": 2.6771, "degrees": 9.1414, "closer": 0.0, "faults": {"invented": 0.1, "seam": 0.1}},
+  {"kind": "normal", "scale": 4, "stored": "bc7", "tones": "source", "method": "normal-rg0-bc1", "family": "all", "textures": 12, "error": 9.2332, "ssim": 0.5799, "unlike": 0.1368, "detail": 0.9447, "in_bc7": 0.1395, "far_error": 4.0003, "degrees": 9.0573, "closer": 0.0, "faults": {"invented": 0.17, "normals": 0.75, "seam": 0.08, "turned": 0.08}},
+  {"kind": "normal", "scale": 4, "stored": "bc7", "tones": "source", "method": "normal-rg0-bc1", "family": "ground", "textures": 2, "error": 7.2876, "ssim": 0.5327, "unlike": 0.128, "detail": 0.6635, "in_bc7": 0.1319, "far_error": 2.838, "degrees": 7.314, "closer": 0.0, "faults": {"normals": 0.5}},
+  {"kind": "normal", "scale": 4, "stored": "bc7", "tones": "source", "method": "normal-rg0-bc1", "family": "masonry", "textures": 10, "error": 9.6223, "ssim": 0.5894, "unlike": 0.1386, "detail": 1.0009, "in_bc7": 0.1411, "far_error": 4.2328, "degrees": 9.406, "closer": 0.0, "faults": {"invented": 0.2, "normals": 0.8, "seam": 0.1, "turned": 0.1}},
+  {"kind": "normal", "scale": 4, "stored": "bc7", "tones": "source", "method": "normal-rg0-bc7", "family": "all", "textures": 12, "error": 8.6547, "ssim": 0.6013, "unlike": 0.107, "detail": 0.8608, "in_bc7": 0.1104, "far_error": 3.6167, "degrees": 8.4947, "closer": 0.0, "faults": {"invented": 0.08, "normals": 0.33, "seam": 0.08}},
+  {"kind": "normal", "scale": 4, "stored": "bc7", "tones": "source", "method": "normal-rg0-bc7", "family": "ground", "textures": 2, "error": 7.4069, "ssim": 0.5347, "unlike": 0.0977, "detail": 0.7725, "in_bc7": 0.1022, "far_error": 2.822, "degrees": 7.433, "closer": 0.0, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "bc7", "tones": "source", "method": "normal-rg0-bc7", "family": "masonry", "textures": 10, "error": 8.9043, "ssim": 0.6146, "unlike": 0.1089, "detail": 0.8784, "in_bc7": 0.112, "far_error": 3.7756, "degrees": 8.707, "closer": 0.0, "faults": {"invented": 0.1, "normals": 0.4, "seam": 0.1}},
+  {"kind": "normal", "scale": 4, "stored": "raw", "tones": "source", "method": "lanczos", "family": "all", "textures": 12, "error": 6.3113, "ssim": 0.6541, "unlike": 0.2471, "detail": 0.2391, "in_bc7": 0.2464, "far_error": 2.1727, "degrees": 6.1629, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "raw", "tones": "source", "method": "lanczos", "family": "ground", "textures": 2, "error": 5.3506, "ssim": 0.6205, "unlike": 0.3017, "detail": 0.1685, "in_bc7": 0.301, "far_error": 1.5045, "degrees": 5.331, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "raw", "tones": "source", "method": "lanczos", "family": "masonry", "textures": 10, "error": 6.5035, "ssim": 0.6609, "unlike": 0.2362, "detail": 0.2532, "in_bc7": 0.2355, "far_error": 2.3063, "degrees": 6.3293, "closer": null, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "raw", "tones": "source", "method": "normal-rg0", "family": "all", "textures": 12, "error": 8.279, "ssim": 0.6188, "unlike": 0.0848, "detail": 0.9587, "in_bc7": 0.0863, "far_error": 2.5039, "degrees": 8.132, "closer": 0.0, "faults": {"invented": 0.08, "seam": 0.08}},
+  {"kind": "normal", "scale": 4, "stored": "raw", "tones": "source", "method": "normal-rg0", "family": "ground", "textures": 2, "error": 7.1913, "ssim": 0.5417, "unlike": 0.0683, "detail": 0.884, "in_bc7": 0.0696, "far_error": 1.7437, "degrees": 7.218, "closer": 0.0, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "raw", "tones": "source", "method": "normal-rg0", "family": "masonry", "textures": 10, "error": 8.4966, "ssim": 0.6342, "unlike": 0.0881, "detail": 0.9736, "in_bc7": 0.0897, "far_error": 2.6559, "degrees": 8.3148, "closer": 0.0, "faults": {"invented": 0.1, "seam": 0.1}},
+  {"kind": "normal", "scale": 4, "stored": "raw", "tones": "source", "method": "normal-rg0-bc1", "family": "all", "textures": 12, "error": 9.2004, "ssim": 0.5888, "unlike": 0.1518, "detail": 0.9609, "in_bc7": 0.1527, "far_error": 4.2087, "degrees": 9.0044, "closer": 0.0, "faults": {"invented": 0.17, "normals": 0.67, "seam": 0.08, "turned": 0.08}},
+  {"kind": "normal", "scale": 4, "stored": "raw", "tones": "source", "method": "normal-rg0-bc1", "family": "ground", "textures": 2, "error": 7.3591, "ssim": 0.5344, "unlike": 0.1506, "detail": 0.686, "in_bc7": 0.153, "far_error": 3.0565, "degrees": 7.364, "closer": 0.0, "faults": {"normals": 0.5}},
+  {"kind": "normal", "scale": 4, "stored": "raw", "tones": "source", "method": "normal-rg0-bc1", "family": "masonry", "textures": 10, "error": 9.5687, "ssim": 0.5997, "unlike": 0.152, "detail": 1.0159, "in_bc7": 0.1526, "far_error": 4.4391, "degrees": 9.3325, "closer": 0.0, "faults": {"invented": 0.2, "normals": 0.7, "seam": 0.1, "turned": 0.1}},
+  {"kind": "normal", "scale": 4, "stored": "raw", "tones": "source", "method": "normal-rg0-bc7", "family": "all", "textures": 12, "error": 8.1546, "ssim": 0.6285, "unlike": 0.1072, "detail": 0.854, "in_bc7": 0.1095, "far_error": 3.5626, "degrees": 7.9961, "closer": 0.0, "faults": {"invented": 0.17, "normals": 0.25, "seam": 0.08}},
+  {"kind": "normal", "scale": 4, "stored": "raw", "tones": "source", "method": "normal-rg0-bc7", "family": "ground", "textures": 2, "error": 6.7763, "ssim": 0.5732, "unlike": 0.0932, "detail": 0.665, "in_bc7": 0.0999, "far_error": 2.5332, "degrees": 6.793, "closer": 0.0, "faults": {}},
+  {"kind": "normal", "scale": 4, "stored": "raw", "tones": "source", "method": "normal-rg0-bc7", "family": "masonry", "textures": 10, "error": 8.4303, "ssim": 0.6396, "unlike": 0.11, "detail": 0.8918, "in_bc7": 0.1115, "far_error": 3.7685, "degrees": 8.2367, "closer": 0.0, "faults": {"invented": 0.2, "normals": 0.3, "seam": 0.1}}
+ ]
+}

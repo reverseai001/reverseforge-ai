@@ -693,6 +693,66 @@
      "tool": "phyre_mesh.py"
     }
    ]
+  },
+  {
+   "level": "technology",
+   "topic": "green of normal maps",
+   "text": "DirectX and OpenGL store the green of a normal map reversed. The pixels tell which: with the wrong one the slopes do not close to one height. Of 200 public maps 191 gave an answer and 2 differed from the author. One map alone does not decide for a game: take five, with four of five agreed.",
+   "applies": {
+    "technology": "graphics"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 39",
+     "tool": "normal-convention"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "material maps made from color",
+   "text": "Normal and roughness maps made from the color alone by the PBRify models were further from the real map of the author than a flat map or one mean value, on 27 and 25 of 30 new public materials. They are guesses: never put them in a game unasked.",
+   "applies": {
+    "technology": "graphics"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 39",
+     "tool": "texture-map"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "defects named in enlarged textures",
+   "text": "Checks for halos, seams and invented detail also name them on the untouched original, in 17 to 100 percent of the public textures of a comparison. A defect counts against a method only when the original, held against the same small texture, does not show it.",
+   "applies": {
+    "technology": "graphics"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 38",
+     "tool": "defects.py"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "models that enlarge textures",
+   "text": "On 12 public textures of stone and ground stored as BC1, no model had smaller errors than Lanczos, but HDcube 3, PBRify V4 and Nomos Uni DAT2 looked more like a real surface, also to LPIPS. Real-ESRGAN x4plus did so in 1 of 12. Without block compression Nomos Uni DAT2 led. Wood, metal, fabric and textures of games were not measured.",
+   "applies": {
+    "technology": "graphics"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 38",
+     "tool": "scripts/bench-texture-ai.py"
+    }
+   ]
   }
  ]
 }

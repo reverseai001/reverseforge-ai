@@ -24,7 +24,7 @@ FAMILIES={"masonry":"brick stone rock cobblestone pebble concrete plaster wall t
     "fabric":"denim hessian suede velvet velour fabric cloth leather carpet wool linen","metal":"metal rust steel iron copper bronze gold brass"}
 _FAMILY={w:k for k,v in FAMILIES.items() for w in v.split()}
 # A method that moves the values this much more than an exact one, or leaves a fault in more than this part of its textures, changes the texture and is not proposed.
-MOST_ERROR=1.35;MOST_FAULTS=.34;EVEN=.006;ENOUGH=4
+MOST_ERROR=1.35;MOST_FAULTS=.34;EVEN=.006;ENOUGH=4;OFTEN=.6  # a mean can hang on two textures: nearer than the exact method in most of them, too
 FAULTS=("seam","halo","colors","invented","size","holes","edge","turned")  # of those that the original itself does not show when it is looked at in the same way
 
 def family(name):
@@ -92,6 +92,9 @@ def advise(kind,*,scale=2,form=None,goal="detailed",device="cpu",name=None,here=
     if kind_ not in ("color","normal"):return {"kind":"texture-advice","class":kind,"scale":scale,"goal":goal,**exact,"state":"confirmed","why":"The values of this texture mean something, and every model of the list was made for pictures. It would invent wrong values","numbers":[],"notes":[]}
     public,near,own_family=_public(kind_,scale,way,fam);mine=_here(kind_,scale,way) if kind_=="color" else {}
     if not exact_form:near.insert(0,f"{form} was not measured")
+    seen={r["family"]:r["textures"] for r in results()["rows"] if r["kind"]==kind_ and r["family"]!="all"}
+    if public and fam and fam not in seen:near.append(f"no {fam} was among the textures that were measured, only "+" and ".join(f"{f} ({n})" for f,n in sorted(seen.items(),key=lambda x:-x[1])))
+    elif public and not fam and seen:notes.append("Measured on "+" and ".join(f"{f} ({n})" for f,n in sorted(seen.items(),key=lambda x:-x[1]))+". The name of this texture does not say its material")
     def fits(m):return m=="lanczos" or m in MODELS and kind in MODELS[m]["for"] and MODELS[m]["scale"]>=scale and (not only_here or m in here)
     table=[{"method":r["method"],**{k:r.get(k) for k in ("textures","error","ssim","unlike","detail","degrees","closer")},"faults":round(_faults(r),2),"seconds_a_megapixel":results()["methods"][r["method"]]["seconds_for_a_megapixel"].get(f"x{r['scale']}")} for r in public if fits(r["method"]) and r.get("tones","source")=="source"];by="public textures"
     if "lanczos" in mine and sum(len(v)>=ENOUGH for v in mine.values())>1:
@@ -114,7 +117,7 @@ def advise(kind,*,scale=2,form=None,goal="detailed",device="cpu",name=None,here=
         best=min(table,key=lambda r:r["error"])
         if best["error"]>base["error"]*.97:return out(base,"An exact method keeps every value, and no model is nearer to the original by more than a little")
         return out(best,f"Nearest to the original values: {best['error']} on average, the exact method {base['error']}")
-    good=[r for r in table if r["method"]!="lanczos" and r["unlike"]<base["unlike"]-EVEN and (r["degrees"]<=base["degrees"]*MOST_ERROR if kind_=="normal" else r["error"]<=base["error"]*MOST_ERROR) and r["faults"]<=MOST_FAULTS]
+    good=[r for r in table if r["method"]!="lanczos" and r["unlike"]<base["unlike"]-EVEN and (r["degrees"]<=base["degrees"]*MOST_ERROR if kind_=="normal" else r["error"]<=base["error"]*MOST_ERROR) and r["faults"]<=MOST_FAULTS and (r.get("closer") is None or kind_=="normal" or r["closer"]>=OFTEN)]
     if not good:return out(base,"No model is nearer to a surface of this size without changing its colors or leaving faults")
     top=min(r["unlike"] for r in good);cost=lambda r:r["seconds_a_megapixel"] or 1e9
     if goal=="fast":r=min(good,key=lambda r:(cost(r),r["unlike"]));return out(r,f"The cheapest that is clearly nearer to a real surface than the exact method ({r['unlike']} against {base['unlike']})")
