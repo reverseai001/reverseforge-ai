@@ -7,7 +7,7 @@ keeps each kind of number of its vertices in a list of its own; Old brings them 
 import math
 import struct
 from collections import Counter
-from . import gltf,nifmove
+from . import gltf,nifmove,nifskin
 
 OLD=("NiTriShape","BSLODTriShape");SHAPES=("BSTriShape","BSDynamicTriShape","BSSubIndexTriShape","BSMeshLODTriShape");NODES=("NiNode","BSFadeNode","BSLeafAnimNode","BSTreeNode","BSMultiBoundNode","NiSwitchNode","BSOrderedNode","BSValueNode","BSBlastNode","BSDamageStage","NiBillboardNode","NiLODNode")
 STREAMS={83:"Skyrim of 2011",100:"Skyrim Special Edition",130:"Fallout 4",132:"Fallout 4",139:"Fallout 4"}
@@ -307,7 +307,7 @@ def tangents(at,uv,normals,faces):
 def _unit(v):n=math.sqrt(sum(x*x for x in v));return [x/n for x in v] if n>1e-12 else [0.0]*3
 def _ball(at):
     lo=[min(p[i] for p in at) for i in range(3)];hi=[max(p[i] for p in at) for i in range(3)];c=[(a+b)/2 for a,b in zip(lo,hi)];return struct.pack("<4f",*c,max(math.dist(p,c) for p in at))
-def _row(row,s,at=None,uv=None,normal=None,tangent=None,bi=None,color=None):
+def _row(row,s,at=None,uv=None,normal=None,tangent=None,bi=None,color=None,held=None):
     """Writes into the bytes of one vertex only what is given."""
     p=s.places;wide=p.get("place",(0,"3f"))[1]
     if at is not None and "place" in p:struct.pack_into("<"+wide,row,0,*at)
@@ -316,19 +316,19 @@ def _row(row,s,at=None,uv=None,normal=None,tangent=None,bi=None,color=None):
     if tangent is not None:
         o,q=p["tangent"][0],p["normal"][0];row[o:o+3]=bytes(map(_byte,tangent));row[q+3]=_byte(bi[1]);row[o+3]=_byte(bi[2])
         if "place" in p:struct.pack_into("<f" if wide=="3f" else "<e",row,12 if wide=="3f" else 6,bi[0])
+    if held is not None:x=(held+[(0,0.0)]*4)[:4];struct.pack_into("<4e4B",row,p["weights"][0],*(w for _,w in x),*(j for j,_ in x))
     if color is not None:row[p["color"][0]:p["color"][0]+4]=bytes(max(0,min(255,round(c*255))) for c in color)
 def from_glb(b,new):
     """(.nif, what changed) with the geometry of a .glb that to_glb made and an editor changed. Every part that no change touches stays byte by byte.
 
     An editor may number the vertices anew, or part one into several. As long as the faces are the same ones, each vertex finds its old place, and
-    only what differs is written. With other faces, a mesh without a skin is built anew; one with a skin is refused,
-    because its weights and its parts would no longer fit."""
+    only what differs is written. With other faces, a mesh is built anew; one of Skyrim with a skin too, with the weights of the .glb (nifskin.py)."""
     n=Nif(b);good,_=shapes(n)
     if not good:
         blocks=list(n.blocks);said=nifmove.back(n,blocks,new)
         if not said:raise ValueError("This model holds no geometry that is read here, only bones or other parts. They can be looked at in the .glb, and a change to them is not brought back")
         n.blocks=blocks;out=bytes(n);Nif(out);return out,said
-    by={_key(s):s for s in good};come={};said=[];blocks=list(n.blocks);first=to_glb(b)[0];before={x["node"]:x["where"] for x in gltf.read(first)}
+    by={_key(s):s for s in good};come={};said=[];blocks=list(n.blocks);names=called(n,good);first=to_glb(b)[0];before={x["node"]:x["where"] for x in gltf.read(first)}
     for m in gltf.read(new,first):
         k=next((k for x in (m["node"],m["name"]) for k in by if x==k or x.rpartition(".")[0]==k and x.rpartition(".")[2].isdigit()),None)
         if k is None:said.append({"shape":m["node"] or m["name"],"state":"not in this model, left out"});continue
@@ -339,7 +339,8 @@ def from_glb(b,new):
         if k not in come:said.append({"shape":k,"state":"not in the .glb, kept as it was"});continue
         m=come[k]
         if not m["at"] or not m["faces"]:raise ValueError(f"The shape {k} is empty")
-        whole=_home(k,m,before[k]);back=_back(s,m);r=_anew(n,s,m,blocks) if back is None else _same(n,s,back,blocks)
+        whole=_home(k,m,before[k]);back=_back(s,m);other=nifskin.moved(n,s,back,names) if back is not None else 0;fixed=other and _fixed(n,s)
+        r=_anew(n,s,m,blocks) if back is None else {**_anew(n,s,back,blocks),"weights":other} if other and not fixed else {**_same(n,s,back,blocks),**({"weights_left_out":other,"why":fixed} if other else {})}
         said.append({"shape":k,**r,**({"moved_as_a_whole":True} if whole and not s.bones else {})})
     said+=nifmove.back(n,blocks,new);n.blocks=blocks;out=bytes(n);again=Nif(out)
     if again.blocks!=blocks or len(shapes(again)[0])!=len(good):raise ValueError("The new model does not read back as it was written")
@@ -400,13 +401,14 @@ def _back(s,m):
         a={};fits=all(a.setdefault(i,k)==k for f,g in zip(m["faces"],s.faces) for i,k in zip(f,g));old_at,old_uv=_clean(s.at),_clean(s.uv)
         if fits and a and (all(math.dist(m["at"][i],old_at[k])<1e-3 for i,k in a.items()) or m["uv"] and old_uv and all(math.dist(m["uv"][i],old_uv[k])<1e-4 for i,k in a.items())):to=a
     if to is None:return None
-    pairs=list(to.items()) if isinstance(to,dict) else list(enumerate(to));out={"at":_clean(s.at),"uv":_clean(s.uv) if m["uv"] else [],"normals":[gltf._unit(x) for x in s.normals] if m["normals"] else [],"colors":[tuple(c/255 for c in x) for x in s.colors] if m["colors"] else [],"faces":s.faces,"loose":m.get("loose",2e-4)};sums={};seen={}
+    pairs=list(to.items()) if isinstance(to,dict) else list(enumerate(to));out={"at":_clean(s.at),"uv":_clean(s.uv) if m["uv"] else [],"normals":[gltf._unit(x) for x in s.normals] if m["normals"] else [],"colors":[tuple(c/255 for c in x) for x in s.colors] if m["colors"] else [],"faces":s.faces,"loose":m.get("loose",2e-4),"held":[None]*n if m.get("held") else []};sums={};seen={}
     for i,k in pairs:
         if k in seen:
             j=seen[k]
             if math.dist(m["at"][i],m["at"][j])>1e-4 or m["uv"] and math.dist(m["uv"][i],m["uv"][j])>1e-4:return None  # one vertex became two that differ
         seen.setdefault(k,i);out["at"][k]=m["at"][i]
         if out["uv"]:out["uv"][k]=m["uv"][i]
+        if out["held"]:out["held"][k]=m["held"][i]
         if out["colors"]:out["colors"][k]=m["colors"][i]
         if out["normals"]:
             v=sums.setdefault(k,[0.0]*3)
@@ -438,23 +440,35 @@ def _same(n,s,m,blocks):
         for i in near:note(i,tangent=t[i],bi=bi[i])
     s.put(todo,blocks,m["at"] if moved else None)
     return {"state":"changed in place",**out}
+def _fixed(n,s):
+    """Why the vertices, faces or weights of this shape cannot be others, or None."""
+    d=s.part;old=isinstance(s,Old)
+    if d["kind"]=="BSDynamicTriShape":return "it is a part of a face, and the game moves it by other files (.tri) that count the same vertices"
+    if d["skin"]>=0 and (n.stream>100 or not s.bones or len(s.bones)>256 or not old and not {"weights","normal"}<=s.places.keys()):return "it has a skin that is not built anew here"
+    if not old and (d["kind"]!="BSTriShape" or s.desc>>44&~(1|UV|NORMAL|TANGENT|COLOR|FULL|(SKIN if s.skin else 0)) or n.stream==100 and struct.unpack_from("<I",n.blocks[s.i],d["tail_at"])[0]):return "it keeps more than its geometry"
+    if s.skin:
+        own=lambda x:{x.part["skin"],x.skin["bind"],x.skin["partition"],*([x.part["data"]] if isinstance(x,Old) else [])}-{-1}
+        if x:=next((x for x in shapes(n)[0] if x.i!=s.i and x.skin and own(s)&own(x)),None):return f"it shares its skin with {_key(x)}"
+    return None
 def _anew(n,s,m,blocks):
-    d=s.part;nv,nt=len(m["at"]),len(m["faces"]);most=65535
-    if s.skin:raise ValueError(f"The shape {_key(s)} has a skin, and its vertices or faces are others now ({len(s.at)} to {nv}). With a skin only the places, uv, normals and colors of the same vertices can change")
-    old=isinstance(s,Old)
-    if not old and (d["kind"]!="BSTriShape" or s.desc>>44&~(1|UV|NORMAL|TANGENT|COLOR|FULL) or n.stream==100 and struct.unpack_from("<I",blocks[s.i],d["tail_at"])[0]):raise ValueError(f"The shape {_key(s)} keeps more than its geometry, so its vertices cannot be exchanged here")
+    d=s.part;nv,nt=len(m["at"]),len(m["faces"]);most=65535;old=isinstance(s,Old)
+    if why:=_fixed(n,s):raise ValueError(f"The vertices or faces of the shape {_key(s)} are others now ({len(s.at)} to {nv}), and they have to stay: {why}. Only the places, uv, normals and colors of the same vertices can change")
     if nv>most or nt>most:raise ValueError(f"The shape {_key(s)} has {nv} vertices and {nt} faces now. The format takes {most} of each")
     for what,key in (("uv","uv"),("normals","normal")):
         if key in s.places and not m[what]:raise ValueError(f"The new shape {_key(s)} has no {what}. Export them too")
     normals=[_unit(x) for x in m["normals"]] if m["normals"] else [];kept={tuple(round(v,3) for v in p):tuple(c/255 for c in q) for p,q in zip(_clean(s.at),s.colors)};white=0;paint=m["colors"]
     if "color" in s.places and not paint:paint=[kept.get(tuple(round(v,3) for v in p)) for p in m["at"]];white=paint.count(None);paint=[c or (1.0,1.0,1.0,1.0) for c in paint]
+    held=more=write=None
+    if s.skin:held=nifskin.weights(s,m,called(n,shapes(n)[0]));faces,more,write=nifskin.parts(n,s,m,held,blocks);m={**m,"faces":faces}
     t,bi=tangents(m["at"],m["uv"],normals,m["faces"]) if "tangent" in s.places and "normal" in s.places and "uv" in s.places else (None,None);rows=[]
-    built={"state":"built anew","vertices":nv,"before":len(s.at),"faces":nt,**({"white":white,"note":"The .glb has no colors of the vertices. Those at an old place kept theirs, the others are white"} if white else {})}
+    built={"state":"built anew","vertices":nv,"before":len(s.at),"faces":nt,**({"white":white,"note":"The .glb has no colors of the vertices. Those at an old place kept theirs, the others are white"} if white else {}),**(more or {})}
     try:
-        if old:s.anew(blocks,[{"place":m["at"][i],"uv":m["uv"] and m["uv"][i],"normal":normals and normals[i],"tangent":t and t[i],"bi":bi and bi[i],"color":paint and paint[i]} for i in range(nv)],m);return built
+        if old:s.anew(blocks,[{"place":m["at"][i],"uv":m["uv"] and m["uv"][i],"normal":normals and normals[i],"tangent":t and t[i],"bi":bi and bi[i],"color":paint and paint[i]} for i in range(nv)],m);write and write(b"");return built
         for i in range(nv):
-            r=bytearray(s.step);_row(r,s,at=m["at"][i],uv=m["uv"][i] if "uv" in s.places else None,normal=normals[i] if "normal" in s.places else None,tangent=t and t[i],bi=bi and bi[i],color=paint[i] if "color" in s.places else None);rows.append(bytes(r))
+            r=bytearray(s.step);_row(r,s,at=m["at"][i],uv=m["uv"][i] if "uv" in s.places else None,normal=normals[i] if "normal" in s.places else None,tangent=t and t[i],bi=bi and bi[i],color=paint[i] if "color" in s.places else None,held=held and held[i]);rows.append(bytes(r))
     except (OverflowError,struct.error) as e:raise ValueError("A number of the new geometry is too large for this format") from e
-    data=b"".join(rows)+b"".join(struct.pack("<3H",*f) for f in m["faces"]);x=blocks[s.i]
+    points=b"".join(rows);data=b"".join([points,*(struct.pack("<3H",*f) for f in m["faces"])]);x=blocks[s.i]
+    if write:write(points if s.split["data"] else b"")
+    if s.in_split:data=b""
     blocks[s.i]=x[:d["ball_at"]]+_ball(m["at"])+x[d["ball_at"]+16:d["desc_at"]+8]+struct.pack("<H" if n.stream<130 else "<I",nt)+struct.pack("<HI",nv,len(data))+data+x[d["tail_at"]:]
     return built

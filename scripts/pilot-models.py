@@ -2,7 +2,7 @@
 
     python scripts/pilot-models.py FOLDER_OF_samples.py --work FOLDER [--blender PROGRAM] [--witness PROGRAM] [--out RESULT.json]
 
-Three ways for each model: nothing done to it, points moved, and (without a skin) every face parted into four. What is held against what: the bytes when nothing was done;
+Three ways for each model: nothing done to it, points moved, and (when every shape can get other vertices) every face parted into four. --skins takes only the models with a skin. What is held against what: the bytes when nothing was done;
 the places that the known change should give against the ones that the new .nif holds; and what a second reader of .nif (scripts/nif-witness.cpp with Nifly) finds in the new file."""
 import argparse,hashlib,json,math,subprocess,sys,time
 from collections import Counter
@@ -39,15 +39,41 @@ def witness(program,p):
     r=subprocess.run([program,str(p)],capture_output=True,text=True,timeout=120)
     if r.returncode:return None
     return json.loads(r.stdout)
+def skins(ours,old,new,was):
+    """What the bones hold after every face was parted into four. Judged from outside: the weights that Nifly finds against ours; and, both read by Nifly, old points against the same points in the
+    old file, and the faces of each piece of the body, which have to be four times as many."""
+    out={"shapes":sum(bool(s.skin) for s in ours.values()),"pieces":sum(len(s.skin.get("body") or ()) for s in ours.values() if s.skin)}
+    if not new or not was:return out
+    def held(z):
+        rows=[{} for _ in range(z["vertices"])]
+        for name,some in z["bones"].items():
+            for v,w in some:
+                if w>0:rows[v][name]=rows[v].get(name,0)+w
+        return [{k:w/sum(r.values()) for k,w in r.items()} for r in rows]
+    apart=lambda x,y:max((abs(x.get(k,0)-y.get(k,0)) for k in x.keys()|y.keys()),default=0);ours_=[s for s in ours.values()];mine=0;kept=0;count=0;less=0;four=True;bare=0
+    for i,s in enumerate(ours_):
+        if not s.skin:continue
+        z=next(x for x in new["shapes"] if x["name"]==s.name and x["vertices"]==len(s.at) and max(math.dist(p,q) for p,q in zip(x["at"],s.at))<1e-3);o=next(x for k,t in old.items() if k==list(ours)[i] for x in was["shapes"] if x["name"]==t.name and x["vertices"]==len(t.at) and max(math.dist(p,q) for p,q in zip(x["at"],t.at))<1e-3);a,b=held(z),held(o);key=lambda j:f"{j} {s.bones[j]}"
+        bare+=sum(not x for x in a);mine=max(mine,*(apart(x,{k:sum(w for w,j in zip(ws,js) if key(j)==k) for k in map(key,js)}) for x,ws,js in zip(a,s.weights,s.joints)));table={}
+        for p,x in zip(o["at"],b):table.setdefault(tuple(round(v,2) for v in p),[]).append(x)
+        for p,x in zip(z["at"],a):
+            if c:=table.get(tuple(round(v,2) for v in p)):d=min(apart(x,y) for y in c);count+=1;kept=max(kept,d);less+=d>.01
+        four&=Counter({k:4*v for k,v in Counter(o["face_parts"]).items()})==Counter(z["face_parts"]) and o["body"]==z["body"]
+    return {**out,"nifly_and_we_apart":round(mine,5),"old_points":count,"old_points_farthest":round(kept,5),"old_points_off_by_more_than_0.01":less,"held_by_no_bone":bare,"each_piece_has_four_times_its_faces":four}
 def main():
-    a=argparse.ArgumentParser();a.add_argument("folder",type=Path);a.add_argument("--work",type=Path,required=True);a.add_argument("--blender",default="blender");a.add_argument("--witness");a.add_argument("--out",type=Path);a=a.parse_args();a.work.mkdir(parents=True,exist_ok=True);w=a.work.absolute();found,look=models(a.folder);jobs=[];rows=[];have={}
+    a=argparse.ArgumentParser();a.add_argument("folder",type=Path);a.add_argument("--work",type=Path,required=True);a.add_argument("--blender",default="blender");a.add_argument("--witness");a.add_argument("--out",type=Path);a.add_argument("--skins",action="store_true");a=a.parse_args();a.work.mkdir(parents=True,exist_ok=True);w=a.work.absolute();found,look=models(a.folder);jobs=[];rows=[];have={}
     for i,(h,(name,b)) in enumerate(sorted(found.items(),key=lambda x:x[1][0])):
         row={"model":name,"sha256":h,"bytes":len(b)};rows.append(row);t=time.monotonic()
         try:n=nif.Nif(b);g,d=nif.to_glb(b,look)
         except ValueError as e:row["status"]=str(e);continue
-        good=nif.shapes(n)[0];row.update(status="read",stream=n.stream,parts=len(n.blocks),unknown_parts=sorted(Counter(k for j,k in enumerate(n.kinds) if n.part(j) is None).items()),shapes=len(good),vertices=sum(len(s.at) for s in good),skins=sum(bool(s.bones) for s in good),pictures=d["pictures"],same_bytes_untouched=(nif.from_glb(b,g)[0]==b if good else bytes(n)==b),seconds=round(time.monotonic()-t,2));f=w/f"{i:02}";(f.with_suffix(".nif")).write_bytes(b);(f.with_suffix(".glb")).write_bytes(g)
+        good=nif.shapes(n)[0];fixed=[w for s in good if s.skin and (w:=nif._fixed(n,s))]
+        if a.skins and (not any(s.skin for s in good) or fixed):
+            rows.pop()
+            if fixed:rows.append({**row,"status":"a skin that stays as it is: "+fixed[0]})
+            continue
+        row.update(status="read",stream=n.stream,parts=len(n.blocks),unknown_parts=sorted(Counter(k for j,k in enumerate(n.kinds) if n.part(j) is None).items()),shapes=len(good),vertices=sum(len(s.at) for s in good),skins=sum(bool(s.bones) for s in good),pictures=d["pictures"],same_bytes_untouched=(nif.from_glb(b,g)[0]==b if good else bytes(n)==b),seconds=round(time.monotonic()-t,2));f=w/f"{i:02}";(f.with_suffix(".nif")).write_bytes(b);(f.with_suffix(".glb")).write_bytes(g)
         if good:
-            for do in ("nothing","move",*(() if row["skins"] else ("more",))):jobs.append({"in":str(f)+".glb","out":f"{f}-{do}.glb","do":do,**({"picture":f"{f}-{do}.png"} if do!="more" else {})});have[jobs[-1]["out"]]=(row,b,do,f)
+            for do in ("nothing","move",*(() if row["skins"] and (fixed or not all(s.weights for s in good if s.skin)) else ("more",))):jobs.append({"in":str(f)+".glb","out":f"{f}-{do}.glb","do":do,**({"picture":f"{f}-{do}.png"} if do!="more" else {})});have[jobs[-1]["out"]]=(row,b,do,f)
     job=w/"job.json";job.write_text(json.dumps(jobs));t=time.monotonic();p=subprocess.run([a.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-models.py"),"--",str(job)],capture_output=True,text=True,timeout=1500);(w/"blender.log").write_text(p.stdout+p.stderr);r=json.loads((w/"job.json.out.json").read_text());again=[]
     for x,j in zip(r["rows"],jobs):
         row,b,do,f=have[j["out"]];e=row.setdefault("blender",{})[do]={k:x[k] for k in ("error","moved","bones","images") if x.get(k)};e["vertices"]=sum(m["vertices"] for m in x.get("meshes",[]));e["keeps_numbers"]=all(m["attributes"] for m in x.get("meshes",[]))
@@ -66,6 +92,7 @@ def main():
             e["farthest_from_the_right_place"]=wrong
         if a.witness:
             z=witness(a.witness,q);mine=[(s.name,len(s.at),len(s.faces)) for s in ours.values()];e["witness"]=None if z is None else {"same_shapes":sorted((s["name"],s["vertices"],s["faces"]) for s in z["shapes"])==sorted(mine),"farthest_place":max((far(s["at"],next(o for o in ours.values() if o.name==s["name"] and len(o.at)==s["vertices"]).at) for s in z["shapes"] if any(o.name==s["name"] and len(o.at)==s["vertices"] for o in ours.values())),default=None)}
+        if do=="more" and row["skins"]:e["skins"]=skins(ours,old,witness(a.witness,q) if a.witness else None,witness(a.witness,Path(str(f)+".nif")) if a.witness else None)
         if do=="nothing":g2,_=nif.to_glb(new,look);(w/f"{f.name}-again.glb").write_bytes(g2);again.append({"in":str(w/f"{f.name}-again.glb"),"do":"nothing","picture":f"{f}-again.png"})
     job=w/"again.json";job.write_text(json.dumps(again));p=subprocess.run([a.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-models.py"),"--",str(job)],capture_output=True,text=True,timeout=1500);(w/"again.log").write_text(p.stdout+p.stderr)
     from PIL import Image,ImageChops,ImageStat

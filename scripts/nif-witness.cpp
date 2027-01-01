@@ -15,6 +15,24 @@ int main(int count, char** words) {
 		for (unsigned char c : shape->name.get()) c < 32 || c == '"' || c == '\\' ? std::printf("\\u%04x", c) : std::printf("%c", c);
 		std::printf("\",\"vertices\":%u,\"faces\":%u,\"at\":[", unsigned(shape->GetNumVertices()), unsigned(shape->GetNumTriangles()));
 		for (size_t i = 0; i < at.size(); i++) std::printf("%s[%.9g,%.9g,%.9g]", i ? "," : "", at[i].x, at[i].y, at[i].z);
+		std::printf("],\"bones\":{");
+		std::vector<std::string> bones;
+		file.GetShapeBoneList(shape, bones);
+		for (uint32_t i = 0; i < bones.size(); i++) {
+			std::unordered_map<uint16_t, float> held;
+			file.GetShapeBoneWeights(shape, i, held);
+			std::printf("%s\"%u %s\":[", i ? "," : "", unsigned(i), bones[i].c_str());
+			bool one = true;
+			for (auto& pair : held) std::printf("%s[%u,%.9g]", one ? "" : ",", unsigned(pair.first), pair.second), one = false;
+			std::printf("]");
+		}
+		nifly::NiVector<nifly::BSDismemberSkinInstance::PartitionInfo> body;
+		std::vector<int> faces;
+		file.GetShapePartitions(shape, body, faces);
+		std::printf("},\"body\":[");
+		for (uint32_t i = 0; i < body.size(); i++) std::printf("%s%u", i ? "," : "", unsigned(body[i].partID));
+		std::printf("],\"face_parts\":[");
+		for (size_t i = 0; i < faces.size(); i++) std::printf("%s%d", i ? "," : "", faces[i]);
 		std::printf("]}");
 	}
 	std::printf("],\"moves\":[");

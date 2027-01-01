@@ -76,7 +76,7 @@ class Glb:
         return struct.pack("<4sII",b"glTF",2,28+len(j)+len(self.b))+struct.pack("<I4s",len(j),b"JSON")+j+struct.pack("<I4s",len(self.b),b"BIN\0")+bytes(self.b)
 def _unit(v):n=math.sqrt(sum(x*x for x in v));return [x/n for x in v] if n>1e-6 else [0.0,0.0,1.0]
 def read(b,still=None):
-    """[{name, node, at, faces, uv, normals, colors, numbers, where}] of the meshes in a .glb. numbers: which vertex each one was before an editor had it, when the editor kept that. where: {name of a bone, or "" for a mesh without a skin: the
+    """[{name, node, at, faces, uv, normals, colors, numbers, held, where}] of the meshes in a .glb. held: {name of a bone: weight} of each vertex. numbers: which vertex each one was before an editor had it, when the editor kept that. where: {name of a bone, or "" for a mesh without a skin: the
     matrix that brings its points into the scene}. still: the .glb that the editor got. With it each mesh has rest too: the same as where, but with every node that an animation
     moves standing as it stood there, because an editor writes such a node in the pose of the picture that it showed."""
     try:return _read(b,still)
@@ -151,7 +151,7 @@ def _read(b,still=None):
     out=[]
     for number,node in enumerate(nodes):
         if "mesh" not in node:continue
-        m=d["meshes"][node["mesh"]];r={"name":str(m.get("name","")),"node":str(node.get("name","")),"at":[],"faces":[],"uv":[],"normals":[],"colors":[],"numbers":[]};parts=m["primitives"]
+        m=d["meshes"][node["mesh"]];r={"name":str(m.get("name","")),"node":str(node.get("name","")),"at":[],"faces":[],"uv":[],"normals":[],"colors":[],"numbers":[],"held":[]};names=[str(nodes[j].get("name","")) for j in d["skins"][node["skin"]]["joints"]] if "skin" in node else [];parts=m["primitives"]
         for p in parts:
             if p.get("mode",4)!=4:raise ValueError("Only triangles are read here")
             a=p["attributes"];base=len(r["at"]);r["at"]+=column(a["POSITION"]);n=len(r["at"])-base
@@ -160,10 +160,21 @@ def _read(b,still=None):
                     c=column(a[name])
                     if len(c)!=n:raise ValueError("This .glb is damaged")
                     r[key]+=[(*x,1.0) if key=="colors" and len(x)==3 else x for x in c]
+            if names:
+                held=[{} for _ in range(n)]
+                for k in range(8):
+                    if f"JOINTS_{k}" not in a or f"WEIGHTS_{k}" not in a:break
+                    x,y=column(a[f"JOINTS_{k}"]),column(a[f"WEIGHTS_{k}"])
+                    if not len(x)==len(y)==n:raise ValueError("This .glb is damaged")
+                    for h,js,ws in zip(held,x,y):
+                        for j,w in zip(js,ws):
+                            if not math.isfinite(w):raise ValueError("This .glb holds numbers that are none")
+                            if w>0:h[names[j]]=h.get(names[j],0)+w
+                if "JOINTS_0" in a:r["held"]+=held
             i=[x[0] for x in column(p["indices"])] if "indices" in p else list(range(n))
             if len(i)%3 or i and max(i)>=n:raise ValueError("This .glb is damaged")
             r["faces"]+=[(i[j]+base,i[j+1]+base,i[j+2]+base) for j in range(0,len(i),3)]
-        for key in ("normals","uv","colors","numbers"):
+        for key in ("normals","uv","colors","numbers","held"):
             if r[key] and len(r[key])!=len(r["at"]):r[key]=[]
         if "skin" in node:
             k=d["skins"][node["skin"]];rest=column(k["inverseBindMatrices"]) if "inverseBindMatrices" in k else [SAME]*len(k["joints"]);put=lambda world:{str(nodes[j].get("name","")):times(world(j),m) for j,m in zip(k["joints"],rest)}
