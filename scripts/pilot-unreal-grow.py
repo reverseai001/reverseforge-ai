@@ -1,12 +1,12 @@
-"""Pilot: textures of Unreal made larger in a small package, as a PAK (Unreal 4) and as a container (Unreal 5.3, 5.8 and 6.0). Does a program of others read the levels that were asked for?
+"""Pilot: textures of Unreal made larger in a small package, as a PAK (Unreal 4) and as a container (Unreal 5.0, 5.1, 5.3, 5.8 and 6.0). Does a program of others read the levels that were asked for?
 
-    python scripts/pilot-unreal-grow.py UNREAL_MODELS.dll FOLDER [--retoc retoc] [--out RESULT.json]     FOLDER: the one of pilot-unreal-models.py, after it ran; it gets the two public games of Unreal 4 and one mod too
+    python scripts/pilot-unreal-grow.py UNREAL_MODELS.dll FOLDER [--retoc retoc] [--oodle LIBRARY] [--five] [--out RESULT.json]     --five: only the games of 5.0 and 5.1     FOLDER: the one of pilot-unreal-models.py, after it ran; it gets the two public games of Unreal 4 and one mod too
 
 Every texture that can grow gets twice its size: a new largest level of bytes that no other texture has, and below it the levels that it had. CUE4Parse (Apache-2.0) then reads the game as it
 is, and the new package alone; each level has to have the size and the SHA-256 that were asked for. Last, each asset is made small again and has to be the one of the game, byte for byte.
 retoc (MIT) checks the hashes of each new container; 0.1.5 does not know the version of 6.0. The mod of 5.3 comes without the lists of its game, so CUE4Parse gets those of a 5.8 project: what it says counts there only as far as it reads the old textures rightly.
 No game was started: that one shows a larger texture is no part of this."""
-import argparse,hashlib,json,random,struct,subprocess,sys,time
+import argparse,hashlib,json,os,random,struct,subprocess,sys,time
 from collections import Counter
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
@@ -23,7 +23,9 @@ def one(tool,source,game,work,path=None,more=(),retoc=None):
     began=time.monotonic();path=path or next(source.rglob("*.pak"));box=path.suffix==".utoc";pack=inside.PACKS["UTOC" if box else "PAK"](path);parts=rework.parts_of(pack);files={};want={};old={};small={};no=Counter();r=random.Random(7);total=0
     for row in pack.rows:
         n=row["path"]
-        if not n.endswith(".uasset") or ((assets.old if not box else lambda b:assets.zen(b,{}))(b"".join(pack.pieces(row))) or {}).get("class")!="Texture2D":continue
+        if not n.endswith(".uasset"):continue
+        whole=b"".join(pack.pieces(row));kind=((assets.old(whole) if not box else assets.zen(whole,{})) or {}).get("class")
+        if kind!="Texture2D" and (kind or not box or b"PF_" not in whole):continue  # a container before 5.3 may not tell the class here
         p=rework._unreal(path,n,pack,parts);end,b,bulk=rework._pixels(p);head=p[".uasset"][1] if end==".uexp" else None
         try:t=uetex.find(b,len(bulk))
         except ValueError as e:no[str(e)]+=1;continue
@@ -50,13 +52,20 @@ def one(tool,source,game,work,path=None,more=(),retoc=None):
     if retoc and box:q=subprocess.run([retoc,"verify",str(out)],capture_output=True,text=True);said={"retoc":{"ended":q.returncode,"said":(q.stdout+q.stderr).strip()[-200:]}}
     return {"game":source.name.replace("__","/"),"textures_read_here":len(old),"levels":sum(len(v[1]) for v in old.values()),"the_game_as_it_is":check(was,old),"grown":check(now,want),"not_read":lost[:5],"small_again":dict(Counter(small.values())),"not_possible":dict(no),"package":{"form":form,"bytes":sum(p.stat().st_size for p in (uesmall.beside(out) if box else [out]))},**said,"seconds":round(time.monotonic()-began,1)}
 def main():
-    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("tool",type=Path);a.add_argument("folder",type=Path);a.add_argument("--retoc");a.add_argument("--out",type=Path,default=Path("pilot-unreal-grow.json"));o=a.parse_args();end=[]
+    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("tool",type=Path);a.add_argument("folder",type=Path);a.add_argument("--retoc");a.add_argument("--oodle",type=Path);a.add_argument("--five",action="store_true");a.add_argument("--out",type=Path,default=Path("pilot-unreal-grow.json"));o=a.parse_args();end=[]
+    if o.oodle:os.environ["REVERSEFORGE_OODLE"]=str(o.oodle.resolve())
+    five=[]
+    if o.oodle:  # packed with Oodle, and read with the list of properties out of the program of the second one
+        for part,game,name in (("Chuchocoronel","GAME_UE5_0","OrigamiSiege-Windows.utoc"),("mathworks-robotics","GAME_UE5_1","AutonomousExcavator-Windows.utoc")):
+            source=next(o.folder.glob(part+"__*")).absolute();path=next(source.rglob(name));work=(o.folder/"grow"/game).absolute();work.mkdir(parents=True);five.append(one(o.tool.resolve(),source,game,work,path,("--global",path.parent/"global.utoc","--mappings",(o.folder/"found.usmap").absolute()),o.retoc))
+    right=all(x[k]["as_asked"]==x[k]["textures"]>90 for x in five for k in ("the_game_as_it_is","grown")) and all("DIFFERENT" not in x["small_again"] and x.get("retoc",{"ended":0})["ended"]==0 for x in five)
+    if o.five:o.out.write_text(json.dumps(five,indent=1)+"\n",encoding="utf-8",newline="\n");print(json.dumps(five,indent=1));raise SystemExit(0 if five and right else 1)
     for part,game in GAMES:
         subprocess.run([sys.executable,str(ROOT/"scripts/samples.py"),"get",str(o.folder),"--only",part],check=True);work=(o.folder/"grow"/part).absolute();work.mkdir(parents=True);end.append(one(o.tool.resolve(),next(o.folder.glob(part+"__*")).absolute(),game,work))
     fix=next(o.folder.glob("FabianFG__CUE4Parse")).absolute()/"CUE4Parse.Tests/Fixtures"
     for e in BOXES:
         work=(o.folder/"grow"/e).absolute();work.mkdir(parents=True);own=fix/e/"IoStore/Tagged";end.append({**one(o.tool.resolve(),fix,"GAME_"+e,work,next((own/"Uncompressed").glob("*.utoc")),("--global",own/"global.utoc"),o.retoc),"game":e})
     subprocess.run([sys.executable,str(ROOT/"scripts/samples.py"),"get",str(o.folder),"--only","cfa911"],check=True);work=(o.folder/"grow/mod").absolute();work.mkdir();usmap=(o.folder/"UE5_8.usmap").absolute();end.append(one(o.tool.resolve(),next(o.folder.glob("cfa911__*")).absolute(),"GAME_UE5_3",work,next(o.folder.glob("cfa911__*/**/MRDark_P.utoc")).absolute(),("--global",fix/"UE5_8/IoStore/Unversioned/global.utoc",*(("--mappings",usmap) if usmap.is_file() else ())),o.retoc))
-    o.out.write_text(json.dumps(end,indent=1)+"\n",encoding="utf-8",newline="\n");print(json.dumps(end,indent=1))
-    raise SystemExit(0 if all(x[k]["as_asked"]==x[k]["textures"]>(90 if i<2 else 7) for i,x in enumerate(end[:-1]) for k in ("the_game_as_it_is","grown")) and all("DIFFERENT" not in x["small_again"] and x.get("retoc",{"ended":0})["ended"]==0 for x in end if x["game"]!="UE6_0") else 1)
+    o.out.write_text(json.dumps(end+five,indent=1)+"\n",encoding="utf-8",newline="\n");print(json.dumps(end+five,indent=1))
+    raise SystemExit(0 if right and all(x[k]["as_asked"]==x[k]["textures"]>(90 if i<2 else 7) for i,x in enumerate(end[:-1]) for k in ("the_game_as_it_is","grown")) and all("DIFFERENT" not in x["small_again"] and x.get("retoc",{"ended":0})["ended"]==0 for x in end if x["game"]!="UE6_0") else 1)
 if __name__=="__main__":main()

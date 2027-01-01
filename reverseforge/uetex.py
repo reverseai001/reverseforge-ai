@@ -80,7 +80,7 @@ def find(b,bulk=0):
     if len(hits)!=1:raise ValueError("The levels of this texture do not lie in a way that is known here" if not hits else "The levels of this texture could lie in more than one way")
     return hits[0]
 def resize(head,b,bulk,new):
-    """(.uasset, .uexp, .ubulk) of an asset with a texture of another size: in the form of Unreal Engine 4, or in the one that Unreal Engine 5.3 and later loads from a container. head: the .uasset where the two are apart, else None and b is the one file.
+    """(.uasset, .uexp, .ubulk) of an asset with a texture of another size: in the form of Unreal Engine 4, or in one of those that Unreal Engine 5 loads from a container. head: the .uasset where the two are apart, else None and b is the one file.
     A DDS of the same format, 2, 4 or more times as large to both sides, or as much smaller. Every level below the old size keeps its kind of place, and the new ones go to where the largest was. Each
     number that tells a length or a place is first found with the value that it has to have; if one is not, the asset is refused."""
     from . import assets
@@ -90,6 +90,7 @@ def resize(head,b,bulk,new):
     if not wide or not high or (wide,high)!=tuple(x<<more if more>=0 else x>>-more for x in old) or more<0 and any(x%(1<<-more) for x in old) or max(wide,high)>16384:raise ValueError(f"The new texture is {wide}x{high}, and the old one {old[0]}x{old[1]}. It has to be 2, 4 or more times as large to both sides")
     if count<1 or max(1,_u(new,28))<count:raise ValueError(f"The new texture has {max(1,_u(new,28))} levels, and {count} are needed")
     if head is None and (z:=_zen(b)):return None,*_loaded(z,b,t,new,wide,high,count,more)
+    if head is None and (z:=_early(b)):return None,*_first(z,b,t,new,wide,high,count,more)
     front=b if head is None else head;rows=assets.lists(front)
     if rows is None or len(rows[1])!=1:raise ValueError("This asset holds more than its texture, or lists in a form that is not known here. Its texture can only be changed for one of the same size")
     m=[m for m in re.finditer(rb"PF_(\w{1,40})\0",b) if m.start()>=24 and _u(b,m.start()-4)==len(m[0]) and m[1].decode()==form and struct.unpack_from("<III",b,m.start()-16)==(*old,1) and struct.unpack_from("<ii",b,m.end())==(0,len(t["levels"]))]
@@ -145,6 +146,37 @@ def _zen(b):
             if end<=p<=off[0]-8 and p+8+struct.unpack_from("<Q",b,p)[0]==off[0] and (off[0]-p-8)%32==0:return {"front":front,"off":off,"places":[24+4*i for i in range(7)]+([at,at+4] if two else []),"list":p,"levels":(off[0]-p-8)//32,"each":45 if pad else 44}
     except struct.error:pass
     return None
+def _early(b):
+    """Where the lists in front of an asset are that Unreal Engine 5.0 to 5.2 loads from a container, when it holds one object that fills the rest of the file. They have no list of pixels. None in another form."""
+    try:
+        front=_u(b,4);off=struct.unpack_from("<5i",b,24);cooked=_u(b,20)
+        if _u(b,0) or not 64<=front<=len(b) or list(off)!=sorted(off) or off[0]<60 or off[4]>front or off[3]-off[2]!=72 or struct.unpack_from("<QQ",b,off[2])!=(cooked,len(b)-front):return None
+        return {"front":front,"cooked":cooked,"object":off[2]}
+    except struct.error:return None
+def _first(z,b,t,new,wide,high,count,more):
+    """(asset, .ubulk) in the form of Unreal Engine 5.0 to 5.2. Each level has a record (marks, size, size, place), and a place in the asset is counted as if its front were the one that it was cooked with.
+    Nothing in front of the object tells of the levels, so only the length of the object changes there. Worked out from 384 textures of two public games (scripts/study-unreal-levels.py)."""
+    form=t["format"];n=len(t["levels"]);front=z["front"];by=z["cooked"]-front;no="The records of this texture are not in the form of Unreal Engine 5. It can only be changed for one of the same size"
+    m=[m for m in re.finditer(rb"PF_(\w{1,40})\0",b) if m.start()>=front+40 and _u(b,m.start()-4)==len(m[0]) and m[1].decode()==form and struct.unpack_from("<III",b,m.start()-16)==(t["width"],t["height"],1) and struct.unpack_from("<ii",b,m.end())==(0,n)]
+    if len(m)!=1:raise ValueError(no)
+    i,begin=m[0].start(),m[0].end()+8;at=begin;marks=[];shown={}
+    for where,place,size_,w,h in t["levels"]:
+        mark,have,disk,far=struct.unpack_from("<IIIq",b,at);at+=20;inside=where=="asset"
+        if have!=size_ or disk!=size_ or mark!=(0x48 if inside else 0x10501) or far!=(at+by if inside else place) or inside and place!=at:raise ValueError(no)
+        at+=size_ if inside else 0;shown[w,h]=struct.unpack_from("<II",b,at);at+=12;marks.append(mark)
+    if struct.unpack_from("<q",b,i-40)[0]!=at+4-(i-40):raise ValueError(no)
+    large=sum(x[0]=="bulk" for x in t["levels"]);far=min(count,large+more) if large else 0
+    if large and far<0:raise ValueError("The new texture is too small for the way in which this one is kept")
+    stored=_cut(new,form,wide,high,count);mid=bytearray();fresh=bytearray()
+    for k,d in enumerate(stored):
+        w,h=max(1,wide>>k),max(1,high>>k);mid+=struct.pack("<IIIq",0x10501 if k<far else 0x48,len(d),len(d),len(fresh) if k<far else begin+len(mid)+20+by)
+        if k<far:fresh+=d
+        else:mid+=d
+        mid+=struct.pack("<III",*shown.get((w,h),(w,h)),1)
+    a=bytearray(b[:begin]+bytes(mid)+b[at:]);struct.pack_into("<II",a,i-16,wide,high);struct.pack_into("<i",a,begin-4,count);struct.pack_into("<q",a,i-40,begin+len(mid)+4-(i-40));struct.pack_into("<Q",a,z["object"]+8,len(a)-front)
+    a,fresh=bytes(a),bytes(fresh);_reads(a,fresh,wide,high,stored)
+    if not same_front(b,a):raise ValueError("The new asset would need other things than the old one")
+    return a,fresh
 def _loaded(z,b,t,new,wide,high,count,more):
     """(asset, .ubulk) in the form of a container. The list in front grows or shrinks with the levels, and every place behind it with the list."""
     form=t["format"];n=len(t["levels"]);off=z["off"];front=z["front"];export=off[2];no="This asset holds more than its texture, or lists in a form that is not known here. Its texture can only be changed for one of the same size"
@@ -172,7 +204,9 @@ def _loaded(z,b,t,new,wide,high,count,more):
     return a,fresh
 def _plain(b):
     z=_zen(b)
-    if not z:return None
+    if not z:
+        if not (z:=_early(b)):return None
+        a=bytearray(b[:z["front"]]);a[z["object"]+8:z["object"]+16]=bytes(8);return bytes(a)
     a=bytearray(b[:z["front"]]);struct.pack_into("<I",a,4,0);struct.pack_into("<I",a,20,0)
     for p in z["places"]:struct.pack_into("<i",a,p,struct.unpack_from("<i",a,p)[0]-z["off"][0])
     for p in range(z["off"][2],z["off"][3]-71,72):a[p:p+16]=bytes(16)

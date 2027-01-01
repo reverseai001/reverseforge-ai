@@ -82,6 +82,13 @@ class Small(Base):
         uesmall.make(p,self.dir/"b_P.utoc",{n:big[1],n[:-6]+"ubulk":big[2]});old=self.container([(a,k,{1:2,2:3}[t],b) for a,k,t,b in files[:2]],version=3,form=0,name="old")
         with self.assertRaises(ValueError):uesmall.make(old,self.dir/"c_P.utoc",{n:big[1],n[:-6]+"ubulk":big[2]})
         self.assertFalse((self.dir/"c_P.utoc").exists())
+    def test_a_wish_in_the_form_of_unreal_5_0(self):
+        from reverseforge import graphics,inside,uetex
+        from tests.test_uetex import early
+        soft=lambda n:(b"\x10\x84\x08\x42\0\0\0\0"*n)[:n];wall=early("DXT1",64,64,7,2,pixels=soft);n="Game/Content/Wall/T_Wall.uasset"
+        for form in (1,2):
+            p=self.container([(n,7,1,wall[0]),(n[:-6]+"ubulk",7,2,wall[1])],form=form,name=f"game{form}");plan=self.dir/f"plan{form}";d=graphics.plan(p,"textures of the wall 2x",plan,authorized=True);self.assertEqual(d["textures"],1,d)
+            out=Path(graphics.run(plan,authorized=True)["result"]["package"]);pack=inside.PACKS["UTOC"](out);got={r["path"]:b"".join(pack.pieces(r)) for r in pack.rows if not r["path"].startswith("(")};t=uetex.find(got[n],len(got[n[:-6]+"ubulk"]));self.assertEqual((t["width"],len(t["levels"]),sum(x[0]=="bulk" for x in t["levels"])),(128,8,3))
     def test_blake3(self):
         # The numbers of its specification: bytes that count from 0 to 250 again and again.
         for n,want in ((0,"af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9"),(1,"2d3adedff11b61f14c886e35afa036736dcd87a7"),(1024,"42214739f095a406f3fc83deb889744ac00df831"),(1025,"d00278ae47eb27b34faecf67b4fe263f82d54129"),(3072,"b98cb0ff3623be03326b373de6b9095218513e64"),(31744,"62b6960e1a44bcc1eb1a611a8d6235b6b4b78f32")):

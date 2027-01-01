@@ -2,7 +2,7 @@
 
 Such a game finds a file by the number of its piece and not by its name, and takes the one from the container whose name ends with _P. What the engine has to know about
 a package before it opens it (what it imports, which shaders it needs) stands in the container of the game: it is taken over from there. So an asset keeps
-everything in front of its content, and a file its size; only a texture of Unreal Engine 5.3 and later can have another one, because its own front tells it.
+everything in front of its content, and a file its size; only a texture of Unreal Engine 5 can have another one, because its own front tells it.
 The layout is the one that uestore.py reads; retoc (MIT) and packages that the tools of Epic wrote were what it was
 held against. Nothing is compressed, and nothing is encrypted or signed: a game that asks for signed containers takes none that others made."""
 import hashlib
@@ -87,7 +87,7 @@ def make(path,out,files):
         if mark in taken:raise ValueError("The same file of the container is named twice")
         taken.add(mark)
         if mark[11]!=kinds["asset"] and mark[11] not in kinds["bulk"]:raise ValueError(f"Only assets and their .ubulk are written into a container of Unreal here: {n}"[:300])
-        # Another size is possible where the list of the game tells no sizes (not in version 0 of it) and the asset itself tells them anew: a texture of Unreal Engine 5.3 and later.
+        # Another size is possible where the list of the game tells no sizes (not in version 0 of it) and the asset itself tells them anew: a texture of Unreal Engine 5.
         front=_length(was,version) if mark[11]==kinds["asset"] else 0
         if len(b)!=len(was) or b[:front]!=was[:front]:sized.append((r["path"],bool(front) and uetex.same_front(was,b),len(was),len(b)))
         if mark[11]==kinds["asset"]:
