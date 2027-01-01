@@ -28,6 +28,7 @@ LEASE=600
 BEAT=60
 MARGIN=120  # without any answer from Google, a worker gives up this long before its lease ends
 HAS=("ghidra","java","jdk17","jadx","apktool","ilspycmd","texconv","gcc","cmake","dotnet","pillow","torch","spandrel","numpy","x2plus","x4plus","etcpak","capstone")  # what a worker tells about itself
+NETS=("ultrasharp-v2","pbrify-v4","pbrify-span-v4","realistic-rescaler")  # a mark of their own: one property of Drive holds 124 bytes
 SEEN=300
 SPARE=10    # attempts that were given back do not count, but use an ID
 POLL=30
@@ -247,7 +248,7 @@ class SharedQueue:
         if getattr(self,"me",None) is None or state=="on" and time.monotonic()-self.said<BEAT:return
         try:
             location,caps=self.me;gpu=(caps.get("gpu_check") or {});vram=(gpu.get("probe") or {}).get("total_bytes") or 0 if gpu.get("usable") else 0
-            p={"rfKind":"worker","rfId":_identity(),"rfLocation":location,"rfState":state,"rfAt":str(int(self.s.now())),"rfOs":caps["os"] if caps["os"] in ("windows","linux") else "other","rfHas":",".join(x for x in HAS if x in caps["tools"] or x in caps["packages"]),"rfRam":str((caps["ram_bytes"] or 0)//MIB),"rfVram":str(vram//MIB),"rfDisk":str(caps["disk_free_bytes"]//MIB),"rfEngine":caps["engine"]}
+            p={"rfKind":"worker","rfId":_identity(),"rfLocation":location,"rfState":state,"rfAt":str(int(self.s.now())),"rfOs":caps["os"] if caps["os"] in ("windows","linux") else "other","rfHas":",".join(x for x in HAS if x in caps["tools"] or x in caps["packages"]),"rfNets":",".join(x for x in NETS if x in caps["tools"]),"rfRam":str((caps["ram_bytes"] or 0)//MIB),"rfVram":str(vram//MIB),"rfDisk":str(caps["disk_free_bytes"]//MIB),"rfEngine":caps["engine"]}
             if self.place is None:self._find()
             if self.place is None:return
             if self.seat is None:self.seat=next((f["id"] for f in self._seats() if f["appProperties"].get("rfId")==p["rfId"]),None)
@@ -271,7 +272,7 @@ class SharedQueue:
         if self.place is None:self._find()
         out=[]
         for f in self._seats():
-            p=f.get("appProperties") or {};at=_number(p.get("rfAt"));has=[x for x in p.get("rfHas","").split(",") if x in HAS];n={k:_number(p.get(k)) for k in ("rfRam","rfVram","rfDisk")}
+            p=f.get("appProperties") or {};at=_number(p.get("rfAt"));has=[x for x in p.get("rfHas","").split(",") if x in HAS]+[x for x in p.get("rfNets","").split(",") if x in NETS];n={k:_number(p.get(k)) for k in ("rfRam","rfVram","rfDisk")}
             if at is None or None in n.values() or p.get("rfLocation") not in LOCATIONS or not re.fullmatch(r"[0-9a-f]{12}",p.get("rfId","")) or self.s.now()-at>7*86400:continue
             vram=n["rfVram"]*MIB;out.append({"id":p["rfId"],"location":p["rfLocation"],"on":p.get("rfState")=="on" and self.s.now()-at<=SEEN,"seen":at-self.s.now()+time.time(),"caps":{"engine":p.get("rfEngine",""),"os":p.get("rfOs"),"tools":has,"packages":has,"ram_bytes":n["rfRam"]*MIB,"disk_free_bytes":n["rfDisk"]*MIB,"gpu_check":{"usable":True,"probe":{"total_bytes":vram}} if vram else None}})
         return sorted(out,key=lambda w:-w["seen"])

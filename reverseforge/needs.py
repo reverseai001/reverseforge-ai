@@ -18,6 +18,7 @@ from .evidence import is_link,patient
 
 MB=10**6
 GIB=1024**3
+NETS=("pbrify-v4","pbrify-span-v4","ultrasharp-v2","realistic-rescaler")  # models for colors, the first one is what a setup brings; Real-ESRGAN only where a person names it
 WINDOWS=os.name=="nt"
 CHOICE="tools.json"
 PLACES="tool-places.json"
@@ -38,6 +39,7 @@ PARTS={
     "capstone":{"name":"Capstone","how":"python","package":"capstone","pin":"capstone==5.0.9","download":2*MB,"disk":11*MB,"source":"https://pypi.org/project/capstone/"},
     "torch":{"name":"PyTorch","how":"torch","package":"torch","pin":"torch==2.8.0 torchvision==0.23.0","download":{"gpu":3461*MB,"cpu":619*MB},"disk":{"gpu":7*GIB,"cpu":2*GIB},"source":"https://pytorch.org/"},
     "spandrel":{"name":"Spandrel","how":"torch","package":"spandrel","pin":"spandrel==0.4.1","download":MB,"disk":2*MB,"source":"https://pypi.org/project/spandrel/"},
+    **{m["id"]:{"name":m["name"],"how":"models","download":m["size"],"disk":m["size"],"source":m["page"]} for m in json.loads(Path(__file__).with_name("texture_models.json").read_text(encoding="utf-8"))["models"] if m["id"] in NETS},
     "x4plus":{"name":"RealESRGAN_x4plus","how":"models","download":64*MB,"disk":64*MB,"source":"https://github.com/xinntao/Real-ESRGAN"},
     "x2plus":{"name":"RealESRGAN_x2plus","how":"models","download":64*MB,"disk":64*MB,"source":"https://github.com/xinntao/Real-ESRGAN"},
     "texconv":{"name":"texconv","how":"models","download":MB,"disk":MB,"source":"https://github.com/microsoft/DirectXTex"},
@@ -61,7 +63,7 @@ TASKS={
     "decompile":{"title":"Decompile programs with Ghidra","need":[["java"],["ghidra"]],"extra":[],"lighter":"inspect"},
     "texture":{"title":"Check and convert textures, enlarge without AI","need":[["pillow"],["numpy"]],"extra":[]},
     "texture-bc7":{"title":"Write DDS textures in BC7","need":[["pillow"],["numpy"],["etcpak","texconv"]],"extra":["texconv"]},
-    "texture-ai":{"title":"Enlarge textures with AI","need":[["pillow"],["numpy"],["torch"],["spandrel"],["x4plus","x2plus"]],"extra":["x2plus","etcpak"],"lighter":"texture","without":["cuda-toolkit","comfyui","chainner"]},
+    "texture-ai":{"title":"Enlarge textures with AI","need":[["pillow"],["numpy"],["torch"],["spandrel"],[*NETS,"x4plus","x2plus"]],"extra":["pbrify-span-v4","etcpak"],"lighter":"texture","without":["cuda-toolkit","comfyui","chainner"]},
     "android-read":{"title":"Read the code of Java and Android programs","need":[["java"],["jadx","android-sdk"]],"extra":[],"lighter":"inspect"},
     "android-build":{"title":"Build Android projects","need":[["jdk17"],["android-sdk"],["gradle"]],"extra":[],"lighter":"android-read"},
     "dotnet":{"title":"Read .NET programs with ILSpy","need":[["ilspycmd"]],"extra":[],"lighter":"inspect"},
@@ -343,7 +345,7 @@ def check(task,caps,p=None):
     for r in p["parts"]:
         k=r["id"];ok,note=r["present"],"" if r["present"] else "missing"
         try:
-            if ok and r["id"] in ("x4plus","x2plus"):
+            if ok and r["id"] in (*NETS,"x4plus","x2plus"):
                 from .upscale import weights
                 weights(k)
             elif ok and "package" in PARTS[k]:ok,note=told.get(PARTS[k]["package"],[False,"no answer"])

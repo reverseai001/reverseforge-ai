@@ -9,7 +9,7 @@ Two things are carried out from end to end in the packages that are written here
 import hashlib,importlib.util,json,re,time
 from collections import Counter
 from pathlib import Path
-from . import inside,memory,nif,phyre,purpose,repack,rework,studies,texture_advice,uesmall,uetex,upscale
+from . import inside,memory,nif,phyre,purpose,repack,rework,studies,texture_advice,texture_profiles,uesmall,uetex,upscale
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -149,7 +149,7 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE,m
     if given:larger=larger and not why;why=None  # the files of the person go in, whatever the words are
     todo=[];leave={};own={g["path"] for g in given}
     if not why and larger:
-        scale=scale or 2;ai=settings.get("method")=="best";have=upscale.found() if all(importlib.util.find_spec(x) for x in ("torch","spandrel")) else [];net=model if model else "x4plus" if "x4plus" in have else "x2plus" if "x2plus" in have and scale==2 else next((m for m in have if m in upscale.MODELS and "color" in upscale.MODELS[m]["for"] and upscale.MODELS[m]["scale"]>=scale),None);ai=ai or bool(model);told_of={};lacks={}
+        scale=scale or 2;have=upscale.found() if all(importlib.util.find_spec(x) for x in ("torch","spandrel")) else [];net=model or texture_profiles.pick([*texture_advice.PREFERRED["models"],*(m for m in have if m in upscale.MODELS and m not in upscale.FIRST)],"color",scale,have);ai=bool(model) or settings.get("method")=="best" or settings.get("method")!="classic" and bool(net);told_of={};lacks={}
         if model and (model not in have or upscale.MODELS[model]["scale"]<scale):raise ValueError(f"{model} is not ready on this computer, or cannot reach {scale}x. texture-models shows what is here")
         def pick(cls,form):
             """The model for one kind of texture in one form, and what it rests on. Who asked for AI gets it for colors even where an exact method was nearer, and is told so."""
@@ -160,7 +160,7 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE,m
                 if cls in upscale.WITH_MODEL and (model or not m):m,a=net,{"state":"confirmed" if model else a["state"],"why":"You chose it" if model else "You asked for AI. "+a["why"]}
                 told_of[k]=(m,{"class":cls,"stored":k[1],"model":m,"state":a["state"],"why":a["why"],"textures":0})
             told_of[k][1]["textures"]+=1;return told_of[k][0]
-        if ai and not net:no.append({"what":"model","words":"ai","why":"The model, or PyTorch that runs it, is not on this computer","instead":["texture-models --download --authorized fetches the model; docs/TEXTURE_UPSCALE.md sets up PyTorch","Without it the rules for each kind of texture are used, as planned here"]})
+        if ai and not net:no.append({"what":"model","words":"ai","why":"The model, or PyTorch that runs it, is not on this computer","instead":["texture-models --download --authorized fetches the model; docs/TEXTURE_UPSCALE.md sets up PyTorch","texture-models --import takes a model that you have","Without it every color keeps its original. Say 'without AI' for the exact method"]})
         room=[(min(MOST_NEW,2**31-1-s["size"]) if kind=="BSA" else MOST_NEW)-sum(g["size"] for g in given)]
         parts=rework.parts_of(pack) if own_pak else None
         def out(x,why):leave.setdefault(why,[]).append(x["path"])
@@ -178,7 +178,9 @@ def plan(path,text,folder,*,beside=(),put=None,authorized=False,most=MOST_SIDE,m
             if side*scale>most:out(x,f"it would be larger than {most}");continue
             if min(is_["width"],is_["height"])<4:out(x,"too small for a method");continue
             if "/interface/" in "/"+name or kind in SMALL and re.search(r"/(?:ui|hud|umg|slate|editor\w*)/","/"+name) or kind=="RDAR" and "/gui/" in "/"+name:out(x,"part of the interface, which is drawn for one size");continue
-            a,cls=told(x);net_=pick(cls,is_["format"]) if ai and net and a["trust"] in ("sure","likely") and cls in (*upscale.WITH_MODEL,"normal","normal-xy") else None
+            a,cls=told(x)
+            if ai and not net and cls in upscale.WITH_MODEL:out(x,"no model for colors is on this computer, so it keeps its original");continue
+            net_=pick(cls,is_["format"]) if ai and net and a["trust"] in ("sure","likely") and cls in (*upscale.WITH_MODEL,"normal","normal-xy") else None
             # All new textures are held in memory once, when the package is written, and a .bsa ends at 2 GiB.
             new=int(is_["width"]*is_["height"]*scale*scale*(.5 if is_["format"][:3] in ("BC1","BC4") else 4 if is_["format"].startswith("R8G8") else 1)*(4/3 if is_["mips"]>1 else 1))+148
             if new>room[0]:out(x,"the new package would become too large. Plan a part of the textures, and then the rest on the result");continue

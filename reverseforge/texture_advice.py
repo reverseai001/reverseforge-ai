@@ -11,7 +11,7 @@ Different wishes lead to different methods, so the wish is asked and never guess
     remaster   the models that the eyes of a person put first (texture_models.json, preferred), with their license
     creative   the most fine detail, also where it is not the one of the original. Noise is detail too, so only of the models nearer to a real surface than an exact method
 An exact method (Lanczos) adds nothing that was not there. For colors it is the control that every number stands beside, and no remaster; it is the answer only
-for data, for writing and signs (ui), for normal maps whose directions count, and where no model is on this computer.
+for data, for writing and signs (ui) and for normal maps whose directions count. Where no model for colors is on this computer, the answer is that the original stays.
 `confirmed` is measured for this case here. `inferred` was measured on public textures of the same kind. `hypothesis` comes from the nearest case that was measured.
 No number here is a taste: the closest two or three belong before the eyes of a person, and compare (texture-set) makes exactly that."""
 import json
@@ -89,17 +89,17 @@ def _public(kind,scale,form,fam):
 
 def advise(kind,*,scale=2,form=None,goal="detailed",device="cpu",name=None,here=(),pixels=None,only_here=False):
     """kind: a class of upscale.CLASSES. here: ids of the models that are on this computer. pixels: of the texture, for a time on this processor."""
-    from .upscale import CLASSES,MODELS,backend_of
+    from .upscale import CLASSES,FIRST,MODELS,backend_of
     if kind not in CLASSES or scale not in (2,4) or goal not in GOALS or device not in ("cpu","gpu"):raise ValueError("Say what the texture is ("+", ".join(CLASSES)+"), scale 2 or 4, a goal ("+", ".join(GOALS)+") and cpu or gpu")
     way,exact_form=stored(form);fam=family(name) if name else None;kind_="normal" if kind=="normal-xy" else "color" if kind=="cutout" else kind;notes=[]
-    exact={"method":"lanczos","model":None,"backend":"lanczos"}
+    exact={"method":"lanczos","model":None,"backend":"lanczos"};stays={"method":None,"model":None,"backend":None,"keep_original":True}
     if kind_ not in ("color","normal"):return {"kind":"texture-advice","class":kind,"scale":scale,"goal":goal,**exact,"state":"confirmed","why":"The values of this texture mean something, and every model of the list was made for pictures. It would invent wrong values","numbers":[],"notes":[]}
     public,near,own_family=_public(kind_,scale,way,fam);mine=_here(kind_,scale,way) if kind_=="color" else {}
     if not exact_form:near.insert(0,f"{form} was not measured")
     seen={r["family"]:r["textures"] for r in results()["rows"] if r["kind"]==kind_ and r["family"]!="all"}
     if public and fam and fam not in seen:near.append(f"no {fam} was among the textures that were measured, only "+" and ".join(f"{f} ({n})" for f,n in sorted(seen.items(),key=lambda x:-x[1])))
     elif public and not fam and seen:notes.append("Measured on "+" and ".join(f"{f} ({n})" for f,n in sorted(seen.items(),key=lambda x:-x[1]))+". The name of this texture does not say its material")
-    def fits(m):return m=="lanczos" or m in MODELS and kind in MODELS[m]["for"] and MODELS[m]["scale"]>=scale and (not only_here or m in here)
+    def fits(m):return m=="lanczos" or m in MODELS and kind in MODELS[m]["for"] and MODELS[m]["scale"]>=scale and (not only_here or m in here) and (goal!="remaster" or m not in FIRST)  # Real-ESRGAN came last before the eyes of the owner: only by its name
     table=[{"method":r["method"],**{k:r.get(k) for k in ("textures","error","ssim","unlike","detail","degrees","closer")},"faults":round(_faults(r),2),"seconds_a_megapixel":results()["methods"][r["method"]]["seconds_for_a_megapixel"].get(f"x{r['scale']}")} for r in public if fits(r["method"]) and r.get("tones","source")=="source"];by="public textures"
     if "lanczos" in mine and sum(len(v)>=ENOUGH for v in mine.values())>1:
         mean=lambda v,k:round(statistics.mean(x[k] for x in v),4);base={x["size"]:x["unlike"] for x in mine["lanczos"]}
@@ -113,7 +113,8 @@ def advise(kind,*,scale=2,form=None,goal="detailed",device="cpu",name=None,here=
         if net and MODELS[m]["origin"]!="stated":notes.append("Its maker does not say what it was trained on")
         t=r.get("seconds_a_megapixel");made=pixels*scale*scale/1e6 if pixels else None
         return {"kind":"texture-advice","class":kind,"scale":scale,"goal":goal,"method":m,"model":m if net else None,"backend":backend_of(m) if net else "lanczos",**({"license":MODELS[m]["license"]} if net else {}),"state":state,"measured_on":by,**({"family":fam} if own_family or fam and by!="public textures" else {}),"why":why,**({"seconds_on_a_processor":round(t*made,1)} if t and made and by=="public textures" else {}),"far":near,"numbers":sorted(table,key=lambda x:(x["degrees"] if kind_=="normal" else x["unlike"]))[:6]+([base] if base and base not in sorted(table,key=lambda x:(x["degrees"] if kind_=="normal" else x["unlike"]))[:6] else []),"notes":[*notes,*(["How fast it is on your card was not measured here"] if device=="gpu" and net and by=="public textures" else [])]}
-    if base is None:return {"kind":"texture-advice","class":kind,"scale":scale,"goal":goal,**exact,"state":"hypothesis","why":"Nothing like it was measured, so the exact method stays","far":near,"numbers":table,"notes":[]}
+    if base is None and kind_=="color" and not (goal=="remaster" and any(fits(m) for m in PREFERRED["models"])):return {"kind":"texture-advice","class":kind,"scale":scale,"goal":goal,**stays,"state":"hypothesis","why":"Nothing like it was measured, and no model is named for it: the original stays","far":near,"numbers":table,"notes":[]}
+    if base is None and kind_!="color":return {"kind":"texture-advice","class":kind,"scale":scale,"goal":goal,**exact,"state":"hypothesis","why":"Nothing like it was measured, so the exact method stays","far":near,"numbers":table,"notes":[]}
     if kind_=="normal" and goal in ("faithful","remaster"):
         best=min(table,key=lambda r:r["degrees"])
         if best["degrees"]<base["degrees"]*.97:return out(best,f"Its directions are {best['degrees']} degrees from the real map, those of the exact method {base['degrees']}")
@@ -121,14 +122,17 @@ def advise(kind,*,scale=2,form=None,goal="detailed",device="cpu",name=None,here=
     nets=[r for r in table if r["method"]!="lanczos"]
     if kind_=="color":
         if goal=="remaster":
-            first=[m for m in PREFERRED["models"] if fits(m)]
+            from .texture_profiles import pick
+            base=base or {"method":"lanczos","unlike":None,"error":float("inf")};first=[m for m in PREFERRED["models"] if fits(m)];own=pick(PREFERRED["models"],kind,scale,here)
+            if only_here and not first and own:first=[own]
+            if not first:return {"kind":"texture-advice","class":kind,"scale":scale,"goal":goal,**stays,"state":"confirmed","why":"None of the models that a person put first is on this computer, so the original stays: "+", ".join(MODELS[m]["name"] for m in PREFERRED["models"])+". texture-models shows how to get them","numbers":[],"notes":[]}
             if first:
                 m=next((m for m in first if m in here),first[0]);r=next((r for r in table if r["method"]==m),None)
                 if r is None:state="hypothesis";notes.append("Nobody measured it for this case here")
                 elif r["faults"]>MOST_FAULTS or r["error"]>base["error"]*MOST_ERROR:notes.append("In the measurements it left faults or moved colors more often than others: look at the results")
                 if m!=PREFERRED["models"][0]:notes.append(f"First of that list is {MODELS[PREFERRED['models'][0]]['name']}")
-                return {**out(r or {"method":m},"A person put it first by eye, and that is the word that counts for how it looks"+(f"; measured: {r['unlike']} from a real surface, the exact method {base['unlike']}" if r else "")),"chosen_by":PREFERRED["by"]}
-        if not nets:return out(base,"No model for this is on this computer, so only the exact method is left. It is a control and no remaster")
+                return {**out(r or {"method":m},"A person put it first by eye, and that is the word that counts for how it looks"+(f"; measured: {r['unlike']} from a real surface, the exact method {base['unlike']}" if r and base["unlike"] is not None else "")),"chosen_by":PREFERRED["by"]}
+        if not nets:return {"kind":"texture-advice","class":kind,"scale":scale,"goal":goal,**stays,"state":"confirmed","why":"No model for this is on this computer, so the original stays. An exact method is a control and no remaster","numbers":[],"notes":[]}
         whole=[r for r in nets if r["faults"]<=MOST_FAULTS] or nets
         if goal in ("faithful","remaster"):best=min(whole,key=lambda r:r["error"]);return out(best,f"Of the models, it changes the values least: {best['error']} on average, and the exact method {base['error']}, which adds no detail")
         if goal=="creative":best=max([r for r in whole if r["unlike"]<base["unlike"]] or whole,key=lambda r:r["detail"]);notes.append("It makes up more than the others: what it adds was not in the original");return out(best,f"The most fine detail: {round(best['detail']*100)}% of a real surface of this size, the exact method {round(base['detail']*100)}%")

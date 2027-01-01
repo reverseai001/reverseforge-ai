@@ -10,7 +10,9 @@ import json
 import os
 import shutil
 import statistics
+import struct
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from pathlib import Path,PurePosixPath
@@ -67,17 +69,19 @@ def _sample(rows):
     for v in groups.values():v.sort(key=lambda r:(r["pixels"],r["path"]));out+=[v[i] for i in dict.fromkeys({1:[len(v)//2],2:[0,len(v)-1]}.get(n,[0,len(v)//2,len(v)-1]))]
     return out[:SAMPLE]
 COMPARED=4
-def _recipes(root,d,ai):
-    """The same few color textures, once for each method that this computer has for the scale of the plan."""
+def _recipes(root,d,ai,control=False,chosen=None):
+    """The same few color textures, once for each model that this computer has for the scale of the plan, the ones that the owner puts first in front. chosen: only these. control: the exact method too, for its numbers. It is no remaster, so nobody has to look at it."""
+    from .texture_trial import _first
     from .upscale import MODELS,backend_of,found
     k=d["plan"]["scale"];here=found() if ai else []
     if k==1:raise ValueError("Choose scale 2 or 4 to compare methods")
-    models=[m for m in MODELS if m in here and MODELS[m]["scale"]>=k and "color" in MODELS[m]["for"] and not (m=="x2plus" and k>2)]
+    if chosen and (bad:=[m for m in chosen if m not in MODELS or m not in here or MODELS[m]["scale"]<k or "color" not in MODELS[m]["for"]]):raise ValueError("Not ready on this computer for colors at this scale: "+", ".join(bad)+". texture-models shows each")
+    models=[m for m in chosen or sorted(MODELS,key=_first) if m in here and MODELS[m]["scale"]>=k and "color" in MODELS[m]["for"] and not (m=="x2plus" and k>2)]
     if not models:raise ValueError("The model for colors is not ready on this computer. Prepare it, or choose the classic method")
-    rows=sorted({r["sha"]:r for r in _wanted(root,{**d,"plan":{**d["plan"],"off":[],"rules":[]}},ai).values() if r["class"] in ("color","cutout")}.values(),key=lambda r:(r["pixels"],r["path"]))
+    rows=sorted({r["sha"]:r for r in _wanted(root,{**d,"plan":{**d["plan"],"off":[],"rules":[],"profile":None,"method":"classic"}},ai).values() if r["class"] in ("color","cutout")}.values(),key=lambda r:(r["pixels"],r["path"]))
     if not rows:raise ValueError("The plan has no color textures to compare")
     n=min(COMPARED,len(rows));some=[rows[i] for i in sorted({round(j*(len(rows)-1)/max(1,n-1)) for j in range(n)})];out=[]
-    for name,how in (("lanczos",{"backend":"lanczos","model":None,"tones":None}),*((m+("" if t=="source" else "-tones"),{"backend":backend_of(m),"model":m,"tones":t}) for m in models for t in (("source","model") if m=="x4plus" else ("source",)))):
+    for name,how in (*((("lanczos",{"backend":"lanczos","model":None,"tones":None}),) if control else ()),*((m+("" if t=="source" else "-tones"),{"backend":backend_of(m),"model":m,"tones":t}) for m in models for t in (("source","model") if m=="x4plus" else ("source",)))):
         for r in some:p=PurePosixPath(r["path"]);out.append({**r,**how,"format":"png","to":[f"{name}/{p}.png"]})
     return out
 def compared(root,ident):
@@ -127,7 +131,7 @@ def _parts(rows):
     return out
 def _states(root):return {r["job_id"]:r for r in jobs.Queue(root).list()} if _inside(root,"private/queue.db")[1].is_file() else {}
 
-def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_percent=80):
+def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_percent=80,control=False,models=None):
     """Queue what is missing. device is where the model calculates, cpu or gpu, and is never exchanged later."""
     if not authorized:raise ValueError("Explicit authorization required")
     if device not in ("cpu","gpu"):raise ValueError("Say where to calculate: cpu or gpu")
@@ -136,21 +140,20 @@ def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_pe
     if flow.settings(root)["mode"]=="cloud":raise ValueError("A texture folder is read on this computer, and this project works only in the cloud. Change the mode of the project")
     now=_states(root)
     if any(now.get(j,{}).get("state") in ("queued","running","cancelling") for j in _jobs(d)):raise ValueError("This folder already has work in the queue")
-    if d["plan"]["method"]=="best" and not ai and any(s and s["backend"]!="lanczos" and s["class"] in ("color","cutout") for _,s,_ in _all(root,d)):raise ValueError("The model for colors is not ready on this computer. Prepare it, or choose the classic method")
-    if not compare and d["plan"]["method"]=="best" and "auto" in (d["plan"].get("model"),*(r.get("model") for r in d["plan"].get("rules") or [])):
-        from .upscale import MODELS,found as here_
-        top=max((s["scale"] for _,s,_ in _all(root,d,ai) if s and s["class"] in ("color","cutout")),default=1)
-        if top>1 and not (ai and any("color" in MODELS[m]["for"] and MODELS[m]["scale"]>=top for m in here_() if m in MODELS)):raise ValueError("No model for colors is ready on this computer, and an exact method is no remaster. Get one with texture-models --download --authorized --only pbrify-v4, or choose the classic method")
-    if compare:rows=_recipes(root,d,ai)
+    out_=Counter(why for _,s,why in _all(root,d,ai) if s is None) if not compare else {}
+    if out_.get("no_ai"):raise ValueError("The model for colors is not ready on this computer, and an exact method is no remaster, so nothing was started. Prepare it (setup, or texture-models --download --authorized), or choose the classic method")
+    if compare:rows=_recipes(root,d,ai,control,models)
     else:
-        have=made(root,d);rows=[r for k,r in _wanted(root,d,ai).items() if k not in have]
+        have=made(root,d);want=_wanted(root,d,ai);rows=[r for k,r in want.items() if k not in have]
+        if not want and out_.get("no_model"):raise ValueError(f"No model that this plan names is on this computer, and an exact method is no remaster. {out_['no_model']} textures keep their original. Get one with texture-models --download --authorized --only pbrify-v4, bring your own with texture-models --import, or choose the classic method")
+        if not want:raise ValueError("Nothing in this plan is to be made. texture-set plan says why each texture stays as it is")
         if not rows:raise ValueError("Everything in this plan is ready")
     # One job has one scale, because a model is loaded for it.
     parts=[rows] if compare else [_sample(rows)] if sample else [rows];parts=[q for p in parts for k in sorted({r["scale"] for r in p}) for v in [[r for r in p if r["scale"]==k]] for q in ([v] if compare or sample else _parts(v))];need=sum(_out(r["pixels"],r["format"])*len(r["to"]) for p in parts for r in p)
     if shutil.disk_usage(root).free<need+GIB:raise ValueError("Not enough free disk space for the results")
-    from .upscale import FIRST,backend_of,found
-    gone=sorted({r.get("model") or "x4plus" for p in parts for r in p if r["backend"]!="lanczos"}-set(found())-set(FIRST))
-    if gone:raise ValueError("Not on this computer: "+", ".join(gone)+". texture-models --download --authorized --only "+" ".join(gone)+" fetches it")
+    from .upscale import backend_of,found
+    gone=sorted({r.get("model") or "x4plus" for p in parts for r in p if r["backend"]!="lanczos"}-set(found()))
+    if gone:raise ValueError("Not on this computer: "+", ".join(gone)+". texture-models --download --authorized --only "+" ".join(gone)+" fetches it. Nothing was started, and no other model takes its place")
     place=_inside(root,"inputs/texture-plans")[1];artifacts._make(root,place);out=[];stamp=int(time.time())
     for i,p in enumerate(parts):
         plan={"schema_version":1,"kind":"texture-plan","set":ident,"folder":d["folder"],"part":[i+1,len(parts)],"made":time.time_ns(),"files":[{k:r[k] for k in ("path","sha",*HOW,*NET,"to")} for r in p],**({"reference":True} if compare else {})};name=f"{ident}-{digest_object(plan)[:12]}.json"
@@ -158,7 +161,7 @@ def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_pe
         used=sorted({r.get("model") or "x4plus" for r in p if r["backend"]!="lanczos"});model=bool(used);params={"backend":"model" if any(backend_of(m)=="model" for m in used) else "realesrgan" if model else "lanczos",**({"models":used} if any(backend_of(m)=="model" for m in used) else {}),"scale":p[0]["scale"],"bc7":int(any(r["format"]=="bc7" for r in p)),"device":device if model else "cpu","memory_percent":memory_percent}
         size=sum(_out(r["pixels"],r["format"])*len(r["to"]) for r in p);out.append(flow.start(root,"texture-set",[a],params=params,limits={"seconds":86400,"output_bytes":max(GIB,3*size)},authorized=True)["job_id"])
     with projects._lock(root):d=sets.load(root,ident);d["runs"]=[*d.get("runs",[]),{"jobs":out,"at":stamp,"sample":sample,**({"compare":True} if compare else {}),"files":sum(map(len,parts))}][-MOST_RUNS:];sets._save(root,d)
-    return {"status":"queued","jobs":out,"files":sum(map(len,parts))}
+    return {"status":"queued","jobs":out,"files":sum(map(len,parts)),**({"keep_their_original":{k:out_[k] for k in ("no_model","map_kept","kept_original") if out_.get(k)}} if any(out_.get(k) for k in ("no_model","map_kept","kept_original")) else {})}
 def _all(root,d,ai=True,**which):
     s,v=sets._where(**which)
     with sets.closing(sets._db(root,d["id"])) as db:return list(sets.steps(d,db.execute(f"SELECT *,{sets._KIND} is_,{sets._TRUST} trust FROM files WHERE {s} ORDER BY path",v),ai))
@@ -179,9 +182,9 @@ def listed(root,ident,*,ai=False,only=None,limit=50,offset=0,**which):
         out.append({**{k:r[k] for k in ("path","size","width","height","form","mips","alpha","trust","skip","problem","way")},"kind":r["is_"],"why":"person" if r["own"] is not None else r["why"],"state":state,"out_why":why,"plan":s,"failed":bad.get(r["path"]) if state=="failed" else None,
             "results":[{"job":j,"output":x["to"][0],"shared":len(x["to"]),"current":bool(at) and at[0]==j and at[1]["to"]==x["to"],**{k:x.get(k) for k in ("class","backend",*NET,"scale","format","width","height","seconds","device","size")}} for j,x in by.get(r["sha"],[])[:20]]})
     return {"total":total,"files":out,**({"next_offset":offset+limit} if offset+limit<total else {})}
-def methods(root,ident,*,ai=False):
+def methods(root,ident,*,ai=False,control=False,models=None):
     """What a comparison of methods would make: the methods and the textures. Nothing is made."""
-    rows=_recipes(root,sets.load(root,ident),ai);return {"methods":list(dict.fromkeys(r["to"][0].split("/",1)[0] for r in rows)),"textures":[{k:r[k] for k in ("path","class","pixels")} for r in {r["path"]:r for r in rows}.values()]}
+    rows=_recipes(root,sets.load(root,ident),ai,control,models);return {"methods":list(dict.fromkeys(r["to"][0].split("/",1)[0] for r in rows)),"textures":[{k:r[k] for k in ("path","class","pixels")} for r in {r["path"]:r for r in rows}.values()]}
 def pause(root,ident):
     """Stop after the piece in hand. What is finished stays, and go_on() continues there."""
     q=jobs.Queue(root);now=_states(root);v=[j for j in _jobs(sets.load(root,ident)) if now.get(j,{}).get("state") in ("queued","running")]
@@ -246,6 +249,42 @@ def export(root,ident,folder,*,authorized,ai=False,say=lambda **k:None,stop=lamb
     except BaseException:shutil.rmtree(work,ignore_errors=True);raise  # made here, a moment ago
     return {"folder":str(at),"files":n}
 
+CLEAN=("comparisons","old","packed")
+def clean(root,ident,what,*,zips=(),approve=None,authorized=False):
+    """Take results away that are only in the way: comparisons (every finished test of methods), old (results of this folder that the plan does not use now) and packed (results that lie in these ZIPs, after each ZIP was held against its manifest).
+    First the list, with its sizes and a code; only the same list with that code is removed. The textures of the person and the plan never change."""
+    what=list(dict.fromkeys(what))
+    if not what or set(what)-set(CLEAN):raise ValueError("Say what to take away: "+", ".join(CLEAN))
+    if ("packed" in what)!=bool(zips):raise ValueError("For packed, name the finished ZIPs with --zips")
+    d=sets.load(root,ident);now=_states(root);busy=[j for j in _jobs(d) if now.get(j,{}).get("state") in ("queued","running","cancelling")]
+    if busy:raise ValueError("This folder has work in the queue. Wait for it, or stop it first")
+    inside=set()
+    if zips:
+        from . import modpacks
+        for p in zips:
+            r=modpacks.verify(Path(p))
+            if r["problems"]:raise ValueError(f"{Path(p).name} did not pass its own check, so nothing is taken away: {str(r['problems'][0])[:200]}")
+            inside|={f["sha256"] for f in modpacks.manifest(Path(p))["files"]}
+    have={};why={};keep=set()
+    for r in d.get("runs",[]):
+        for j in r["jobs"]:
+            for x in results(root,j):
+                if x.get("problem"):continue
+                if r.get("compare"):
+                    if "comparisons" in what:have[j,x["to"][0]]=x;why[j,x["to"][0]]="comparisons"
+                else:keep.add((j,x["to"][0]));have.setdefault((j,x["to"][0]),x)
+    if "old" in what or "packed" in what:
+        from .upscale import found
+        ai=bool(found());want=_wanted(root,d,ai);used={(j,x["to"][0]) for k,(j,x) in made(root,d).items() if k in want}
+        if any(w in ("no_ai","no_model") for _,_,w in _all(root,d,ai)) and "old" in what:raise ValueError("The plan names models that are not on this computer now, so which results are old cannot be said")
+        for k in keep:
+            if "old" in what and k not in used:why[k]="old"
+            elif "packed" in what and have[k].get("output_sha") in inside:why[k]="packed"
+    if not why:return {"status":"nothing","what":what,"remove":0,"bytes":0}
+    pictures=[{"job":j,"output":"files/"+t} for (j,_),x in ((k,have[k]) for k in why) for t in x["to"]];count=Counter(why.values());told={"what":dict(count),"results":len(why),"stays":"The textures of the folder, the plan, the packs, and every other result"}
+    if approve is None:p=filecare.plan(root,pictures=pictures);return {"status":"planned",**told,"bytes":p["bytes"],"kept":p["kept"],"approve":p["approve"],"note":"Nothing was removed. The same command with --approve CODE --authorized takes exactly these away"}
+    r=filecare.remove(root,pictures=pictures,approve=approve,authorized=authorized);return {"status":"removed",**told,"bytes":sum(x["size"] for x in r["removed"]),"kept":r["kept"]}
+
 # ---- the job
 
 def check_plan(p,root=None):
@@ -276,10 +315,13 @@ def _crowd(rows,free):
     for r in rows:
         try:
             with Image.open(r[1]) as im:most=max(most,im.width*im.height*r[0]["scale"]**2)
+        except NotImplementedError:  # a DDS number Pillow does not know: the size is in the header
+            with open(r[1],"rb") as f:b=f.read(20)
+            if b[:4]==b"DDS " and len(b)==20:h,w=struct.unpack_from("<2I",b,12);most=max(most,w*h*r[0]["scale"]**2)
         except (OSError,ValueError,SyntaxError):pass
     return max(1,min(8,(os.cpu_count() or 2)-1,int((free or 2*GIB)//2//(most*64))))
 def run(ctx):
-    from . import monitor,tiles,upscale as u,usage
+    from . import dds,monitor,tiles,upscale as u,usage
     p=ctx.params;plan=check_plan(load_object(ctx.inputs[0][0],64*MIB),ctx.root);folder=Path(plan["folder"]);rows=plan["files"];n=len(rows);old=ctx.checkpoint or {};files=ctx.out/"files";log=ctx.out/ROWS;tmp=ctx.work/"one";keep=ctx.work/"parts";model=limit=None;named=None;fresh=set()
     if not folder.is_dir():raise ValueError("The folder with the textures is not there now")
     files.mkdir(exist_ok=True);done=min(old.get("done",0),n);have=_lines(log)[:done] if log.is_file() else [];done=len(have);log.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in have),encoding="utf-8",newline="\n");before=_earlier(ctx.root,sets.load(ctx.root,plan["set"]),ctx.job)
@@ -305,12 +347,14 @@ def run(ctx):
             else:
                 if keep.exists() and ai and old.get("at")!=i:shutil.rmtree(keep)
                 if ai:remember_at(i)
-                fresh.add(i);got=u.enlarge_file(src,place,kind=r["class"],scale=r["scale"],model=model if ai else None,limit=limit if ai else None,tones=r.get("tones") or "source",format=r["format"],parts=keep if ai else None,tick=lambda *_:remember_at(i) if ai else None);o=got["output"];out=place/o["file"]
-                row={**base,"width":o["width"],"height":o["height"],"pixels":o["width"]*o["height"],"size":o["size"],"output_sha":o["sha256"],"device":"gpu" if ai and p["device"]=="gpu" else "cpu","seconds":round(time.monotonic()-start,3),"measured":got["measured"],**({"dds":got["dds"]} if "dds" in got else {})}
+                # What takes the place of a DDS gets the same kind of header, the same word about colors and mipmaps down to the same size.
+                like=dds.as_before(src,r["format"],r["scale"]) if r["format"]!="png" and src.suffix.lower()==".dds" else {}
+                fresh.add(i);got=u.enlarge_file(src,place,**like,kind=r["class"],scale=r["scale"],model=model if ai else None,limit=limit if ai else None,tones=r.get("tones") or "source",format=r["format"],parts=keep if ai else None,tick=lambda *_:remember_at(i) if ai else None);o=got["output"];out=place/o["file"]
+                row={**base,"width":o["width"],"height":o["height"],"pixels":o["width"]*o["height"],"size":o["size"],"output_sha":o["sha256"],"device":"gpu" if ai and p["device"]=="gpu" else "cpu","seconds":round(time.monotonic()-start,3),"measured":got["measured"],**({"native_scale":got["native_scale"]} if got.get("native_scale") else {}),**({"dds":got["dds"]} if "dds" in got else {})}
                 if plan.get("reference") and (x:=_reference(u,src,r["class"],r["scale"],**({"model":model,"limit":limit,"tones":r.get("tones") or "source"} if ai else {}))):row["reference"]=x
             for to in r["to"][1:]:q=files/to;q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(out,q)
             q=files/r["to"][0];q.parent.mkdir(parents=True,exist_ok=True);os.replace(out,q)
-        except (ValueError,OSError,SyntaxError,MemoryError,tiles.OutOfMemory) as e:
+        except (ValueError,OSError,SyntaxError,NotImplementedError,MemoryError,tiles.OutOfMemory) as e:
             # A full disk or a folder that went away is no fault of this texture.
             if isinstance(e,OSError) and e.errno in (errno.ENOSPC,errno.EDQUOT) or not folder.is_dir():raise OSError("No space left on the disk" if folder.is_dir() else "The folder with the textures went away") from None
             row={**base,"problem":(str(e) or type(e).__name__)[:300]}

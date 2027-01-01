@@ -20,7 +20,10 @@ WITH_MODEL=("color","cutout")
 CATALOG=Path(__file__).with_name("texture_models.json");_LIST=json.loads(CATALOG.read_text(encoding="utf-8"))
 MODELS={m["id"]:m for m in _LIST["models"] if m["does"]=="upscale"};MAPS={m["id"]:m for m in _LIST["models"] if m["does"]!="upscale"}
 def known():return {**MODELS,**MAPS}
-FIRST=("x4plus","x2plus")  # what a setup gets; every other one only by its name
+for _m in MAPS:assert MAPS[_m]["does"] in ("normal","roughness","height")  # they make a map from a color; they never enlarge
+FIRST=("x4plus","x2plus")  # Real-ESRGAN: only where a person names it
+DEFAULT=("pbrify-v4","pbrify-span-v4")  # what a setup gets: both CC0-1.0; every other one only by its name
+OWN="own-models.json"
 NETS=("realesrgan","model")  # the two backends that calculate with a model: Real-ESRGAN keeps the name that older plans and receipts have
 def backend_of(name):return "realesrgan" if name in FIRST else "model"
 
@@ -28,9 +31,45 @@ def backend_of(name):return "realesrgan" if name in FIRST else "model"
 
 def models_home():return Path(os.environ.get("REVERSEFORGE_MODELS") or Path.home()/"ReverseForge"/"models")
 
+def _brought():
+    """Models that the person brought from their own disk: a list beside the weights, read each time, because a worker and the window are two programs."""
+    p=models_home()/OWN;v={}
+    try:
+        if p.is_file() and not is_link(p):
+            d=json.loads(p.read_text(encoding="utf-8"))
+            v={m["id"]:{**m,"own":True} for m in d["models"] if re.fullmatch(r"own-[a-z0-9-]{1,40}",m["id"]) and re.fullmatch(r"[\w .()+-]{1,120}\.(?:pth|safetensors)",m["file"]) and re.fullmatch(r"[0-9a-f]{64}",m["sha256"]) and m["scale"] in (2,4) and set(m["for"])<={"color","cutout","normal","normal-xy"} and all(isinstance(m.get(k),str) for k in ("name","license","author","page","made_for","origin","architecture"))}
+    except (OSError,ValueError,KeyError,TypeError):v={}
+    for k in [k for k,m in MODELS.items() if m.get("own") and k not in v]:del MODELS[k]
+    MODELS.update(v)
+_LIKE=(("realistic-rescaler",r"realistic.?rescaler"),("ultrasharp-v2-lite",r"ultrasharp.?v2.?lite"),("ultrasharp-v2",r"ultrasharp.?v2"),("pbrify-span-v4",r"pbrify.?upscaler.?span.?v4"),("pbrify-v4",r"pbrify.?upscaler.?v4"))
+def bring(file,*,authorized,license=None,name=None,scale=None,reads=None):
+    """Take a model file that the person has. One of the list is known by its bytes. Another one gets an entry of this computer, with the license that the person names. The file is copied beside the others and goes nowhere else."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    import shutil
+    p=Path(file)
+    if is_link(p) or not p.is_file() or p.suffix.lower() not in (".pth",".safetensors"):raise ValueError("Expected a model file: .pth or .safetensors")
+    h=stream_hash(p);home=models_home();home.mkdir(parents=True,exist_ok=True);_brought();m=next((m for m in known().values() if m["sha256"]==h["sha256"]),None)
+    def put(to):
+        if (home/to).exists() and stream_hash(home/to)==h:return
+        if (home/to).exists():raise ValueError(f"Another file is called {to} there already. Rename yours")
+        if shutil.disk_usage(home).free<h["size"]+256*1024*1024:raise ValueError("Not enough free disk space for this model")
+        new=home/f".get-{h['sha256'][:16]}";shutil.copyfile(p,new)
+        if stream_hash(new)!=h:new.unlink();raise ValueError("The copy differs from the file")
+        os.replace(new,home/to)
+    if m:put(m["file"]);return {"status":"known","id":m["id"],"name":m["name"],"license":m["license"],"page":m["page"],"note":"These are the bytes of the list, so nothing else is needed"}
+    if not license or not license.strip() or len(license)>300 or not license.isprintable():raise ValueError("This file is not in the list. Say under which license you have it, with --license (for example \"CC-BY-NC-SA-4.0\", or \"only for myself\")")
+    if scale not in (2,4):raise ValueError("This file is not in the list. Say how many times it enlarges, with --scale 2 or 4")
+    reads=list(reads or ("color","cutout"))
+    if set(reads)-{"color","cutout","normal","normal-xy"}:raise ValueError("A model reads color, cutout, normal or normal-xy")
+    like=next((i for i,r in _LIKE if re.search(r,p.stem.lower()) and MODELS[i]["scale"]==scale),None);name=(name or p.stem)[:80];ident="own-"+(re.sub(r"[^a-z0-9]+","-",name.lower()).strip("-")[:30] or "model")+"-"+h["sha256"][:6]
+    e={"id":ident,"name":name,"author":"not said","does":"upscale","for":reads,"scale":scale,"architecture":"read from the file","file":p.name,**h,"url":"","license":license.strip(),"page":"","origin":"unclear","made_for":"what the person who brought it says","released":None,**({"stands_for":like} if like else {})}
+    put(p.name);at=home/OWN;now=[{k:v for k,v in m.items() if k!="own"} for m in MODELS.values() if m.get("own")];new=at.with_name(OWN+".new");new.write_text(json.dumps({"schema_version":1,"models":[*now,e]},ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n");os.replace(new,at);_brought()
+    if ident not in MODELS:raise ValueError("The name of this file cannot be used. Use letters, digits, spaces, dots and -")
+    return {"status":"added","id":ident,"name":name,"license":e["license"],**({"stands_for":like} if like else {}),"note":"Its bytes are pinned from now on. That it calculates is known only when it is used; it stays on this computer and in no pack"}
+
 def found():
     """IDs of the models that are here. The hash is checked when a model is loaded."""
-    out=[]
+    out=[];_brought()
     for m in known().values():
         p=models_home()/m["file"]
         try:
@@ -38,13 +77,14 @@ def found():
         except OSError:pass
     return out
 
-def ready(packages):
-    """Whether a model for pictures can work here: its weights and its packages. Which one is for the plan to say."""
-    return {"torch","spandrel"}<=set(packages) and any(m in MODELS for m in found())
+def ready(packages,tools=None):
+    """Whether a model for colors can work here: its weights and its packages. Which one is for the plan to say. tools: what capabilities found, in place of looking again."""
+    here=found()
+    return {"torch","spandrel"}<=set(packages) and any(m in MODELS and "color" in MODELS[m]["for"] for m in (here if tools is None else tools))
 
 def weights(name):
     m=known()[name];p=models_home()/m["file"]
-    if is_link(p) or not p.is_file():raise ValueError(f"{m['name']} is not in {models_home()}. Get it with texture-models --download --authorized"+("" if name in FIRST else f" --only {name}"))
+    if is_link(p) or not p.is_file():raise ValueError(f"{m['name']} is not in {models_home()}. Get it with texture-models --download --authorized"+("" if name in DEFAULT else f" --only {name}")+", or bring your own copy with texture-models --import")
     if stream_hash(p)!={"size":m["size"],"sha256":m["sha256"]}:raise ValueError(f"{m['file']} does not have the pinned SHA-256; delete it and download it again")
     return p
 
@@ -55,7 +95,7 @@ def download(*,authorized,only=None,stop=None,out=None,index=0,of=None):
     home=models_home();home.mkdir(parents=True,exist_ok=True)
     from .dds import TEXCONV,texconv_here
     if only is not None and set(only)-{*known(),"texconv"}:raise ValueError("No model of the list: "+", ".join(sorted(set(only)-{*known(),"texconv"})))
-    rows=[m for m in (*known().values(),*(({**TEXCONV,"file":"texconv.exe"},) if os.name=="nt" else ())) if m.get("id","texconv") in (only if only is not None else (*FIRST,"texconv")) and not (m.get("id") in found() or "id" not in m and texconv_here())]
+    rows=[m for m in (*known().values(),*(({**TEXCONV,"file":"texconv.exe"},) if os.name=="nt" else ())) if m.get("id","texconv") in (only if only is not None else (*DEFAULT,"texconv")) and not (m.get("id") in found() or "id" not in m and texconv_here())]
     for n,m in enumerate(rows,1):
         say=toolbox.Teller(m.get("id","texconv"),m.get("name","texconv"),index+n,of or index+len(rows),out) if out else toolbox._quiet
         try:toolbox.download(m["url"],m["sha256"],home/m["file"],size=m["size"],say=say,stop=stop or toolbox._never,part=home/f".get-{m['sha256'][:16]}")
@@ -64,11 +104,13 @@ def download(*,authorized,only=None,stop=None,out=None,index=0,of=None):
     return models()
 
 def models():
-    have=found();return {"folder":str(models_home()),"list":_LIST["version"],"models":[{"id":s,**{k:m[k] for k in ("does","for","scale","name","architecture","size","sha256","url","license","page","origin","made_for")},"present":s in have} for s,m in known().items()],"looked_at_and_left_out":_LIST["looked_at_and_left_out"]}
+    """The upscalers, with the four that the owner puts first on top, and apart from them the ones that make a map from a color."""
+    have=found();first=_LIST["preferred"]["models"];place=lambda s:first.index(s) if s in first else len(first)
+    return {"folder":str(models_home()),"list":_LIST["version"],"first":first,"maps_from_color":list(MAPS),"models":[{"id":s,"group":"makes a map" if s in MAPS else "enlarges",**({"first":first.index(s)+1} if s in first else {}),**{k:m[k] for k in ("own","stands_for") if k in m},**{k:m[k] for k in ("does","for","scale","name","architecture","size","sha256","url","license","page","origin","made_for")},"present":s in have} for s,m in sorted(known().items(),key=lambda x:(x[0] in MAPS,place(x[0])))],"looked_at_and_left_out":_LIST["looked_at_and_left_out"]}
 
 def match(name,scale):
     """The own scale of a model, if it can produce this scale."""
-    if name not in MODELS or type(scale) is not int or scale not in (2,4) or MODELS[name]["scale"]<scale:raise ValueError("Use x4plus for scale 2 or 4, or x2plus for scale 2. Others are in texture-models, each with its scale")
+    if name not in MODELS or type(scale) is not int or scale not in (2,4) or MODELS[name]["scale"]<scale:raise ValueError("No model of the list with this name reaches this scale. texture-models shows each with its own scale")
     return MODELS[name]["scale"]
 
 def _card(torch):
@@ -114,7 +156,7 @@ class Model:
         if not isinstance(m,ImageModelDescriptor) or m.scale!=native or (m.input_channels,m.output_channels)!=(3,3):raise ValueError("The file holds another kind of model")
         m.to(self.device,self.type).eval();self.backend=backend_of(name);self.reads=tuple(known()[name]["for"])
         self.net=m.model if name in FIRST else m  # the description of a model also fills up a piece that is smaller than it can read
-        self.about={"model":known()[name]["name"],"id":name,"license":known()[name]["license"],"halved":native!=scale,"weights_sha256":known()[name]["sha256"],"torch":torch.__version__,"device":self.device,"precision":precision,"gpu":torch.cuda.get_device_name(0) if self.device=="cuda" else None}
+        self.about={"model":known()[name]["name"],"id":name,"license":known()[name]["license"],"halved":native!=scale,"native_scale":native,"reduced_by":f"mean of {native//scale} x {native//scale} pixels" if native!=scale else None,"weights_sha256":known()[name]["sha256"],"torch":torch.__version__,"device":self.device,"precision":precision,"gpu":torch.cuda.get_device_name(0) if self.device=="cuda" else None}
     def infer(self,patches):
         torch=self.torch;lost=False
         try:
@@ -155,13 +197,16 @@ _NAMES={"normal":{"n","nrm","norm","normal","normals","nmap","nml","normalmap"},
 def suggest(path,mark=False):
     """A suggestion for the kind of a texture, only if its name and its pixels agree. Everything else is for a person to decide."""
     import numpy as np
-    from . import texture_same
+    from . import texture_names,texture_same
     from .textureforge import _read
     image,meta=_read(path);a=np.asarray(image.convert("RGBA")).reshape(-1,4);a=a[::max(1,len(a)//65536)];v=a[:,:3]/127.5-1;length=np.sqrt((v**2).sum(1));spread=(a[:,:3].max(1).astype(int)-a[:,:3].min(1)).max()
     full=float((abs(length-1)<0.1).mean())>0.9 and float((v[:,2]>0).mean())>0.95
     flat=a[:,2].min()==a[:,2].max() and int(a[0,2]) in (0,255) and float((v[:,0]**2+v[:,1]**2<=1.05).mean())>0.99 and abs(v[:,:2].mean(0)).max()<0.25
-    words=[w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+",Path(path).stem)]
+    words=[w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+",Path(path).stem)];end=texture_names.part(path)
     named=[k for k,s in _NAMES.items() if any(w in s and (len(w)>1 or i==len(words)-1) for i,w in enumerate(words))];kind=None
+    # The end of a name says what the map is, whatever the thing before is called: metal_plate_diffuse is a color.
+    if end["map"] and (end["tail"] not in texture_names.WEAK or len(end["tail"])==1 or len(named)>1) and "ui" not in named:named=[{"color":"color","emissive":"color","normal":"normal"}.get(end["map"],"data")]
+    elif named==["data"] and int(spread)>2 and set(words)&_NAMES["data"]<={"metal","arm"}:named=[]  # a colored picture of something made of metal
     if len(named)!=1:why="the name does not say what it is" if not named else "the name fits several kinds"
     elif named==["normal"]:
         kind="normal" if full else "normal-xy" if flat else None;why="name and vectors agree" if kind else "named like a normal map, but the pixels are not unit vectors"
@@ -172,14 +217,19 @@ def suggest(path,mark=False):
     return {"class":kind,"reason":why,"width":image.width,"height":image.height,"alpha":meta["transparent_pixels"],"gray":int(spread)<=2,**({"mark":texture_same.mark(image)} if mark else {})}
 
 def classify(folder,*,authorized):
+    """Every texture of a folder: its class, which says how it is made, and three answers that do not depend on each other: what it shows, which map it is and what it is made of. Maps of one material stand together."""
+    from . import texture_kinds
     from .largefiles import inventory
     from .texture_batch import EXT
     inv=inventory(folder,authorized=authorized,extensions=EXT);rows=[]
     for f in inv["files"]:
         try:r=suggest(Path(folder)/f["path"])
-        except (ValueError,OSError,SyntaxError) as e:r={"class":None,"reason":str(e)[:200]}
+        except (ValueError,OSError,SyntaxError,NotImplementedError) as e:r={"class":None,"reason":str(e)[:200]}
         rows.append({"path":f["path"],**r})
-    return {"partial":inv["partial"],"classes":CLASSES,"files":rows,"undecided":sum(r["class"] is None for r in rows),"scope":"Suggestions from names and pixels. Files without a class need your decision."}
+    for r,x in zip(rows,texture_kinds.apart(rows)):r.update(x)
+    together={}
+    for r in rows:together.setdefault(r["material"],[]).append(r["path"])
+    return {"partial":inv["partial"],"classes":CLASSES,"files":rows,"materials":[{"material":k,"maps":len(v),"files":v} for k,v in together.items()],"undecided":sum(r["class"] is None for r in rows),"scope":"Suggestions from names and pixels. Files without a class need your decision."}
 
 # ---- pixels
 
@@ -316,5 +366,5 @@ def enlarge_file(source,folder,*,kind,scale,edges="mirror",tones="source",model=
         out.save(folder/name,format="PNG")
         with Image.open(folder/name) as again:same= again.size==(image.width*scale,image.height*scale) and again.tobytes()==out.tobytes()
         if not same:raise ValueError("The written image differs from the result")
-    r={"schema_version":1,"kind":"texture-upscale","engine":__version__,"input":meta,"class":kind,"scale":scale,"edges":edges,"backend":getattr(model,"backend","realesrgan") if model else "lanczos","tones":tones if model else None,"runtime":{**(model.about if model else {"device":"cpu"}),"pillow":_pillow()[1],"numpy":numpy.__version__},"memory":{**limit.state(),"peak_bytes":model.peak()} if model else None,"measured":facts,**extra,"output":{"file":name,"width":out.width,"height":out.height,**stream_hash(folder/name)}}
+    r={"schema_version":1,"kind":"texture-upscale","engine":__version__,"input":meta,"class":kind,"scale":scale,"native_scale":getattr(model,"about",{}).get("native_scale",scale) if model else None,"edges":edges,"backend":getattr(model,"backend","realesrgan") if model else "lanczos","tones":tones if model else None,"runtime":{**(model.about if model else {"device":"cpu"}),"pillow":_pillow()[1],"numpy":numpy.__version__},"memory":{**limit.state(),"peak_bytes":model.peak()} if model else None,"measured":facts,**extra,"output":{"file":name,"width":out.width,"height":out.height,**stream_hash(folder/name)}}
     (folder/"receipt.json").write_text(json.dumps(r,indent=2)+"\n",encoding="utf-8",newline="\n");return r

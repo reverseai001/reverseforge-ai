@@ -27,15 +27,27 @@ def _source(path):
         raise ValueError("Expected a bounded regular texture file")
     return p
 
+def _opened(raw):
+    Image,_=_pillow();import io
+    try:
+        decoded=Image.open(io.BytesIO(raw))
+    except Image.DecompressionBombError as e:
+        raise ValueError("Texture dimensions exceed safe decode limit") from e
+    except NotImplementedError as e:
+        # Pillow does not know every number of a DX10 header, for example BC1 and BC3 with sRGB colors. The blocks are the ones of the older mark.
+        from . import dds
+        code=struct.unpack_from("<I",raw,128)[0] if raw[:4]==b"DDS " and raw[84:88]==b"DX10" and len(raw)>=148 else None
+        form=next((k for k,v in dds.FORMATS.items() if code in v[:2] and (v[3] or k in dds._OLD)),None) if code else None
+        if form is None:raise ValueError("Unsupported DDS file: "+str(e)[:200]) from None
+        try:decoded=Image.open(io.BytesIO(raw[:84]+(dds.FORMATS[form][3] or dds._OLD[form])+raw[88:128]+raw[148:]))
+        except NotImplementedError:raise ValueError("Unsupported DDS file: "+str(e)[:200]) from None
+    return decoded
 def _read(path):
     Image,version=_pillow()
     import io
     # Decode the exact bytes hashed in the receipt, not a second mutable read.
     raw=read_bounded(_source(path),MAX_INPUT)
-    try:
-        decoded=Image.open(io.BytesIO(raw))
-    except Image.DecompressionBombError as e:
-        raise ValueError("Texture dimensions exceed safe decode limit") from e
+    decoded=_opened(raw)
     with decoded as im:
         if im.format not in TYPES or im.width>MAX_SIDE or im.height>MAX_SIDE or im.width*im.height>MAX_PIXELS:
             raise ValueError("Unsupported texture format or dimensions")

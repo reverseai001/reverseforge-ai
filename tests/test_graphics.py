@@ -89,7 +89,7 @@ class Flow(Base):
     def test_what_is_not_possible_is_said_with_a_way_out(self):
         r=self.plan("melhore a iluminação e os shaders");self.assertEqual((r["feasible"],r["textures"]),("no",0));self.assertEqual({x["what"] for x in r["not_possible"]},{"light","shaders"});self.assertTrue(all(x["instead"] for x in r["not_possible"]));self.assertEqual({v for k,v in list(state(r).items())[5:]},{"not possible"})
         with self.assertRaisesRegex(ValueError,"cannot be carried out"):graphics.run(self.dir/"work",authorized=True)
-        r=self.plan("texturas 2x com ia e DLSS","b");self.assertEqual({x["what"] for x in r["not_possible"]},{"upscaler","model"});self.assertEqual(r["textures"],3)
+        r=self.plan("texturas 2x com ia e DLSS","b");self.assertEqual({x["what"] for x in r["not_possible"]},{"upscaler","model"});self.assertEqual(r["textures"],2);self.assertIn("no model for colors is on this computer",json.dumps(r))
         self.assertIn("understood",self.plan("bom dia","c")["steps"][4]["found"]["why"]);self.assertEqual(self.plan(name="d",most=64)["feasible"],"no")
         v=self.put(vbf([(n.replace("\\","/"),c) for n,c in self.all]),"own.vbf")
         with mock.patch.object(graphics.repack,"WRITES",()):r=self.plan(name="e",p=v)

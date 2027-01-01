@@ -16,16 +16,17 @@ from contextlib import closing
 from fnmatch import fnmatchcase
 from functools import lru_cache
 from pathlib import Path
-from . import memory,purpose,texture_sets as sets
+from . import memory,purpose,texture_names,texture_sets as sets
 from .evidence import is_link,load_object
 from .largefiles import MIB
 
-OBJECTS=("ground","sky","architecture","vegetation","water","characters","skin","clothes","weapons","creatures","objects","interface","effects","other")
+OBJECTS=("ground","sky","architecture","walls","vegetation","water","characters","skin","clothes","weapons","creatures","objects","interface","effects","other")
 MAPS=("color","normal","roughness","metallic","ao","height","specular","emissive","opacity","subsurface","packed","mask","other")
 STUFF=("stone","wood","fabric","metal","skin","hair","leather","glass","sand","earth","water","plant","other")
+NAMED={"albedo":("color","albedo"),"diffuse":("color","diffuse"),"basecolor":("color","base color"),"metalness":("metallic",None),"gloss":("roughness","gloss"),"displacement":("height","displacement"),"bump":("height","bump")}  # narrower words for a map
 ASKS={"object":OBJECTS,"map":MAPS,"stuff":STUFF};LEVELS=("likely","sure")
 # Words of folders and names. A word is a hint; a name with words of two kinds says nothing.
-WORDS={"object":{"ground":"ground terrain landscape dirt road floor chao terreno mud gravel","sky":"sky skybox skydome cloud clouds sun moon stars ceu nuvem nuvens","architecture":"architecture building buildings house houses wall walls roof door doors window windows brick bricks interior castle dungeon dungeons parede arquitetura","vegetation":"plant plants tree trees grass leaf leaves foliage bush flower flowers bark vegetation planta arvore folha","water":"water river ocean sea lake waterfall agua",
+WORDS={"object":{"ground":"ground terrain landscape dirt road floor pavement paving chao terreno mud gravel","sky":"sky skybox skydome cloud clouds sun moon stars ceu nuvem nuvens","architecture":"architecture building buildings house houses roof door doors window windows brick bricks interior castle dungeon dungeons arquitetura","walls":"wall walls parede paredes muro muros","vegetation":"plant plants tree trees grass leaf leaves foliage bush flower flowers bark vegetation planta arvore folha","water":"water river ocean sea lake waterfall agua",
     "characters":"character characters char chars chara npc npcs player hero human personagem personagens","skin":"face faces eye eyes skin hair brow eyebrow eyelash hand hands rosto olho olhos pele cabelo","clothes":"clothes clothing cloth armor armour outfit boots gloves helmet shirt pants roupa roupas armadura","weapons":"weapon weapons wpn gun guns sword swords rifle pistol bow axe dagger spear arma armas espada","creatures":"creature creatures monster monsters enemy enemies beast animal animals dragon criatura monstro",
     "objects":"prop props clutter furniture item items object objects chest crate barrel objeto objetos","interface":"ui hud icon icons menu menus font fonts cursor interface","effects":"effect effects fx vfx smoke fire particle particles spark sparks glow efeito efeitos"},
   "stuff":{"stone":"stone rock rocks brick bricks cobblestone pebble concrete plaster marble granite cliff pedra rocha","wood":"wood wooden oak timber plank planks bark madeira","fabric":"fabric cloth linen wool cotton denim silk velvet carpet hessian tecido","metal":"metal steel iron copper bronze gold silver brass rust ferro aco","skin":"skin face pele","hair":"hair fur beard cabelo","leather":"leather suede couro","glass":"glass window vidro","sand":"sand desert dune areia","earth":"dirt soil mud earth ground terra","water":"water ocean river agua","plant":"grass leaf leaves foliage moss ivy folha"}}
@@ -107,8 +108,29 @@ def by_words(rel):
         for depth,x in enumerate(reversed(rel.split("/"))):
             w=[w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+",x.split(".",1)[0])];hit={t[v]:v for w_ in w for v in (w_,w_.removesuffix("s")) if v in t}
             if len(hit)>1 and ask=="object" and len(hit)==2 and "characters" in hit:hit.pop("characters")  # the face of a character is a face
+            if ask=="object" and set(hit)=={"architecture","walls"}:hit.pop("architecture")  # a brick wall is a wall
             if len(hit)==1:k,v=next(iter(hit.items()));out[ask]=_say(k,"likely","name" if not depth else "folder",f"the word {v}");break
             if hit:break
+    return out
+def by_end(x,*,shows=None,gray=False,many=1,vectors=True):
+    """What the end of a name says about the map (texture_names.groups), unless the pixels say that it cannot be."""
+    m=x["map"] or x.get("hint")
+    if not m or shows=="vectors" and m!="normal" or m=="normal" and not vectors:return None
+    if (x["tail"] in texture_names.WEAK or x.get("hint")) and m not in ("color","normal") and not (gray or many>1 and x["map"]) :return None
+    return _say(m,"likely","name","the end "+x["tail"]+(": "+x["as"] if x["as"] else ", beside other maps of the material"))
+def apart(rows):
+    """For files outside of a project: {material, as, channels, object, map, stuff} of each. rows: what upscale.suggest says, with path."""
+    far=texture_names.groups([r["path"] for r in rows]);many=Counter(x["material"] for x in far.values());out=[]
+    for r in rows:
+        x=far[r["path"]];said={k:[v] for k,v in by_words(r["path"]).items()};odd=r["reason"];e=by_end(x,shows="vectors" if "look like a normal map" in odd else None,gray=r.get("gray"),many=many[x["material"]],vectors="not unit vectors" not in odd)
+        if r["class"] in ("normal","normal-xy"):e=_say("normal","sure","pixels","its name and its vectors agree")
+        out.append({"material":x["material"],**({k:x[k] for k in ("as","channels") if x[k]} if e and e["value"]==x["map"] else {}),**{k:decide(([e] if e else []) if k=="map" else said.get(k,[])) for k in ASKS}})
+    for ask in ("object","stuff"):
+        have={}
+        for x in out:
+            if x[ask]["value"]:have.setdefault(x["material"],set()).add(x[ask]["value"])
+        for x in out:
+            if x[ask]["value"] is None and len(v:=have.get(x["material"],()))==1:x[ask]=_say(next(iter(v)),"likely","same-material","as another map of the material")
     return out
 def decide(said):
     """One answer from all that was said, the strongest first. Two equally strong that disagree leave it open."""
@@ -127,6 +149,8 @@ def tell(path,*,game=None,above=""):
         a,group,what=by_pack(d,"/".join(x for x in (above,path) if x))
         for k,v in a.items():said[k].append(v)
     for k,v in by_words(path).items():said[k].append(v)
+    x=texture_names.part(path)
+    if x["map"] and x["tail"] not in texture_names.WEAK or len(x["tail"])==1 and x["map"]:said["map"].append(by_end(x))
     return {"path":path,**{k:decide(said[k]) for k in ASKS},"group":group,"what":what}
 
 # ---- a whole folder
@@ -162,6 +186,7 @@ def sort(root,ident,*,game=None,eye=None,users=None,say=lambda **k:None):
         pack=known.get(now or guess);scope=pack["id"] if pack else "";sha,seats=_remembered(scope);heads={r["path"]:r["copy"] or r["path"] for r in rows};yours=defaultdict(lambda:defaultdict(dict))
         for r in rows:
             for ask,v in json.loads(r["own_kinds"] or "{}").items():yours[heads[r["path"]]][ask][v]=r["path"]
+        ends=texture_names.groups([r["path"] for r in rows]);many=Counter(x["material"] for x in ends.values())
         habits=purpose.sources();kin=purpose.families((r["path"] for r in rows),habits);told={}
         for r in rows:
             said=defaultdict(list);p=r["path"];group=what=None
@@ -178,7 +203,9 @@ def sort(root,ident,*,game=None,eye=None,users=None,say=lambda **k:None):
             for ask,v in by_words(p).items():said[ask].append(v)
             # The kind of map: what the pixels and the habits of names say. A material of the project is an answer.
             t=purpose.tell(Path(p).name,shows="vectors" if r["why"]=="agrees" or "look like a normal map" in (r["why"] or "") else "gray" if r["gray"] else "colored",format={"DDS BC5":"bc5","DDS BC4":"bc4"}.get(r["form"]),known=habits,family=purpose.plain(p) in kin) if not r["problem"] else {"trust":"unknown"}
-            if t["trust"]=="likely":said["map"].append(_say(t["purpose"],"likely","pixels" if t["by"] and not any(b.startswith("name") for b in t["by"]) else "name","; ".join(t["by"])))
+            e=None if r["problem"] else by_end(ends[p],shows="vectors" if "look like a normal map" in (r["why"] or "") else None,gray=r["gray"],many=many[ends[p]["material"]],vectors="not unit vectors" not in (r["why"] or ""))
+            if e:said["map"].append(e)
+            elif t["trust"]=="likely":said["map"].append(_say(t["purpose"],"likely","pixels" if t["by"] and not any(b.startswith("name") for b in t["by"]) else "name","; ".join(t["by"])))
             if r["why"]=="material" and r["kind"] in ("color","cutout"):said["map"].append(_say("color","sure","material","a material of the project uses it so"))
             if r["why"] in ("agrees","material") and r["kind"] in ("normal","normal-xy"):said["map"].append(_say("normal","sure","pixels","its name and its vectors agree"))
             if r["own"]:
@@ -195,7 +222,7 @@ def sort(root,ident,*,game=None,eye=None,users=None,say=lambda **k:None):
             if users is not None:old["users"]=users.get(p)
             for ask,(v,why) in (old.get("users") or {}).items():said[ask].append(_say(v,"likely","model",why))
             for ask,(v,share) in ((old.get("eye") or {}).get("said") or {}).items() if (old.get("eye") or {}).get("sha")==r["sha"] else ():said[ask].append(_say(v,"likely","eye",f"a model that looked at the picture (ahead of the next answer by {share}; its limit was measured)"))
-            told[p]={"seen":json.dumps(old,ensure_ascii=False) if any(old.values()) else None,"said":said,"group":group,"what":what,"material":r["material"]}
+            told[p]={"seen":json.dumps(old,ensure_ascii=False) if any(old.values()) else None,"said":said,"group":group,"what":what,"material":r["material"],**{a:ends[p][a] for a in ("as","channels") if e and ends[p][a]},"end":e and e["value"]}
         # Copies of one picture, and the maps of one material, show one thing: what is known of one holds for the others as a hint.
         kinds={p:{ask:decide(x["said"][ask]) for ask in ASKS} for p,x in told.items()};by=defaultdict(list)
         for p in told:by[("same-picture",heads[p])].append(p)  # first: a smaller copy shows the same
@@ -209,7 +236,7 @@ def sort(root,ident,*,game=None,eye=None,users=None,say=lambda **k:None):
                         if kinds[p][ask]["value"] is None and not kinds[p][ask].get("against"):kinds[p][ask]=_say(value,"likely",how,"as "+who.rsplit("/",1)[-1])
         db.execute("UPDATE files SET kind=NULL,why='the name does not say what it is' WHERE why='pack'")
         for p,k in kinds.items():
-            x=told[p];db.execute("UPDATE files SET object=?,map=?,stuff=?,told=?,game=?,seen=? WHERE path=?",(*(k[a]["value"] for a in ASKS),json.dumps({**{a:{b:c for b,c in k[a].items() if b!="value"} for a in ASKS},**{a:x[a] for a in ("group","what") if x[a]}},ensure_ascii=False),scope or None,x["seen"],p))
+            x=told[p];db.execute("UPDATE files SET object=?,map=?,stuff=?,told=?,game=?,seen=? WHERE path=?",(*(k[a]["value"] for a in ASKS),json.dumps({**{a:{b:c for b,c in k[a].items() if b!="value"} for a in ASKS},**{a:x[a] for a in ("group","what") if x[a]},**{a:x[a] for a in ("as","channels") if a in x and k["map"]["value"]==x["end"]}},ensure_ascii=False),scope or None,x["seen"],p))
             if k["map"]["by"] and k["map"]["by"].startswith("pack:"):
                 # What the pack knows decides how a texture is made, where nothing else did and the pixels do not say otherwise.
                 t=purpose.TREAT.get(k["map"]["value"],"data");r=db.execute("SELECT kind,why,alpha FROM files WHERE path=? AND problem IS NULL",(p,)).fetchone()
@@ -235,13 +262,20 @@ def where(d=None,**which):
         x=which.get(ask)
         if x is None:continue
         x=[x] if isinstance(x,str) else list(x)
+        if ask=="map" and x and all(a in (*MAPS,*NAMED,"unknown") for a in x) and set(x)&set(NAMED):
+            t=[]
+            for a in x:
+                m,n=NAMED.get(a,(None if a=="unknown" else a,None));t.append("map IS ?"+(" AND json_extract(told,'$.as')=?" if n else ""));v+=[m,n] if n else [m]
+            s.append("("+" OR ".join(t)+")");continue
         if not x or any(a not in (*ASKS[ask],"unknown") for a in x):raise ValueError(f"Choose {ask} from: "+", ".join((*ASKS[ask],"unknown")))
         s.append("("+" OR ".join(f"{ask} IS ?" for _ in x)+")");v+=[None if a=="unknown" else a for a in x]
     return " AND ".join(s),v
 def match(r,w):
     """Whether a row of the list belongs to a choice {object, map, stuff, path, group}."""
     for ask in ASKS:
-        if (x:=w.get(ask)) is not None and (r[ask] or "unknown") not in ([x] if isinstance(x,str) else x):return False
+        if (x:=w.get(ask)) is None:continue
+        x=[x] if isinstance(x,str) else x;v=r[ask] or "unknown"
+        if v not in x and not (ask=="map" and any(a in NAMED and NAMED[a][0]==v and NAMED[a][1] in (None,json.loads(r["told"] or "{}").get("as")) for a in x)):return False
     if (x:=w.get("group")) is not None and (json.loads(r["told"] or "{}").get("group") or "unknown")!=x:return False
     return (x:=w.get("path")) is None or r["path"].lower()==x.lower() or fits(r["path"],x)
 def check_choice(w):
@@ -258,7 +292,7 @@ def listed(root,ident,*,limit=50,offset=0,find=None,**which):
         n=db.execute(f"SELECT count(*) FROM files WHERE {s} AND {a}",v+b).fetchone()[0];rows=db.execute(f"SELECT path,object,map,stuff,told,material,copy FROM files WHERE {s} AND {a} ORDER BY path LIMIT ? OFFSET ?",(*v,*b,limit,offset)).fetchall()
     out=[]
     for r in rows:
-        t=json.loads(r["told"] or "{}");out.append({"path":r["path"],**{k:{"value":r[k],**t.get(k,{"trust":"unknown"})} for k in ASKS},**{k:t[k] for k in ("group","what") if k in t},"material":r["material"],**({"copy_of":r["copy"]} if r["copy"] else {})})
+        t=json.loads(r["told"] or "{}");out.append({"path":r["path"],**{k:{"value":r[k],**t.get(k,{"trust":"unknown"})} for k in ASKS},**{k:t[k] for k in ("as","channels","group","what") if k in t},"material":r["material"],**({"copy_of":r["copy"]} if r["copy"] else {})})
     return {"total":n,"files":out,**({"next_offset":offset+limit} if offset+limit<n else {})}
 MOST_SAID=200
 def folders(root,ident,*,object=None,find=None,limit=20,offset=0):

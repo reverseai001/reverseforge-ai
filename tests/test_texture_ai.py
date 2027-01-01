@@ -18,7 +18,7 @@ class TheList(unittest.TestCase):
                 self.assertRegex(m["sha256"],r"^[0-9a-f]{64}$");self.assertGreater(m["size"],0);self.assertTrue(m["url"].startswith("https://") and m["page"].startswith("https://"))
                 self.assertIn(m["origin"],("stated","unclear","mixed"));self.assertTrue(m["license"] and m["architecture"] and m["made_for"]);self.assertEqual(m["id"] in ("ultrasharp-v2","ultrasharp-v2-lite"),bool(re.search(r"(?i)\bNC\b|non.?commercial|research only",m["license"])),"only the two that the owner asked for, and the advice says it")
                 self.assertTrue(set(m["for"])<=set(upscale.CLASSES));self.assertNotIn("data",m["for"]);self.assertNotIn("ui",m["for"])
-        self.assertEqual(("x4plus","x2plus"),upscale.FIRST)
+        self.assertEqual(("pbrify-v4","pbrify-span-v4"),upscale.DEFAULT);self.assertEqual({"CC0-1.0"},{upscale.MODELS[m]["license"] for m in upscale.DEFAULT},"a setup brings only what anybody may use")
         for x in d["looked_at_and_left_out"]:self.assertTrue(x["why_not"])
     def test_a_model_is_only_taken_for_what_it_was_made_for(self):
         ok=lambda kind,model,backend="model",scale=2:upscale.check(kind,scale,backend,"mirror",model=model)
@@ -56,9 +56,9 @@ class Trial(Pictures):
         with tempfile.TemporaryDirectory() as t:
             t=Path(t);Image.fromarray(self.c).save(t/"my secret name.png");Image.fromarray(self.normal(False)).save(t/"n.png")
             with mock.patch.object(upscale,"found",lambda:[]):
-                r=trial.run(t/"my secret name.png",t/"out",form="bc3",normal=t/"n.png",authorized=True);self.assertEqual(["lanczos"],[m["method"] for m in r["methods"]]);m=r["methods"][0];self.assertEqual(("bc3",9),(m["stored_as"],m["mipmaps"]));self.assertGreater(m["unlike"],0)
+                r=trial.run(t/"my secret name.png",t/"out",form="bc3",normal=t/"n.png",control=True,authorized=True);self.assertEqual(["lanczos"],[m["method"] for m in r["methods"]]);m=r["methods"][0];self.assertEqual(("bc3",9),(m["stored_as"],m["mipmaps"]));self.assertGreater(m["unlike"],0)
                 report=(t/"out/report.json").read_text(encoding="utf-8");self.assertNotIn("secret",report);self.assertNotIn(str(t),report);html=(t/"out/preview.html").read_text(encoding="utf-8");self.assertIn('"green": "down"',html);self.assertNotRegex(html,r"(?:src|href)=.?https?:")
-                for bad in ({"models":["pbrify-v4"]},{"models":["normal-rg0"]},{"authorized":False}):
+                for bad in ({"models":["pbrify-v4"]},{"models":["normal-rg0"]},{"authorized":False},{}):
                     with self.subTest(bad),self.assertRaises(ValueError):trial.run(t/"n.png",t/"other",**{"authorized":True,**bad})
                 self.assertFalse((t/"other").exists())
             trial.page(t/"p.html",{"</script><b>":Image.new("RGB",(4,4))});self.assertNotIn("</script><b>",(t/"p.html").read_text(encoding="utf-8"))
@@ -71,9 +71,9 @@ class Advice(unittest.TestCase):
         with mock.patch.object(advice,"results",lambda:d):return advice.advise(*a,**k)
     def three(self):return table(("lanczos",NUMBERS(5,.20,.4)),("pbrify-v4",NUMBERS(6,.100,.9)),("pbrify-span-v4",NUMBERS(6,.104,.9)),("lsdirplus-c",NUMBERS(6.2,.15,.8)),("hdcube",NUMBERS(5.5,.05,1,faults={"halo":.5,"seam":.2})),("x4plus",NUMBERS(9,.04,1)),**{"lanczos":.1,"pbrify-v4":50,"pbrify-span-v4":2,"lsdirplus-c":1,"hdcube":20,"x4plus":20})
     def test_the_wish_decides_and_not_one_number(self):
-        d=self.three();self.assertEqual("pbrify-v4",self.ask(d,"color",form="DDS BC1",goal="faithful")["method"],"an exact method is the control and no remaster");self.assertEqual("lanczos",self.ask(d,"color",form="DDS BC1",goal="faithful",only_here=True)["method"],"without a model nothing else is left");r=self.ask(d,"color",form="DDS BC1",goal="detailed")
+        d=self.three();self.assertEqual("pbrify-v4",self.ask(d,"color",form="DDS BC1",goal="faithful")["method"],"an exact method is the control and no remaster");self.assertEqual((None,True),tuple(self.ask(d,"color",form="DDS BC1",goal="faithful",only_here=True)[k] for k in ("method","keep_original")),"without a model the original stays");r=self.ask(d,"color",form="DDS BC1",goal="detailed")
         self.assertEqual(("pbrify-span-v4","model","inferred","public textures"),(r["method"],r["backend"],r["state"],r["measured_on"]));self.assertIn("pbrify-v4",r["why"])  # as good, and far cheaper; the ones with faults or moved colors are not proposed
-        self.assertEqual("lsdirplus-c",self.ask(d,"color",form="BC1",goal="fast")["method"]);self.assertEqual("pbrify-v4",self.ask(d,"color",form="BC1",here=("pbrify-v4",),only_here=True)["method"]);self.assertEqual("lanczos",self.ask(d,"color",form="BC1",only_here=True)["method"])
+        self.assertEqual("lsdirplus-c",self.ask(d,"color",form="BC1",goal="fast")["method"]);self.assertEqual("pbrify-v4",self.ask(d,"color",form="BC1",here=("pbrify-v4",),only_here=True)["method"]);self.assertIsNone(self.ask(d,"color",form="BC1",only_here=True)["method"])
     def test_what_was_not_measured_is_a_hypothesis(self):
         d=self.three();r=self.ask(d,"color",form="BC7");self.assertEqual("hypothesis",r["state"]);self.assertIn("stored as bc1, not bc7",r["far"]);self.assertEqual("inferred",self.ask(d,"cutout",form="DXT5")["state"])
         self.assertEqual("hypothesis",self.ask(d,"normal",form="BC5")["state"])

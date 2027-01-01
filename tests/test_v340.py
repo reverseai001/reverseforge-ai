@@ -49,7 +49,7 @@ class PlanTests(Case):
     def test_only_what_is_missing(self):
         p=needs.plan("inspect",caps());self.assertTrue(p["ready"]);self.assertEqual((p["steps"],p["code"]),([],None))
         p=needs.plan("decompile",caps("java","pillow"));self.assertEqual((p["missing"],p["steps"]),(["ghidra"],[{"do":"tools","parts":["ghidra"]}]));self.assertEqual(p["download_bytes"],569712708)
-        p=needs.plan("texture-ai",caps("pillow","numpy","torch","spandrel",gpu=True),found={"torch":"2.9.1+cu128"});self.assertEqual(p["steps"],[{"do":"models","parts":["x4plus"]}]);self.assertEqual(p["download_bytes"],64*needs.MB)
+        p=needs.plan("texture-ai",caps("pillow","numpy","torch","spandrel",gpu=True),found={"torch":"2.9.1+cu128"});self.assertEqual(p["steps"],[{"do":"models","parts":["pbrify-v4"]}]);self.assertEqual(p["download_bytes"],140345646)
         p=needs.plan("texture-ai",caps(gpu=True),found={});self.assertEqual(p["steps"],[{"do":"setup","tools":False,"python":True,"upscale":"gpu"}]);self.assertGreater(p["download_bytes"],3*10**9);self.assertGreater(p["space_needed_bytes"],14*needs.GIB);self.assertEqual({x["id"] for x in p["without"]},{"cuda-toolkit","comfyui","chainner"});self.assertEqual(p["lighter"],"texture")
         c=needs.plan("texture-ai",caps(gpu=True),found={},device="cpu");self.assertLess(c["download_bytes"],10**9);self.assertNotEqual(c["code"],p["code"]);self.assertNotIn("nvidia",[r["id"] for r in c["parts"]])
         p=needs.plan("texture-ai",caps(),device="gpu",found={});self.assertIsNone(p["code"]);self.assertEqual(p["download_bytes"],0)  # 3 GB for a card that is not there
@@ -156,9 +156,9 @@ class InstallTests(Case):
             p=needs.plan("texture-ai",state());self.assertRaisesRegex(ValueError,"authorization",needs.install,"texture-ai",approve=p["code"],authorized=False)
             for bad in ("x",needs.plan("decompile",state())["code"]):self.assertRaisesRegex(ValueError,"not approved",needs.install,"texture-ai",approve=bad,authorized=True)
             with patch.object(needs.shutil,"disk_usage",lambda p:type("D",(),{"free":10})()),self.assertRaisesRegex(ValueError,"Not enough free disk"):needs.install("texture-ai",approve=p["code"],authorized=True)
-            self.assertEqual(asked,[]);log=[];r=needs.install("texture-ai",approve=p["code"],authorized=True,log=log.append);self.assertEqual(r["status"],"ready",r);self.assertEqual(len(asked),1);self.assertEqual([x.name for x in (self.home/"models").iterdir()],["RealESRGAN_x4plus.pth"])
+            self.assertEqual(asked,[]);log=[];r=needs.install("texture-ai",approve=p["code"],authorized=True,log=log.append);self.assertEqual(r["status"],"ready",r);self.assertEqual(len(asked),1);self.assertEqual([x.name for x in (self.home/"models").iterdir()],["4x-PBRify_UpscalerV4.pth"])
             self.assertEqual(needs.install("texture-ai",approve="",authorized=True)["status"],"already_there");self.assertEqual(len(asked),1)
-            (self.home/"models/RealESRGAN_x4plus.pth").write_bytes(b"mudel");self.assertFalse(needs.check("texture-ai",state())["ok"])
+            (self.home/"models/4x-PBRify_UpscalerV4.pth").write_bytes(b"mudel");self.assertFalse(needs.check("texture-ai",state())["ok"])
     def test_the_setup_gets_only_its_part_and_a_failure_is_told(self):
         ran=[]
         class Done:

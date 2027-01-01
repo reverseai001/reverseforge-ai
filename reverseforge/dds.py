@@ -17,6 +17,7 @@ MAX_SIDE=16384
 # DXGI numbers: linear, sRGB; bytes per block or pixel; legacy name
 FORMATS={"rgba8":(28,29,4,None),"r8":(61,None,1,None),"bc1":(71,72,8,b"DXT1"),"bc3":(77,78,16,b"DXT5"),"bc4":(80,None,8,None),"bc5":(83,None,16,None),"bc7":(98,99,16,None)}
 _LEGACY={b"DXT1":"bc1",b"DXT5":"bc3",b"ATI1":"bc4",b"BC4U":"bc4",b"ATI2":"bc5",b"BC5U":"bc5"}
+_OLD={"bc4":b"ATI1","bc5":b"ATI2"}  # older games read these marks; they are written only when the texture before had such a header
 PLAIN=("rgba8","r8")  # one pixel after the other, no blocks
 ENCODERS=("etcpak","texconv")
 COLORS=("color","cutout","ui")
@@ -28,7 +29,7 @@ def check(kind,format,*,header="auto",encoder="etcpak"):
     if header not in ("auto","legacy","dx10") or encoder not in ENCODERS:raise ValueError("Header: auto, legacy or dx10. Encoder for bc7: etcpak or texconv")
     if format=="bc5" and kind not in ("normal","normal-xy"):raise ValueError("bc5 keeps only red and green; use it for normal maps")
     if format in ("bc4","r8") and kind!="data":raise ValueError(format+" keeps only one channel; use it for data")
-    if header=="legacy" and FORMATS[format][3] is None:raise ValueError("Only bc1 and bc3 have a legacy header here")
+    if header=="legacy" and FORMATS[format][3] is None and format not in _OLD:raise ValueError("Only bc1, bc3, bc4 and bc5 have a legacy header here")
 
 # ---- mipmaps
 
@@ -131,10 +132,10 @@ def _size(format,w,h):
 
 def build(levels,format,*,header="auto",encoder="etcpak",srgb=False):
     """The bytes of a DDS file."""
-    h,w=levels[0].shape[:2];dx10=header=="dx10" or FORMATS[format][3] is None;data=_encode(levels,format,encoder,srgb)
+    h,w=levels[0].shape[:2];dx10=header=="dx10" or FORMATS[format][3] is None and not (header=="legacy" and format in _OLD);data=_encode(levels,format,encoder,srgb)
     for a,d in zip(levels,data):
         if len(d)!=_size(format,a.shape[1],a.shape[0]):raise ValueError("The encoder returned another size than expected")
-    linear,s,unit,legacy=FORMATS[format];n=len(levels);block=format not in PLAIN;flags=0x1007|(0x80000 if block else 8)|(0x20000 if n>1 else 0)
+    linear,s,unit,legacy=FORMATS[format];legacy=legacy or _OLD.get(format);n=len(levels);block=format not in PLAIN;flags=0x1007|(0x80000 if block else 8)|(0x20000 if n>1 else 0)
     head=struct.pack("<7I",124,flags,h,w,len(data[0]) if block else w*unit,0,n)+bytes(44)+struct.pack("<2I4s5I",32,4,b"DX10" if dx10 else legacy,0,0,0,0,0)+struct.pack("<5I",0x1000|(0x400008 if n>1 else 0),0,0,0,0)
     return b"DDS "+head+(struct.pack("<5I",s if srgb and s else linear,3,0,1,0) if dx10 else b"")+b"".join(data)
 
@@ -182,13 +183,20 @@ def read(path):
     if is_link(p) or not p.is_file():raise ValueError("Expected a DDS file")
     return parse(read_bounded(p,MAX_FILE))
 
+def as_before(path,format,scale):
+    """{header, srgb, mips} for a texture that takes the place of this one: the same kind of header, the same word about colors, and mipmaps down to the same smallest size. {} when the file is no DDS that is read here."""
+    try:d=read(path)
+    except (ValueError,OSError):return {}
+    n=len(d["levels"]);more=max(1,scale).bit_length()-1;whole=n==max(d["width"],d["height"]).bit_length();old=d["header"]=="legacy" and (FORMATS[format][3] is not None or format in _OLD)
+    return {"header":"legacy" if old else "dx10","srgb":d["srgb"],"mips":True if whole else False if n==1 else n+more}
+
 def info(path,*,authorized):
     if not authorized:raise ValueError("Explicit authorization required")
     from .largefiles import stream_hash
     d=read(path);return {**{k:d[k] for k in ("format","width","height","header","srgb")},"mipmaps":len(d["levels"]),"complete_chain":len(d["levels"])==max(d["width"],d["height"]).bit_length(),"gpu_memory_bytes":sum(len(x["data"]) for x in d["levels"]),**stream_hash(path)}
 
-def write(image,path,*,kind,format,header="auto",encoder="etcpak",mips=True):
-    """Write a DDS file, read it again and measure what the compression changed."""
+def write(image,path,*,kind,format,header="auto",encoder="etcpak",mips=True,srgb=None):
+    """Write a DDS file, read it again and measure what the compression changed. mips: all of them, none, or how many at most. srgb: what a dx10 header says; without it, colors are sRGB."""
     import numpy as np
     check(kind,format,header=header,encoder=encoder);w,h=image.size;path=Path(path)
     if format not in PLAIN and (w%4 or h%4):raise ValueError(f"{w} x {h} is not a multiple of 4, which block compression needs")
@@ -196,7 +204,7 @@ def write(image,path,*,kind,format,header="auto",encoder="etcpak",mips=True):
     a=np.asarray(image.convert("RGBA"));opaque=a[...,3].min()==255
     if format in ("bc1","bc4","bc5","r8") and not opaque:raise ValueError(format+" would lose the alpha channel; use bc3 or bc7")
     if format in ("bc4","r8") and (a[...,0]!=a[...,1]).any() | (a[...,0]!=a[...,2]).any():raise ValueError(format+" keeps one channel, but red, green and blue differ")
-    levels=mipmaps(image,kind,full=mips);srgb=kind in COLORS and FORMATS[format][1] is not None;raw=build(levels,format,header=header,encoder=encoder,srgb=srgb)
+    levels=mipmaps(image,kind,full=bool(mips));levels=levels if type(mips) is bool else levels[:max(1,mips)];srgb=(kind in COLORS if srgb is None else srgb) and FORMATS[format][1] is not None;raw=build(levels,format,header=header,encoder=encoder,srgb=srgb)
     if len(raw)>MAX_FILE:raise ValueError("The file would be larger than 512 MiB")
     with path.open("xb") as f:f.write(raw)
     d=read(path)

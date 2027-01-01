@@ -18,15 +18,16 @@ import sys
 import threading
 import time
 import uuid
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
-from . import diagnostics,filecare,needs,projects,purpose,stores,texture_same
+from . import diagnostics,filecare,needs,projects,purpose,stores,texture_names,texture_same
 from .artifacts import _inside
 from .evidence import is_link,load_object
 from .largefiles import MIB,stream_hash
 
-PLACE="private/textures";IDENT=re.compile(r"T-[0-9a-f]{16}")
+PLACE="private/textures";IDENT=re.compile(r"T-[0-9a-f]{16}");START="remaster"  # the profile of a new folder; a person can change it (texture_profiles)
 MOST=50000;MOST_SETS=50;DEEP=20;AT_ONCE=200
 # sure: name and pixels agree, or the person said it. likely: from the name, the format or the neighbours. Everything else is unknown.
 _EXT={".png",".jpg",".jpeg",".tga",".dds",".bmp",".webp"}
@@ -67,7 +68,8 @@ def add(root,folder,*,authorized):
     old=listing(root)["sets"]
     if x:=next((x for x in old if same(x["folder"])==same(p)),None):return {"status":"unchanged","id":x["id"]}
     if len(old)>=MOST_SETS:raise ValueError(f"At most {MOST_SETS} texture folders for each project")
-    d={"schema_version":1,"id":"T-"+uuid.uuid4().hex[:16],"folder":str(p),"name":p.name or str(p),"created":int(time.time()),"looked":None,"partial":False,"plan":{"scale":2,"method":"best","format":"same","off":[],"model":"x4plus","tones":"source"}}
+    d={"schema_version":1,"id":"T-"+uuid.uuid4().hex[:16],"folder":str(p),"name":p.name or str(p),"created":int(time.time()),"looked":None,"partial":False,"plan":{"scale":2,"method":"best","format":"same","off":[],"model":"auto","goal":"remaster","maps":"keep","tones":"source"}}
+    d["plan"].update(_profile(START))
     with projects._lock(root):_save(root,d)
     return {"status":"added","id":d["id"]}
 def listing(root):
@@ -104,11 +106,6 @@ def _names(folder,stop):
                     else:out.append((rel,s.st_size,s.st_mtime_ns))
             except OSError:cut=True
     return out,cut
-def _split(rel):
-    """Material and last word of a name: textures/wood_n.dds → textures/wood, n. Without a known word the whole name is the material."""
-    p=Path(rel);words=re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+",p.stem);from .upscale import _NAMES
-    tail=words[-1].lower() if words else "";known=any(tail in s for s in _NAMES.values());m=re.match(rf"(?i)^(.+?)[^A-Za-z0-9]*{re.escape(tail)}$",p.stem) if known else None
-    return (p.parent.as_posix()+"/"+(m[1] if m else p.stem)).casefold(),tail if known else (words[-1].lower() if len(words)>1 and not words[-1].isdigit() else "")
 
 # ---- what each texture is
 
@@ -129,7 +126,7 @@ def _look(folder,rel):
         if kind is None and form=="DDS BC5":kind,why="normal-xy","format"
         elif kind is None and form=="DDS BC4":kind,why="data","format"
         return {"sha":h["sha256"],"width":r["width"],"height":r["height"],"form":form,"mips":head.get("mipmaps"),"alpha":int(r["alpha"]),"gray":int(r["gray"]),"mark":r["mark"],"kind":kind,"why":why if kind else r["reason"][:200]}
-    except (ValueError,OSError,SyntaxError,MemoryError) as e:return {"problem":(str(e) or type(e).__name__)[:300]}
+    except (ValueError,OSError,SyntaxError,NotImplementedError,MemoryError) as e:return {"problem":(str(e) or type(e).__name__)[:300]}
 def scan(root,ident,*,authorized,say=lambda **k:None,stop=lambda:False,threads=None):
     """Look at every texture that is new or changed since the last time."""
     if not authorized:raise ValueError("Explicit authorization required")
@@ -142,8 +139,11 @@ def scan(root,ident,*,authorized,say=lambda **k:None,stop=lambda:False,threads=N
     with closing(_db(root,ident)) as db:
         old={r["path"]:(r["size"],r["mtime"]) for r in db.execute("SELECT path,size,mtime FROM files")};now={n for n,_,_ in names}
         db.executemany("DELETE FROM files WHERE path=?",[(n,) for n in old if n not in now])
+        together=texture_names.groups([n for n,_,_ in names])
         for n,size,mtime in names:
-            if old.get(n)!=(size,mtime):m,t=_split(n);db.execute("INSERT INTO files(path,size,mtime,material,tail) VALUES(?,?,?,?,?) ON CONFLICT(path) DO UPDATE SET size=excluded.size,mtime=excluded.mtime,looked=0,sha=NULL,kind=NULL,why=NULL,problem=NULL",(n,size,mtime,m,t))
+            if old.get(n)!=(size,mtime):m,t=(together[n][k] for k in ("material","tail"));db.execute("INSERT INTO files(path,size,mtime,material,tail) VALUES(?,?,?,?,?) ON CONFLICT(path) DO UPDATE SET size=excluded.size,mtime=excluded.mtime,looked=0,sha=NULL,kind=NULL,why=NULL,problem=NULL",(n,size,mtime,m,t))
+        # A new neighbour can change which material a name belongs to, and lists of earlier versions had each map alone.
+        db.executemany("UPDATE files SET material=?,tail=? WHERE path=? AND (material IS NOT ? OR tail IS NOT ?)",[(x["material"],x["tail"],n,x["material"],x["tail"]) for n,x in together.items()])
         # What a material says is an answer, and it is asked again each time, because materials change.
         try:said=purpose.slots(folder)[0]
         except (ValueError,OSError):said={}
@@ -163,11 +163,14 @@ def scan(root,ident,*,authorized,say=lambda **k:None,stop=lambda:False,threads=N
         # Neighbours: wood.png beside wood_n.png is the color of that material. This is likely and no proof.
         db.execute("UPDATE files SET kind=NULL,why='the name does not say what it is' WHERE why IN ('siblings','habit','pack')")
         db.execute("UPDATE files SET kind='color',why='siblings' WHERE kind IS NULL AND problem IS NULL AND gray=0 AND why='the name does not say what it is' AND EXISTS(SELECT 1 FROM files o WHERE o.material=files.material AND o.path<>files.path AND o.kind IN ('normal','normal-xy','data')) AND NOT EXISTS(SELECT 1 FROM files o WHERE o.material=files.material AND o.path<>files.path AND o.kind IN ('color','cutout'))")
+        # arm.png or wood_metal.png beside other maps of the material: the neighbours say that the end is a map and no thing.
+        beside=Counter(x["material"] for x in together.values())
+        for (n,) in db.execute("SELECT path FROM files WHERE kind IS NULL AND problem IS NULL AND why='the name does not say what it is'").fetchall():
+            if (m:=(x:=together[n])["map"] or x.get("hint")) and beside[x["material"]]>1 and m not in ("color","normal"):db.execute("UPDATE files SET kind=?,why='siblings' WHERE path=?",(purpose.TREAT.get(m,"data"),n))
         _stated(db,stated);_habits(db);db.commit()
     with projects._lock(root):d=load(root,ident);d.update(looked=int(time.time()),partial=cut);_save(root,d)
-    if d.get("game") or d["plan"].get("rules"):
-        from .texture_kinds import sort
-        sort(root,ident)  # rules and packs speak of kinds, so new textures need theirs
+    from .texture_kinds import sort
+    sort(root,ident)  # what it shows, which map it is and what it is made of: always, and apart from the class
     return {"status":"done","done":total,"total":total,"partial":cut}
 
 def _stated(db,stated):
@@ -199,21 +202,24 @@ def _target(kind,form,alpha,wide,want):
     return "bc7"
 def steps(d,rows,ai):
     """(group key, settings) for every texture; None when it is left out, with the reason. ai: the model can run here."""
-    from .upscale import MAX_OUT,MODELS,WITH_MODEL,backend_of
+    from .upscale import MAX_OUT,WITH_MODEL,backend_of,found
     from .texture_kinds import match
-    p=d["plan"];rules=p.get("rules") or []
-    def net(r,kind,k,asked):
-        """The chosen model for this kind, if it was made for it: the one of a rule, else the one of the plan. One that cannot reach the scale gives way to x4plus."""
-        m=p.get("normal_model") if kind in ("normal","normal-xy") else p.get("model","x4plus")
-        if asked=="none":return None
-        if asked=="auto" or asked and kind in MODELS[asked]["for"]:m=asked
-        if m=="auto":m=_advised(r,kind,k,p.get("goal","remaster"))
-        if m and kind in WITH_MODEL and MODELS[m]["scale"]<k:m="x4plus"
-        return m if m and kind in MODELS[m]["for"] and MODELS[m]["scale"]>=k else None
+    from .texture_profiles import fits,pick
+    # Plans of earlier versions have no "maps" and name x4plus: they stay what the person saw.
+    p=d["plan"];own=p.get("profile") or {};rules=[*own.get("rules",[]),*(p.get("rules") or [])];maps=p.get("maps","exact");here=tuple(found()) if ai else ()
+    def net(r,kind,k,asked,goal):
+        """The model for this texture, or None. A rule speaks first, then the plan, then the order of the profile. Nothing that none of them names is taken."""
+        for m in (asked,(p.get("normal_model") or ("auto" if own else None)) if kind in ("normal","normal-xy") else p.get("model","x4plus")):
+            if isinstance(m,list):
+                if x:=pick(m,kind,k,here):return x
+                if any(fits(x,kind,k) for x in m):return None  # an order for this kind, and none of it is here
+            elif m=="auto":return pick(own["models"],kind,k,here) if own.get("models") and goal==own.get("goal",goal) else _advised(r,kind,k,goal)
+            elif m and fits(m,kind,k):return m
+        return None
     for r in rows:
-        kind=r["own"] or r["kind"];k=p["scale"];asked=None;keep=False;tones=p.get("tones","source")
+        kind=r["own"] or r["kind"];k=p["scale"];asked=None;keep=False;tones=p.get("tones","source");goal=p.get("goal","remaster")
         for x in rules:  # the last one that fits decides, each setting by itself
-            if match(r,x["where"]):k=x.get("scale",k);asked=x.get("model",asked);keep=x.get("keep",keep);tones=x.get("tones",tones)
+            if match(r,x["where"]):k=x.get("scale",k);asked=x.get("models",x.get("model",asked));keep=x.get("keep",keep);tones=x.get("tones",tones);goal=x.get("goal",goal)
         if r["skip"]:yield r,None,"left_out" if r["skip"]==1 else "hidden"
         elif r["problem"]:yield r,None,"unreadable"
         elif not r["looked"]:yield r,None,"not_looked"
@@ -224,25 +230,34 @@ def steps(d,rows,ai):
         else:
             f=_target(kind,r["form"] or "",r["alpha"],(r["width"]*k)%4 or (r["height"]*k)%4,p["format"])
             if k==1 and f=="png":yield r,None,"nothing_to_do";continue
-            m=net(r,kind,k,asked) if ai and k>1 and p["method"]=="best" and r["way"]!="classic" else None;yield r,{"class":kind,"scale":k,"backend":backend_of(m) if m else "lanczos","format":f,"model":m,"tones":(tones if kind in WITH_MODEL else "source") if m else None},None
+            exact=k==1 or p["method"]=="classic" or r["way"]=="classic" or asked=="none";m=None if exact else net(r,kind,k,asked,goal) if ai else None
+            # An exact method is made only where somebody asked for it. Everything else without a model keeps its original, and the plan says why.
+            if m is None and not exact and (kind in WITH_MODEL or maps!="exact"):yield r,None,("no_model" if ai else "no_ai") if kind in WITH_MODEL else "map_kept";continue
+            yield r,{"class":kind,"scale":k,"backend":backend_of(m) if m else "lanczos","format":f,"model":m,"tones":(tones if kind in WITH_MODEL else "source") if m else None},None
+def way_of(s):
+    """How a texture is made, in plain words. The backend lanczos is the old name of everything that needs no model, and for most maps it is another calculation."""
+    from .upscale import MODELS
+    if s["model"]:
+        n=MODELS[s["model"]]["scale"];return f"{MODELS[s['model']]['name']}, {n}x by the model"+(f", then reduced to {s['scale']}x by the mean of {n//s['scale']} x {n//s['scale']} pixels" if n!=s["scale"] else "")
+    return "only another format, the same pixels" if s["scale"]==1 else "directions, bicubic and made unit vectors again" if s["class"] in ("normal","normal-xy") else "each channel by itself, bicubic" if s["class"]=="data" else "Lanczos, because it was asked for"
 def _advised(r,kind,k,goal):
     """The model that the advice names for this texture among the ones that are here, or None when it names the exact method."""
     from . import texture_advice
-    from .upscale import found
-    return _advice(kind,k,r["form"] or "",goal,texture_advice.family(r["path"]),tuple(found()))
+    from .upscale import FIRST,found
+    return _advice(kind,k,r["form"] or "",goal,texture_advice.family(r["path"]),tuple(m for m in found() if m not in FIRST))
 @functools.lru_cache(maxsize=512)
 def _advice(kind,k,form,goal,family,here):
     from . import texture_advice
     return texture_advice.advise(kind,scale=k,form=form,goal=goal,name=family,here=here,only_here=True)["model"]
 def plan(root,ident,*,ai=False):
-    """What would be made, group by group. Equal files count once. native_scale: how many times the model itself enlarges; scale: the size of the result."""
+    """What would be made, group by group. Equal files count once. native_scale: how many times the model itself enlarges; scale: the size of the result. by: the method in plain words. maps: how many of each map are in the group."""
     from .upscale import MODELS
     d=load(root,ident);groups={};out={};seen=set();whole=0
     with closing(_db(root,ident)) as db:
         for r,s,why in steps(d,db.execute("SELECT * FROM files ORDER BY path"),ai):
             if s is None and why=="hidden":continue
             if s is None:x=out.setdefault(why,{"why":why,"files":0,"examples":[]});x["files"]+=1;x["examples"]+=[r["path"]] if len(x["examples"])<3 else [];continue
-            key=json.dumps(s,sort_keys=True);g=groups.setdefault(key,{**s,**({"native_scale":MODELS[s["model"]]["scale"]} if s["model"] else {}),"files":0,"different":0,"bytes":0,"pixels":0,"sure":0,"examples":[]});g["files"]+=1;g["sure"]+=r["own"] is not None or r["why"]=="agrees";once=(r["sha"],key)
+            key=json.dumps(s,sort_keys=True);g=groups.setdefault(key,{**s,**({"native_scale":MODELS[s["model"]]["scale"]} if s["model"] else {}),"by":way_of(s),"maps":{},"files":0,"different":0,"bytes":0,"pixels":0,"sure":0,"examples":[]});g["files"]+=1;w=json.loads(r["told"] or "{}").get("as") or r["map"] or "unknown";g["maps"][w]=g["maps"].get(w,0)+1;g["sure"]+=r["own"] is not None or r["why"]=="agrees";once=(r["sha"],key)
             if once not in seen:seen.add(once);g["different"]+=1;g["bytes"]+=r["size"];px=r["width"]*r["height"]*s["scale"]**2;g["pixels"]+=px;whole+=r["size"]+int(px*{"png":3,"rgba8":5.4,"bc1":.67,"bc4":.67}.get(s["format"],1.34))
             if len(g["examples"])<3:g["examples"].append(r["path"])
     return {"plan":d["plan"],"groups":sorted(groups.values(),key=lambda g:(-g["files"],g["class"])),"left_out":sorted(out.values(),key=lambda x:-x["files"]),"ai":bool(ai),"disk_bytes_at_most":whole,"disk_free_bytes":shutil.disk_usage(root).free}
@@ -285,17 +300,25 @@ def decide(root,ident,what,**which):
     return {"changed":n}
 MOST_RULES=200
 def check_rules(v):
-    """Rules for some textures: [{"where": {object, map, stuff, group or path}, "scale": 1, 2 or 4, "model": an id, auto or none, "tones": source or model, "keep": true to leave the original}]. The last that fits decides."""
+    """Rules for some textures: [{"where": {object, map, stuff, group or path}, "scale": 1, 2 or 4, "model": an id, auto or none (the exact method), "models": ids in their order, "goal": what auto looks for, "tones": source or model, "keep": true to leave the original, "note": words}]. The last that fits decides."""
+    from .texture_advice import GOALS
+    from .texture_profiles import order
     from .texture_kinds import check_choice
     from .upscale import MODELS
     if not isinstance(v,list) or len(v)>MOST_RULES:raise ValueError(f"At most {MOST_RULES} rules for a folder")
     for r in v:
-        if not isinstance(r,dict) or set(r)-{"where","scale","model","tones","keep"} or len(r)<2:raise ValueError("A rule has where and at least one of scale, model, tones and keep")
+        if not isinstance(r,dict) or set(r)-{"where","scale","model","models","goal","tones","keep","note"} or len(set(r)-{"note"})<2 or "model" in r and "models" in r:raise ValueError("A rule has where and at least one of scale, model, models, goal, tones and keep")
         check_choice(r.get("where"))
+        if "models" in r:
+            order(r["models"])
+            if not r["models"]:raise ValueError("Name at least one model")
+        if r.get("goal","remaster") not in GOALS or not isinstance(r.get("note",""),str) or len(r.get("note",""))>1000:raise ValueError("A rule asks for a goal that does not exist, or its note is too long")
         if r.get("scale",2) not in (1,2,4) or type(r.get("scale",2)) is bool or r.get("model","auto") not in ("auto","none",*MODELS) or r.get("tones","source") not in ("source","model") or type(r.get("keep",True)) is not bool:raise ValueError("A rule asks for a scale, model or colors that do not exist")
     return v
-def settle(root,ident,*,scale=None,method=None,format=None,off=None,model=None,tones=None,normal_model=None,goal=None,rules=None):
-    """What is made of the whole folder, and rules for some of it. model "auto": the advice for each texture, for the goal."""
+def settle(root,ident,*,scale=None,method=None,format=None,off=None,model=None,tones=None,normal_model=None,goal=None,rules=None,maps=None,profile=None):
+    """What is made of the whole folder, and rules for some of it. model "auto": the order of the profile, or the advice for each texture for the goal. maps: keep leaves every map that no model was made for (normal, roughness, data, writing) as it is; exact enlarges them by calculation. profile: an id of texture_profiles, copied into the plan as it is now, or none."""
+    if maps not in (None,"keep","exact"):raise ValueError("Maps: keep or exact")
+    given=_profile(profile) if profile not in (None,"none") else {"profile":None} if profile=="none" or goal is not None else {}
     from .upscale import CLASSES,MODELS
     if goal is not None or rules is not None:
         from . import texture_advice
@@ -303,7 +326,7 @@ def settle(root,ident,*,scale=None,method=None,format=None,off=None,model=None,t
         if rules is not None:check_rules(rules)
     if model not in (None,"auto") and "color" not in MODELS.get(model,{}).get("for",()) or normal_model not in (None,"none") and "normal" not in MODELS.get(normal_model,{}).get("for",()):raise ValueError("This model is not in the list, or was not made for that (texture-models)")
     if scale not in (None,1,2,4) or type(scale) is bool or method not in (None,"best","classic") or format not in (None,*FORMATS) or model not in (None,"auto",*MODELS) or tones not in (None,"source","model") or off is not None and (not isinstance(off,list) or set(off)-set(CLASSES)):raise ValueError("Unknown plan for these textures")
-    with projects._lock(root):d=load(root,ident);d["plan"].update({k:None if v=="none" else v for k,v in (("scale",scale),("method",method),("format",format),("off",off),("model",model),("tones",tones),("normal_model",normal_model),("goal",goal),("rules",rules)) if v is not None});_save(root,d)
+    with projects._lock(root):d=load(root,ident);d["plan"].update(given);d["plan"].update({k:None if v=="none" else v for k,v in (("scale",scale),("method",method),("format",format),("off",off),("model",model),("tones",tones),("normal_model",normal_model),("goal",goal),("rules",rules),("maps",maps)) if v is not None});_save(root,d)
     if rules:
         from .texture_kinds import sort
         sort(root,ident)
@@ -313,6 +336,14 @@ def settle(root,ident,*,scale=None,method=None,format=None,off=None,model=None,t
         except (ValueError,OSError):pass  # the plan is changed all the same
     return d["plan"]
 
+def _profile(ident):
+    """What a profile puts into a plan. The plan keeps a copy, so a later change of the profile changes no folder by itself."""
+    from . import texture_profiles
+    try:p=texture_profiles.get(ident)
+    except (ValueError,OSError):
+        if ident!=START:raise
+        p={"id":START,**texture_profiles._engine()[START]}  # a damaged file of the person stops no new folder
+    return {"profile":{k:p[k] for k in ("id","name","models","rules","goal") if p.get(k)},"model":"auto","method":"best","goal":p.get("goal","remaster"),"maps":p.get("maps","keep"),"scale":p.get("scale",2)}
 def propose(root,ident,what):
     """A plan of an agent for the person to look at. It changes nothing until the person takes it (texture-set settle --proposed)."""
     from .texture_advice import GOALS
@@ -442,17 +473,19 @@ class Sets:
 
 def main(args):
     """texture-set of the command line."""
+    from . import texture_runs
     a=args.action
     if a in ("plan","run","status","files","methods"):
-        from . import capabilities,texture_runs
+        from . import capabilities
         from .upscale import ready
-        ai=ready(capabilities.discover(args.root)["packages"]);return plan(args.root,args.what,ai=ai) if a=="plan" else texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample) if a=="run" else texture_runs.listed(args.root,args.what,ai=ai,find=args.find,only=args.only,limit=AT_ONCE) if a=="files" else texture_runs.methods(args.root,args.what,ai=ai) if a=="methods" else texture_runs.state(args.root,args.what,ai=ai)
+        ai=ready(capabilities.discover(args.root)["packages"]);return plan(args.root,args.what,ai=ai) if a=="plan" else texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample,compare=args.compare,control=args.control,models=args.models) if a=="run" else texture_runs.listed(args.root,args.what,ai=ai,find=args.find,only=args.only,limit=AT_ONCE) if a=="files" else texture_runs.methods(args.root,args.what,ai=ai,control=args.control,models=args.models) if a=="methods" else texture_runs.state(args.root,args.what,ai=ai)
     if a=="scan":
         stop=threading.Event()
         if args.follow:
             from .stdio import take_input
             source=os.fdopen(take_input(),"rb");threading.Thread(target=lambda:(source.read(),stop.set()),daemon=True).start()  # see stdio: a plain read here stops NumPy from loading on Windows
         return scan(args.root,args.what,authorized=args.authorized,stop=stop.is_set,say=(lambda **k:print(json.dumps(k),flush=True)) if args.follow else lambda **k:None)
-    if a=="settle":return accept(args.root,args.what) if args.proposed else settle(args.root,args.what,scale=args.scale,model=args.model,goal=args.goal,normal_model=args.normal_model,format=args.format,rules=json.loads(args.rules.read_text(encoding="utf-8")) if args.rules else None)
+    if a=="settle":return accept(args.root,args.what) if args.proposed else settle(args.root,args.what,scale=args.scale,model=args.model,goal=args.goal,normal_model=args.normal_model,format=args.format,rules=json.loads(args.rules.read_text(encoding="utf-8")) if args.rules else None,maps=args.maps,profile=args.profile,method=args.method)
+    if a=="clean":return texture_runs.clean(args.root,args.what,args.kinds or (),zips=args.zips or (),approve=args.approve,authorized=args.authorized)
     if a=="add":return add(args.root,args.what,authorized=args.authorized)
     return listing(args.root) if a=="list" else show(args.root,args.what)

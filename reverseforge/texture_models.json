@@ -532,7 +532,8 @@
   "models": [
    "ultrasharp-v2",
    "pbrify-v4",
-   "pbrify-span-v4"
+   "pbrify-span-v4",
+   "realistic-rescaler"
   ],
   "by": "The owner of this project, by eye, on textures of FINAL FANTASY XII on their own computer. The record of it is not in the project, so it is a preference and no measurement"
  }

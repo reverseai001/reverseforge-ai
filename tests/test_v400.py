@@ -51,9 +51,10 @@ class FlowTests(Work):
         self.assertEqual((v["advice"]["choice"],v["advice"]["by"],v["advice"]["uses"],v["advice"]["risks"]),("use","rules",["github:ana/hud"],["anticheat"]))
         p=self.w("plan",work=w,choice="original",template="bepinex");kinds=[(s["kind"],s.get("type") or s.get("template"),s["params"]["class"] if s.get("type")=="texture-upscale" else None) for s in p["steps"]]
         self.assertEqual(kinds,[("job","inspect",None),("job","outline",None),("job","source",None),("job","texture-upscale","color"),("job","texture-upscale","normal"),("template","bepinex",None),("build","bepinex",None)])
+        self.assertEqual([(x["params"].get("backend"),x["params"].get("model")) for x in p["steps"] if x.get("type")=="texture-upscale"],[("model","pbrify-v4"),(None,None)])  # a color goes to a model or stays; nothing else takes its place
         self.assertRaisesRegex(ValueError,"not approved",self.w,"run",work=w,step="s1");self.assertRaisesRegex(ValueError,"plan changed",self.w,"approve",work=w,plan="0"*16,steps=["s1"])
-        self.w("approve",work=w,plan=p["plan_id"],steps=["s1","s4","s6"]);self.assertRaisesRegex(ValueError,"not approved",self.w,"run",work=w,step="s3")
-        for s in ("s1","s4","s6"):self.assertIn(self.w("run",work=w,step=s)["status"],("started","done"))
+        self.w("approve",work=w,plan=p["plan_id"],steps=["s1","s5","s6"]);self.assertRaisesRegex(ValueError,"not approved",self.w,"run",work=w,step="s3")
+        for s in ("s1","s5","s6"):self.assertIn(self.w("run",work=w,step=s)["status"],("started","done"))
         self.assertEqual(self.w("run",work=w,step="s1"),{"status":"unchanged"});self.assertEqual([r["state"] for r in self.shown(w)["runs"]],["queued","queued","done"])
         flow.here(self.root,authorized=True,keep_free=0,log=lambda _:None);v=self.shown(w);one,two,three=v["runs"]
         self.assertEqual((one["state"],one["count"],one["tests"]),("done",4,[{"what":"hashes","passed":True,"by":"worker"}]));self.assertTrue(any(x["path"].endswith(".png") for x in two["files"]))

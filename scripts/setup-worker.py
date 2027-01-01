@@ -72,7 +72,7 @@ def main():
         for name,url,sha,size in specs:print(f"  {name}, about {size//10**6} MB, {url}, SHA-256 {sha}")
         if a.no_python and (a.no_ghidra or a.upscale):raise ValueError("--no-python is only for JDK and Ghidra")
         if not a.no_python:print("  Python environment with this repository, Pillow, NumPy, etcpak and Capstone, from pypi.org")
-        if a.upscale:print(f"  PyTorch, torchvision and spandrel, from {TORCH[a.upscale][0]} and pypi.org: about {TORCH[a.upscale][1]} GB on disk\n  two Real-ESRGAN models, 64 MB each, and on Windows texconv, from github.com with pinned SHA-256")
+        if a.upscale:print(f"  PyTorch, torchvision and spandrel, from {TORCH[a.upscale][0]} and pypi.org: about {TORCH[a.upscale][1]} GB on disk\n  PBRify Upscaler V4 and PBRify SPAN V4 (CC0-1.0), 149 MB together, and on Windows texconv, from github.com with pinned SHA-256")
         if not a.authorized:print("Nothing was changed. Run again with --authorized.");return
         folder.mkdir(parents=True,exist_ok=True)
         if specs and any(not (folder/"tools"/s[0]).is_dir() for s in specs) and shutil.disk_usage(folder).free<ROOM:raise ValueError("At least 4 GiB of free disk space are needed")
@@ -93,7 +93,7 @@ def main():
         import json
         caps=json.loads(subprocess.run([rf,"capabilities"],stdout=subprocess.PIPE,check=True).stdout)
         if specs and "ghidra" not in caps["tools"] or "pillow" not in caps["packages"]:raise ValueError("The check after the setup failed")
-        if a.upscale and not {"torch","spandrel"}<=set(caps["packages"]) or a.upscale and not {"x2plus","x4plus"}<=set(caps["tools"]):raise ValueError("The check of PyTorch and the models failed")
+        if a.upscale and not {"torch","spandrel"}<=set(caps["packages"]) or a.upscale and not {"pbrify-v4","pbrify-span-v4"}<=set(caps["tools"]):raise ValueError("The check of PyTorch and the models failed")
         print(f"SETUP_OK. Start command: {rf}")
     except (ValueError,OSError,subprocess.CalledProcessError) as e:p.exit(1,f"Error: {e}\n")
 if __name__=="__main__":main()

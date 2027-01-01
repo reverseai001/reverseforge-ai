@@ -43,6 +43,10 @@ ROWS={
     "numpy":_row("NumPy","textures","calculates with images","job",["texture-upscale","texture-set","package-change","package-graphics"],license="BSD-3-Clause, parts under others",check="import"),
     "torch":_row("PyTorch","textures","calculates the AI model on the card or processor","job",["texture-upscale","texture-set"],license="BSD-3-Clause, parts under others",check="import"),
     "spandrel":_row("Spandrel","textures","loads the AI model","job",["texture-upscale","texture-set"],license="MIT",check="import"),
+    "pbrify-v4":_row("PBRify Upscaler V4","textures","AI model made for game textures, four times the size","job",["texture-upscale","texture-set"],license="CC0-1.0",check="hash"),
+    "pbrify-span-v4":_row("PBRify SPAN V4","textures","small and fast AI model for game textures, four times the size","job",["texture-upscale","texture-set"],license="CC0-1.0",check="hash"),
+    "ultrasharp-v2":_row("UltraSharpV2","textures","AI model with sharp detail, four times the size; not for anything that earns money","job",["texture-upscale","texture-set"],license="CC-BY-NC-SA-4.0",check="hash"),
+    "realistic-rescaler":_row("RealisticRescaler","textures","AI model for photos and textures, four times the size","job",["texture-upscale","texture-set"],license="WTFPL",check="hash"),
     "x4plus":_row("RealESRGAN_x4plus","textures","AI model for four times the size","job",["texture-upscale","texture-set"],license="BSD-3-Clause",check="hash"),
     "x2plus":_row("RealESRGAN_x2plus","textures","AI model for twice the size","job",["texture-upscale"],license="BSD-3-Clause",check="hash"),
     "etcpak":_row("etcpak","textures","writes DDS textures in BC7","job",["texture-upscale","texture-set","package-change"],license="MIT",check="import"),
@@ -72,7 +76,7 @@ def _path(ident,env):
     if ident=="presentmon":
         from .framecapture import tool
         t=tool();return Path(t["path"]) if t and t.get("path") else None
-    if ident in ("x4plus","x2plus"):
+    if ident in (*needs.NETS,"x4plus","x2plus"):
         from . import upscale as u
         return u.models_home()/u.MODELS[ident]["file"]
     v=_exe(ident,env);return Path(v) if v else None

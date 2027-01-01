@@ -121,8 +121,10 @@ def choose(root,goal,rows,*,areas_=(),names=(),engines=(),loaders=(),anticheat=(
             if r["kind"]=="image" and Path(r["name"]).suffix.lower() in EXT:groups["normal" if _NORMAL.search(r["name"]) else "data" if _DATA.search(r["name"]) else "color"].append(r)
         for k,v in groups.items():
             if not v:continue
-            params={"class":k,"scale":2,"format":"png"};ai={**params,"backend":"realesrgan","device":"auto"};fits=k=="color" and caps and not jobs.why_not(jobs.describe(root,"texture-upscale",once(r["id"] for r in v[:200]),params=ai,mode="local"),caps,"local")
-            add("texture-upscale",v[:200],ai if fits else params,[{"what":"textures","count":len(v),"kind":k},*area({"textures","graphics"}),*([{"what":"gpu"}] if fits else [])],on="textures" in want,left=max(0,len(v)-200),guess="names")
+            # Colors go to a model, the first of the preferred ones that is here. Without one the step stays and says what is missing; no other method takes its place.
+            net=next((m for m in needs.NETS if caps and m in caps["tools"]),needs.NETS[0]) if k=="color" else None
+            params={"class":k,"scale":2,"format":"png",**({"backend":"model","model":net,"device":"auto"} if net else {})};fits=net and caps and not jobs.why_not(jobs.describe(root,"texture-upscale",once(r["id"] for r in v[:200]),params=params,mode="local"),caps,"local")
+            add("texture-upscale",v[:200],params,[{"what":"textures","count":len(v),"kind":k},*area({"textures","graphics"}),*([{"what":"gpu"}] if fits else [])],on="textures" in want,left=max(0,len(v)-200),guess="names")
     return {"areas":[{"area":a,**({"word":said[a]} if a in said else {})} for a in WORDS if a in want],"tools":out,"others":_others([*names,*(r["name"] for r in rows)],set(engines),loaders,want),"notes":["anticheat"] if anticheat else [],"scope":"Rules over names, headers and the words of the wish. Nothing was started."}
 
 _READS=("inspect","outline","map","source","decompile")  # these only read a program: one at a time is enough for a file

@@ -35,12 +35,12 @@ class FolderTests(unittest.TestCase):
         s=m.show(self.root,i);self.assertEqual([("word","glow",3)],[(x["by"],x["value"],x["files"]) for x in s["unknown"]]);self.assertEqual(s["files"]-1,s["different"]+1)
     def test_unknown_ones_are_decided_together_and_stay_decided(self):
         i=self.ready();self.assertEqual(3,m.decide(self.root,i,"color",trust="unknown",by="word",value="glow")["changed"]);self.assertEqual("person",self.row(i,"fx/spark1_glow.png")["why"]);m.scan(self.root,i,authorized=True);self.assertEqual("sure",self.row(i,"fx/spark1_glow.png")["trust"])
-        m.decide(self.root,i,"skip",paths=["fx/spark1_glow.png"]);self.assertEqual({"left_out":1,"unknown":1,"unreadable":1},{x["why"]:x["files"] for x in m.plan(self.root,i)["left_out"]});m.decide(self.root,i,"auto",by="word",value="glow");self.assertEqual("unknown",self.row(i,"fx/spark1_glow.png")["trust"])
+        m.decide(self.root,i,"skip",paths=["fx/spark1_glow.png"]);m.settle(self.root,i,method="classic");self.assertEqual({"left_out":1,"unknown":1,"unreadable":1},{x["why"]:x["files"] for x in m.plan(self.root,i)["left_out"]});m.decide(self.root,i,"auto",by="word",value="glow");self.assertEqual("unknown",self.row(i,"fx/spark1_glow.png")["trust"])
         for bad in (dict(what="color"),dict(what="photo",kind="color"),dict(what="color",by="x",value="y")):
             with self.assertRaises(ValueError):m.decide(self.root,i,**bad)
     def test_the_plan_never_gives_data_to_a_model_and_says_when_the_model_is_missing(self):
-        i=self.ready();g=m.plan(self.root,i,ai=True)["groups"];self.assertEqual({"color":"realesrgan","normal":"lanczos","data":"lanczos"},{x["class"]:x["backend"] for x in g});color=next(x for x in g if x["class"]=="color");self.assertEqual((3,2),(color["files"],color["different"]))
-        p=m.plan(self.root,i);self.assertFalse(p["ai"]);self.assertEqual({"lanczos"},{x["backend"] for x in p["groups"]});self.assertGreater(p["disk_bytes_at_most"],0)
+        i=self.ready();m.settle(self.root,i,model="x4plus",maps="exact");g=m.plan(self.root,i,ai=True)["groups"];self.assertEqual({"color":"realesrgan","normal":"lanczos","data":"lanczos"},{x["class"]:x["backend"] for x in g});color=next(x for x in g if x["class"]=="color");self.assertEqual((3,2),(color["files"],color["different"]))
+        p=m.plan(self.root,i);self.assertFalse(p["ai"]);self.assertEqual({"normal","data"},{x["class"] for x in p["groups"]});self.assertEqual(3,next(x["files"] for x in p["left_out"] if x["why"]=="no_ai"),"colors keep their original, and nothing takes the place of the model");self.assertGreater(p["disk_bytes_at_most"],0)
         m.settle(self.root,i,scale=1);self.assertEqual({"nothing_to_do"},{x["why"] for x in m.plan(self.root,i)["left_out"]}-{"unknown","unreadable"});m.settle(self.root,i,scale=4,format="dds",off=["data"]);p=m.plan(self.root,i,ai=True);self.assertEqual({"color":"bc7","normal":"bc5"},{x["class"]:x["format"] for x in p["groups"]});self.assertIn("group_off",{x["why"] for x in p["left_out"]})
         for bad in (dict(scale=3),dict(scale=True),dict(format="tga"),dict(off=["x"])):
             with self.assertRaises(ValueError):m.settle(self.root,i,**bad)
@@ -85,6 +85,6 @@ class FolderTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"damaged"):m.show(self.root,r["id"])
     def test_command_line(self):
         run=lambda *a:json.loads(subprocess.run([sys.executable,"-m","reverseforge.cli","texture-set",*map(str,a)],cwd=Path(__file__).parents[1],capture_output=True,text=True,check=True,timeout=60).stdout)
-        i=run("add",self.root,self.folder,"--authorized")["id"];self.assertEqual("done",run("scan",self.root,i,"--authorized")["status"]);self.assertEqual(10,run("show",self.root,i)["files"]);self.assertTrue(run("plan",self.root,i)["groups"]);self.assertEqual(i,run("list",self.root)["sets"][0]["id"])
+        i=run("add",self.root,self.folder,"--authorized")["id"];self.assertEqual("done",run("scan",self.root,i,"--authorized")["status"]);self.assertEqual(10,run("show",self.root,i)["files"]);self.assertEqual("remaster",run("settle",self.root,i,"--maps","exact")["profile"]["id"]);self.assertTrue(run("plan",self.root,i)["groups"]);self.assertEqual(i,run("list",self.root)["sets"][0]["id"])
 
 if __name__=="__main__":unittest.main()

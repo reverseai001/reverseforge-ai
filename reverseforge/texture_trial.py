@@ -22,11 +22,15 @@ def page(out,pictures,*,normal=None,green=None,rough=None,numbers=None,note=None
     if any(max(i.size)>MOST_SIDE for i in pictures.values()):raise ValueError(f"The page shows pictures up to {MOST_SIDE} pixels")
     d={"methods":[{"name":k,"picture":_png(i),"numbers":(numbers or {}).get(k)} for k,i in pictures.items()],"normal":normal and _png(normal),"green":green,"rough":rough and _png(rough),"note":note or "A luz e o zoom são iguais para todos. Arraste para girar, use a roda para o zoom e Shift com arrastar para mover a luz. As teclas de 1 a 9 mostram um método só, no mesmo ponto de vista."}
     Path(out).write_text(PAGE.read_text(encoding="utf-8").replace("/*DATA*/",json.dumps(d,ensure_ascii=False).replace("<","\\u003c")),encoding="utf-8",newline="\n");return Path(out)
+def _first(m):
+    """The four that the owner puts first, in front."""
+    from .texture_advice import PREFERRED
+    v=PREFERRED["models"];return v.index(m) if m in v else len(v)
 def _maps(path):
     from .textureforge import _read
     return None if path is None else _read(path)[0].convert("RGB")
-def run(source,folder,*,kind="color",scale=2,models=None,form="bc7",device="auto",normal=None,green=None,rough=None,edges="mirror",authorized=False,say=lambda text:None):
-    """models: ids of texture-models; without them, every one that is on this computer. The exact method is always beside them."""
+def run(source,folder,*,kind="color",scale=2,models=None,form="bc7",device="auto",normal=None,green=None,rough=None,edges="mirror",control=False,authorized=False,say=lambda text:None):
+    """models: ids of texture-models; without them, every one that is on this computer. control: the exact method beside them, for numbers. It is no remaster, and nobody has to look at it."""
     if not authorized:raise ValueError("Explicit authorization required")
     import numpy as np
     from PIL import Image
@@ -35,8 +39,9 @@ def run(source,folder,*,kind="color",scale=2,models=None,form="bc7",device="auto
     from .usage import Held
     source,folder=Path(source),Path(folder)
     if is_link(source) or folder.exists() or not folder.parent.is_dir():raise ValueError("Name a new folder, in one that exists")
-    have=u.found();models=list(dict.fromkeys(models or [m for m in have if m in u.MODELS and kind in u.MODELS[m]["for"] and u.MODELS[m]["scale"]>=scale][:MOST-1]))
-    if len(models)>=MOST:raise ValueError(f"At most {MOST-1} models at once")
+    have=u.found();models=list(dict.fromkeys(models or sorted([m for m in have if m in u.MODELS and kind in u.MODELS[m]["for"] and u.MODELS[m]["scale"]>=scale and (m not in u.FIRST)],key=_first)[:MOST-control]))
+    if len(models)+control>MOST:raise ValueError(f"At most {MOST} methods at once")
+    if not models and not control:raise ValueError("No model for this is on this computer. texture-models shows how to get one. --control makes the exact method alone")
     for m in models:u.check(kind,scale,u.backend_of(m),edges,model=m);u.match(m,scale)
     if lost:=[m for m in models if m not in have]:raise ValueError("Not on this computer: "+", ".join(lost)+". texture-models --download --authorized --only "+" ".join(lost))
     image,meta=_read(source)
@@ -47,7 +52,7 @@ def run(source,folder,*,kind="color",scale=2,models=None,form="bc7",device="auto
         green=texture_maps.green(np.asarray(maps[0]))["points"]
         if green is None:raise ValueError("This normal map does not say which way its green points. Say it: up (OpenGL) or down (DirectX)")
     folder.mkdir();rows=[];shown={}
-    for m in (None,*models):
+    for m in ((None,) if control else ())+tuple(models):
         say(f"{m or 'lanczos'}…")
         try:
             with Held() as held:
@@ -59,7 +64,7 @@ def run(source,folder,*,kind="color",scale=2,models=None,form="bc7",device="auto
             if form!="png":
                 if form in ("bc1","bc4","bc5") and big.mode=="RGBA" and np.asarray(big)[...,3].min()<255:raise ValueError(form+" would lose the alpha channel; use bc3 or bc7")
                 at=folder/f"{m or 'lanczos'}.dds";wrote=dds.write(big,at,kind=kind,format=form);read=Image.fromarray(dds.decode(dds.read(at),0));after=np.asarray(read.convert("RGB"));game={"stored_as":form,"mipmaps":len(dds.read(at)["levels"]),"error_of_the_format":wrote["measured"].get("mean_error"),"unlike_after_the_format":looks.likeness(made,after)["unlike"]};big=read.convert(big.mode)
-            rows.append({"method":m or "lanczos","name":name,"seconds":round(seconds,2),"device":net.about["device"] if net else "cpu","memory_bytes":held.most,"gpu_memory_bytes":peak,**({k:back[k] for k in ("mean_difference","ssim","unlike","detail")} if back else {}),"after_shrinking":facts.get("mean_difference_after_shrinking"),"defects":[x["defect"] for x in facts.get("defects") or defects.look(np.asarray(image),np.asarray(big),kind)],**game});shown[name]=big
+            rows.append({"method":m or "lanczos","name":name,"seconds":round(seconds,2),"device":net.about["device"] if net else "cpu","native_scale":net.about.get("native_scale") if net else None,"memory_bytes":held.most,"gpu_memory_bytes":peak,**({k:back[k] for k in ("mean_difference","ssim","unlike","detail")} if back else {}),"after_shrinking":facts.get("mean_difference_after_shrinking"),"defects":[x["defect"] for x in facts.get("defects") or defects.look(np.asarray(image),np.asarray(big),kind)],**game});shown[name]=big
         except (ValueError,tiles.OutOfMemory) as e:rows.append({"method":m or "lanczos","problem":(str(e) or type(e).__name__)[:200]})
         finally:net=limit=None
     if not shown:raise ValueError("No method worked: "+rows[0]["problem"])

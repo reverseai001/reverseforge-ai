@@ -136,11 +136,11 @@ class Folder(unittest.TestCase):
         kinds.correct(self.root,self.ident,{"object":"sky"},paths=["bbb/q2.png"]);v=self.rows();self.assertEqual(("sky","likely","same-picture"),tuple(v["aaa/q1.png"]["object"][k] for k in ("value","trust","by")));self.assertIsNone(v["ccc/q3.png"]["object"]["value"]);self.assertEqual({},same.groups([]))
         self.assertEqual({},same.groups([("a",64,64,same.mark(picture(5,64))),("b",64,32,same.mark(picture(5,64)))]),"another shape is another picture")
     def test_rules_for_some_textures(self):
-        kinds.sort(self.root,self.ident,game="ffxii");sets.settle(self.root,self.ident,scale=2,model="auto",goal="remaster",rules=[{"where":{"object":"characters"},"scale":4,"model":"pbrify-v4"},{"where":{"group":"map"},"keep":True},{"where":{"path":"**/a02.png"},"keep":False,"model":"none"}])
+        kinds.sort(self.root,self.ident,game="ffxii");sets.settle(self.root,self.ident,scale=2,model="auto",goal="remaster",maps="exact",rules=[{"where":{"object":"characters"},"scale":4,"model":"pbrify-v4"},{"where":{"group":"map"},"keep":True},{"where":{"path":"**/a02.png"},"keep":False,"model":"none"}])
         with patch("reverseforge.upscale.found",lambda:["pbrify-v4","pbrify-span-v4"]):p=sets.plan(self.root,self.ident,ai=True)
         got={(g["class"],g["scale"],g["model"]):(g["files"],g.get("native_scale")) for g in p["groups"]};self.assertEqual({("color",4,"pbrify-v4"):(1,4),("normal",4,None):(1,None),("color",2,"pbrify-v4"):(1,4),("color",2,None):(1,None)},got);self.assertEqual(4,next(x["files"] for x in p["left_out"] if x["why"]=="kept_original"))
         from reverseforge import texture_runs
-        with patch("reverseforge.upscale.found",lambda:[]),self.assertRaisesRegex(ValueError,"no remaster"):texture_runs.begin(self.root,self.ident,authorized=True,device="cpu",ai=True)
+        with patch("reverseforge.upscale.found",lambda:[]),self.assertRaisesRegex(ValueError,"no other model takes its place"):texture_runs.begin(self.root,self.ident,authorized=True,device="cpu",ai=True)
         for bad in ([{"scale":4}],[{"where":{"object":"castle"},"scale":4}],[{"where":{"object":"sky"},"scale":3}],[{"where":{"object":"sky"},"model":"x"}],[{"where":{"object":"sky"}}],[{"where":{},"keep":True}],{"a":1}):
             with self.assertRaises(ValueError,msg=str(bad)):sets.settle(self.root,self.ident,rules=bad)
 

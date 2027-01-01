@@ -23,7 +23,7 @@ from .evidence import is_link,load_object
 from .largefiles import MIB
 
 BY=("object","map","stuff","group","scale","all");SOURCE="textures-out.json";MOST_PACKS=200;MOST_BYTES=1536*MIB;MOST_FILES=9000  # what modinstall and mod_scout take in one ZIP
-NAMES={"ground":"Chão e terrenos","sky":"Céu e nuvens","architecture":"Arquitetura","vegetation":"Vegetação","water":"Água","characters":"Personagens","skin":"Pele, rostos e cabelos","clothes":"Roupas e armaduras","weapons":"Armas","creatures":"Criaturas","objects":"Objetos","interface":"Interface","effects":"Efeitos visuais","other":"Outros","unknown":"Não identificados",
+NAMES={"ground":"Chão e terrenos","sky":"Céu e nuvens","architecture":"Arquitetura","walls":"Paredes","vegetation":"Vegetação","water":"Água","characters":"Personagens","skin":"Pele, rostos e cabelos","clothes":"Roupas e armaduras","weapons":"Armas","creatures":"Criaturas","objects":"Objetos","interface":"Interface","effects":"Efeitos visuais","other":"Outros","unknown":"Não identificados",
     "color":"Cores","normal":"Normal maps","roughness":"Roughness","metallic":"Metalness","ao":"Ambient occlusion","height":"Altura","specular":"Specular","emissive":"Emissive","opacity":"Opacidade","subsurface":"Subsurface","packed":"Mapas multicanal","mask":"Máscaras",
     "stone":"Pedra","wood":"Madeira","fabric":"Tecido","metal":"Metal","hair":"Cabelo","leather":"Couro","glass":"Vidro","sand":"Areia","earth":"Terra","plant":"Plantas"}
 SCOPE="The files are whole and lie where this game looks for them, as far as is known here. Whether the game shows them is only known from the running game."
