@@ -458,10 +458,10 @@ def _anew(n,s,m,blocks):
         if key in s.places and not m[what]:raise ValueError(f"The new shape {_key(s)} has no {what}. Export them too")
     normals=[_unit(x) for x in m["normals"]] if m["normals"] else [];kept={tuple(round(v,3) for v in p):tuple(c/255 for c in q) for p,q in zip(_clean(s.at),s.colors)};white=0;paint=m["colors"]
     if "color" in s.places and not paint:paint=[kept.get(tuple(round(v,3) for v in p)) for p in m["at"]];white=paint.count(None);paint=[c or (1.0,1.0,1.0,1.0) for c in paint]
-    held=more=write=None
+    held=more=write=None;twice=lambda faces:len(faces)-len({tuple(sorted(f)) for f in faces});gone=twice(s.faces)-twice(m["faces"]) if twice(s.faces) else 0  # an editor keeps one of two faces with the same corners
     if s.skin:held=nifskin.weights(s,m,called(n,shapes(n)[0]));faces,more,write=nifskin.parts(n,s,m,held,blocks);m={**m,"faces":faces}
     t,bi=tangents(m["at"],m["uv"],normals,m["faces"]) if "tangent" in s.places and "normal" in s.places and "uv" in s.places else (None,None);rows=[]
-    built={"state":"built anew","vertices":nv,"before":len(s.at),"faces":nt,**({"white":white,"note":"The .glb has no colors of the vertices. Those at an old place kept theirs, the others are white"} if white else {}),**(more or {})}
+    built={"state":"built anew","vertices":nv,"before":len(s.at),"faces":nt,**({"white":white,"note":"The .glb has no colors of the vertices. Those at an old place kept theirs, the others are white"} if white else {}),**({"back_sides_gone":gone} if gone>0 else {}),**(more or {})}
     try:
         if old:s.anew(blocks,[{"place":m["at"][i],"uv":m["uv"] and m["uv"][i],"normal":normals and normals[i],"tangent":t and t[i],"bi":bi and bi[i],"color":paint and paint[i]} for i in range(nv)],m);write and write(b"");return built
         for i in range(nv):

@@ -3777,7 +3777,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "Skyrim 2011, Fallout 4 (BENCHMARK 21) and Unity (28) go both ways. Unreal too, with the same vertices: uemesh.py and uesmall.py make a small .utoc beside the game; 190 of 192 public models of 5.1 come back, 189 changed at once are read as asked by CUE4Parse, and retoc agrees (BENCHMARK 30). Missing: an engine that opens the result, a real model of Unreal with bones, a container of Unreal 4 made by its own tools, REDengine, bones of Unity.",
+      "note": "Skyrim, Fallout 4 (BENCHMARK 21) and Unity (28) go both ways; shapes of Skyrim with a skin get other vertices too (nifskin.py). Unreal too, with the same vertices: uemesh.py and uesmall.py make a small .utoc beside the game; 190 of 192 public models of 5.1 come back (30). Missing: an engine that opens the result, a real model of Unreal with bones, a container of Unreal 4 made by its own tools, skins of Fallout 4, REDengine, bones of Unity.",
       "accept": "Public samples of each engine open, and a second tool gives the same counts.",
       "proof": "partial"
     },

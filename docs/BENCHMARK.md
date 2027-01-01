@@ -757,6 +757,18 @@ As versões seguintes foram feitas por nós a partir do pacote público. Nenhuma
 
 **Skyrim de 2011, na segunda medida** (`benchmarks/results/models-2.json`, mesmo piloto): os 6 modelos dessa edição agora são lidos e regravados. São 14 idas e voltas pelo Blender: o Nifly vê o mesmo que nós nas 14, e o ponto mais distante do lugar certo ficou a 0,000005 unidade. Prova independente: o mesmo modelo, publicado nas duas edições, dá os mesmos pontos, UV, faces e pesos. São poucos modelos, todos dos testes do Nifly. Lidos no total: 54.
 
+**Peças com ossos e vértices novos** (`reverseforge/nifskin.py`; `benchmarks/results/skins-1.json` e `models-3.json`): capas, mochilas e livros de um mod público e os modelos dos testes do Nifly. Antes eram recusados.
+
+| Medida | Resultado |
+| --- | --- |
+| Cada triângulo dividido em seis no Blender, com os pesos de volta | 20 modelos do mod e 11 dos testes: todos gravados. O Nifly vê os mesmos pontos, faces e pesos que nós (diferença de até 0,0003) |
+| Pontos antigos com os mesmos pesos, lidos pelo Nifly nos dois arquivos | Todos, a até 0,0002. Fora da conta, os presos a mais de quatro ossos: até 16 por modelo. O jogo usa quatro |
+| Cada parte do corpo com seis vezes as faces que tinha | Em todos, menos dois arquivos iguais: o Blender tirou o verso de uma face dupla. Agora a resposta avisa (`back_sides_gone`) |
+| Peças públicas refeitas a partir delas mesmas | 70 de 70 com as mesmas faces em cada parte e os mesmos pesos; 17 tabelas saem com os mesmos bytes |
+
+- **Defeito achado e corrigido:** uma capa voltava com um ponto “movido” sem ninguém mexer, porque o arredondamento passa por duas matrizes.
+- **Limites:** cabeças (`BSDynamicTriShape`) e peças do Fallout 4 com ossos continuam recusadas. Nas amostras, toda peça refeita tem uma só parte do corpo; duas partes, só nos testes próprios. Só um modelo do mod é do Skyrim SE; os outros desse formato vêm dos testes do Nifly. **Nenhum jogo mostrou o resultado.**
+
 ## 22. Para que serve uma textura, com o que outros projetos ensinaram
 `scripts/bench-purpose.py`, resultado em `benchmarks/results/purpose-1.json`. São 2.810 texturas de nove projetos públicos. A resposta certa vem do material e fica escondida; cada projeto é julgado só com os hábitos dos outros oito.
 

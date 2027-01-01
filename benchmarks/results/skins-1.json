@@ -1,0 +1,2334 @@
+{
+ "schema_version": 1,
+ "kind": "models",
+ "blender": "4.0.2",
+ "seconds_in_blender": 36.4,
+ "witness": true,
+ "rows": [
+  {
+   "model": "MintyForkLightning",
+   "sha256": "7a459a74ed54eda9a14e7d53ee2997d377db2a3bd845f051c1252c2b45cd0a8f",
+   "bytes": 2499,
+   "status": "This model holds no geometry that is read here (NiTriShape)"
+  },
+  {
+   "model": "_Camp_Cloak_Burlap_F_0",
+   "sha256": "232631b3e8af41be62750894132d2bc0c7fae9aaec3d6ac099bf3f21e0963465",
+   "bytes": 123236,
+   "status": "read",
+   "stream": 83,
+   "parts": 23,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 1072,
+   "skins": 1,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.04,
+   "blender": {
+    "nothing": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.000085460082365e-07
+     }
+    },
+    "move": {
+     "moved": [
+      857,
+      16
+     ],
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 857,
+      "normals": 126
+     },
+     "farthest_from_the_right_place": 4.249582277812056e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.995171520058501e-07
+     }
+    },
+    "more": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 1
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 4.2925939311702346e-05,
+     "box_differs": 3.2901763916015625e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.000065209862062e-07
+     },
+     "skins": {
+      "shapes": 1,
+      "pieces": 1,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 1070,
+      "old_points_farthest": 0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 2,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00233,
+    "spread_of_the_original": 15.68
+   }
+  },
+  {
+   "model": "_Camp_Cloak_Burlap_M_0",
+   "sha256": "ba19862bbf9128995a1abadb5abf2b650f998095ce6f06872ff1776a58c448a3",
+   "bytes": 128159,
+   "status": "read",
+   "stream": 83,
+   "parts": 23,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 1072,
+   "skins": 1,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.05,
+   "blender": {
+    "nothing": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.001145065347468e-07
+     }
+    },
+    "move": {
+     "moved": [
+      762,
+      16
+     ],
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 762,
+      "normals": 136
+     },
+     "farthest_from_the_right_place": 3.955955558907453e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.001145065347468e-07
+     }
+    },
+    "more": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 1
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 3.988953737017331e-05,
+     "box_differs": 3.0040740966796875e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.013972587448805e-07
+     },
+     "skins": {
+      "shapes": 1,
+      "pieces": 1,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 1067,
+      "old_points_farthest": 0.0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 5,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00127,
+    "spread_of_the_original": 15.77
+   }
+  },
+  {
+   "model": "_Camp_Cloak_Fur_F_0",
+   "sha256": "d4a64738b69faaef5c6b844dc732345c5bd2ed1ca1d097a62478b85e8e4d98fc",
+   "bytes": 223902,
+   "status": "read",
+   "stream": 83,
+   "parts": 27,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     2
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 1867,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.09,
+   "blender": {
+    "nothing": {
+     "bones": 12,
+     "vertices": 1909,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.999417808726282e-07
+     }
+    },
+    "move": {
+     "moved": [
+      34,
+      949,
+      16
+     ],
+     "bones": 12,
+     "vertices": 1909,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 983,
+      "normals": 190
+     },
+     "farthest_from_the_right_place": 4.35073079845778e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.00242290260622e-07
+     }
+    },
+    "more": {
+     "bones": 12,
+     "vertices": 1909,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 6,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 4.88612688348751e-05,
+     "box_differs": 3.4332275390625e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.018239299986129e-07
+     },
+     "skins": {
+      "shapes": 2,
+      "pieces": 2,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 1867,
+      "old_points_farthest": 0.0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 0,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00076,
+    "spread_of_the_original": 12.63
+   }
+  },
+  {
+   "model": "_Camp_Cloak_Fur_F_1",
+   "sha256": "1819fd0330a0a9ecb3d998dd04bc5e3eafe6bfa285e3a189bfe8fda59c01ddeb",
+   "bytes": 223891,
+   "status": "read",
+   "stream": 83,
+   "parts": 27,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     2
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 1867,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.08,
+   "blender": {
+    "nothing": {
+     "bones": 12,
+     "vertices": 1909,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.011592690812252e-07
+     }
+    },
+    "move": {
+     "moved": [
+      34,
+      978,
+      16
+     ],
+     "bones": 12,
+     "vertices": 1909,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 1012,
+      "normals": 185
+     },
+     "farthest_from_the_right_place": 4.3303955430357675e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.011592690812252e-07
+     }
+    },
+    "more": {
+     "bones": 12,
+     "vertices": 1909,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 6,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 4.3677476808849404e-05,
+     "box_differs": 3.3855438232421875e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.00988755916375e-07
+     },
+     "skins": {
+      "shapes": 2,
+      "pieces": 2,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 1867,
+      "old_points_farthest": 0.0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 0,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00081,
+    "spread_of_the_original": 12.57
+   }
+  },
+  {
+   "model": "_Camp_Cloak_Fur_M_0",
+   "sha256": "494b130f241e474437137052d628ad32517c85b012be2365b624a8d2cd9d88ab",
+   "bytes": 223892,
+   "status": "read",
+   "stream": 83,
+   "parts": 27,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     2
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 1867,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.09,
+   "blender": {
+    "nothing": {
+     "bones": 12,
+     "vertices": 1909,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.005552744030574e-07
+     }
+    },
+    "move": {
+     "moved": [
+      34,
+      978,
+      16
+     ],
+     "bones": 12,
+     "vertices": 1909,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 1012,
+      "normals": 185
+     },
+     "farthest_from_the_right_place": 4.094753028457617e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.005552744030574e-07
+     }
+    },
+    "more": {
+     "bones": 12,
+     "vertices": 1909,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 6,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 4.0474362760435215e-05,
+     "box_differs": 3.3855438232421875e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.01744801692559e-07
+     },
+     "skins": {
+      "shapes": 2,
+      "pieces": 2,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 1867,
+      "old_points_farthest": 0.0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 0,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.0008,
+    "spread_of_the_original": 12.58
+   }
+  },
+  {
+   "model": "_Camp_Cloak_Fur_M_1",
+   "sha256": "1a3bdf7122675a97951b42436edc7af559d2b9409ce5ef6f5228d1ee803db1b5",
+   "bytes": 223892,
+   "status": "read",
+   "stream": 83,
+   "parts": 27,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     2
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 1867,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.08,
+   "blender": {
+    "nothing": {
+     "bones": 12,
+     "vertices": 1909,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.005170609904873e-07
+     }
+    },
+    "move": {
+     "moved": [
+      34,
+      956,
+      16
+     ],
+     "bones": 12,
+     "vertices": 1909,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 990,
+      "normals": 191
+     },
+     "farthest_from_the_right_place": 4.4660172144340045e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.005170609904873e-07
+     }
+    },
+    "more": {
+     "bones": 12,
+     "vertices": 1909,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 6,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 4.2878903706284696e-05,
+     "box_differs": 4.00543212890625e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.010973679968103e-07
+     },
+     "skins": {
+      "shapes": 2,
+      "pieces": 2,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 1867,
+      "old_points_farthest": 0.0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 0,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00079,
+    "spread_of_the_original": 13.08
+   }
+  },
+  {
+   "model": "_Camp_Cloak_Hide_F_0",
+   "sha256": "5ed5490dd72cac3a873425dd3215ebec777dd26ad042c58756496baa9629f0da",
+   "bytes": 84878,
+   "status": "read",
+   "stream": 83,
+   "parts": 22,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 705,
+   "skins": 1,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.03,
+   "blender": {
+    "nothing": {
+     "bones": 13,
+     "vertices": 747,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.970938262939704e-07
+     }
+    },
+    "move": {
+     "moved": [
+      472,
+      16
+     ],
+     "bones": 13,
+     "vertices": 747,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 472,
+      "normals": 68
+     },
+     "farthest_from_the_right_place": 0.0006912658861873415,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.019156892330794e-07
+     }
+    },
+    "more": {
+     "bones": 13,
+     "vertices": 747,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 1
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 0.0006846531467209949,
+     "box_differs": 0.0005364418029785156,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.003540283946473e-07
+     },
+     "skins": {
+      "shapes": 1,
+      "pieces": 1,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 689,
+      "old_points_farthest": 0.0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 16,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00077,
+    "spread_of_the_original": 14.69
+   }
+  },
+  {
+   "model": "_Camp_Cloak_Hide_M_1",
+   "sha256": "6aca6c12ddae2188ecf290809e286852f511031a1bc6349a15956db7abb49789",
+   "bytes": 108967,
+   "status": "read",
+   "stream": 83,
+   "parts": 30,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     2
+    ]
+   ],
+   "shapes": 2,
+   "vertices": 909,
+   "skins": 2,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.04,
+   "blender": {
+    "nothing": {
+     "bones": 13,
+     "vertices": 951,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.985445032561769e-07
+     }
+    },
+    "move": {
+     "moved": [
+      153,
+      472,
+      16
+     ],
+     "bones": 13,
+     "vertices": 951,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 2
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 625,
+      "normals": 110
+     },
+     "farthest_from_the_right_place": 5.782987007530683e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.980484055892142e-07
+     }
+    },
+    "more": {
+     "bones": 13,
+     "vertices": 951,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 2
+     },
+     "changed_parts": 6,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 5.779425694374779e-05,
+     "box_differs": 4.100799560546875e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.00874362334841e-07
+     },
+     "skins": {
+      "shapes": 2,
+      "pieces": 2,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 903,
+      "old_points_farthest": 0.0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 6,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00177,
+    "spread_of_the_original": 14.87
+   }
+  },
+  {
+   "model": "_Camp_Cloak_Linen_F_0",
+   "sha256": "b02e84ecb98b209734bdecf7f5fa6da186a3f99d5eaab30d68cee89f43371d5f",
+   "bytes": 123235,
+   "status": "read",
+   "stream": 83,
+   "parts": 23,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 1072,
+   "skins": 1,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.04,
+   "blender": {
+    "nothing": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.000085460082365e-07
+     }
+    },
+    "move": {
+     "moved": [
+      857,
+      16
+     ],
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 857,
+      "normals": 126
+     },
+     "farthest_from_the_right_place": 4.249582277812056e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.995171520058501e-07
+     }
+    },
+    "more": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 1
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 4.2925939311702346e-05,
+     "box_differs": 3.2901763916015625e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.000065209862062e-07
+     },
+     "skins": {
+      "shapes": 1,
+      "pieces": 1,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 1070,
+      "old_points_farthest": 0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 2,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00229,
+    "spread_of_the_original": 15.71
+   }
+  },
+  {
+   "model": "_Camp_Cloak_Linen_M_0",
+   "sha256": "ffbd39cc8d62cb03f4c7205559d9bbf0d12b7d466acfa2071b0c0f4c3a3adbb2",
+   "bytes": 128158,
+   "status": "read",
+   "stream": 83,
+   "parts": 23,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 1072,
+   "skins": 1,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.04,
+   "blender": {
+    "nothing": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.001145065347468e-07
+     }
+    },
+    "move": {
+     "moved": [
+      762,
+      16
+     ],
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 762,
+      "normals": 136
+     },
+     "farthest_from_the_right_place": 3.955955558907453e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.001145065347468e-07
+     }
+    },
+    "more": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 1
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 3.988953737017331e-05,
+     "box_differs": 3.0040740966796875e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.013972587448805e-07
+     },
+     "skins": {
+      "shapes": 1,
+      "pieces": 1,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 1067,
+      "old_points_farthest": 0.0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 5,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00127,
+    "spread_of_the_original": 15.77
+   }
+  },
+  {
+   "model": "_Camp_ExitBug",
+   "sha256": "6bd8a62879718b6ca3bc707044e4f8ea154d382886dd2fc746d3fd2fdb945bbe",
+   "bytes": 45236,
+   "status": "read",
+   "stream": 83,
+   "parts": 82,
+   "unknown_parts": [
+    [
+     "BSBehaviorGraphExtraData",
+     1
+    ],
+    [
+     "BSEffectShaderPropertyFloatController",
+     1
+    ],
+    [
+     "BSLightingShaderPropertyFloatController",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiControllerManager",
+     1
+    ],
+    [
+     "NiControllerSequence",
+     5
+    ],
+    [
+     "NiDefaultAVObjectPalette",
+     1
+    ],
+    [
+     "NiFloatData",
+     2
+    ],
+    [
+     "NiFloatInterpolator",
+     2
+    ],
+    [
+     "NiMultiTargetTransformController",
+     1
+    ],
+    [
+     "NiSkinPartition",
+     3
+    ],
+    [
+     "NiTextKeyExtraData",
+     5
+    ],
+    [
+     "NiTransformData",
+     14
+    ],
+    [
+     "NiTransformInterpolator",
+     15
+    ],
+    [
+     "bhkCollisionObject",
+     1
+    ],
+    [
+     "bhkRigidBody",
+     1
+    ],
+    [
+     "bhkSphereShape",
+     1
+    ]
+   ],
+   "shapes": 3,
+   "vertices": 242,
+   "skins": 3,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.05,
+   "blender": {
+    "nothing": {
+     "bones": 3,
+     "vertices": 284,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 8
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.019692803738543e-08
+     }
+    },
+    "move": {
+     "moved": [
+      42,
+      12,
+      29,
+      16
+     ],
+     "bones": 3,
+     "vertices": 284,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 3,
+      "the same": 5
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "moved": 83,
+      "normals": 78
+     },
+     "farthest_from_the_right_place": 6.563053334551775e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.627477944945886e-08
+     }
+    },
+    "more": {
+     "bones": 3,
+     "vertices": 284,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 3,
+      "the same": 5
+     },
+     "changed_parts": 9,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 6.743495761743045e-06,
+     "box_differs": 5.0067901611328125e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 6.501747615354791e-08
+     },
+     "skins": {
+      "shapes": 3,
+      "pieces": 0,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 242,
+      "old_points_farthest": 0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 0,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00355,
+    "spread_of_the_original": 9.69
+   }
+  },
+  {
+   "model": "_Camp_backpack_strap_loaded",
+   "sha256": "6cc2231551697754d694d2ee6adc82e43a6e97577690efae42045194f38774af",
+   "bytes": 588822,
+   "status": "read",
+   "stream": 83,
+   "parts": 114,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     16
+    ]
+   ],
+   "shapes": 16,
+   "vertices": 5722,
+   "skins": 16,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.37,
+   "blender": {
+    "nothing": {
+     "bones": 1,
+     "vertices": 5764,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 16
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.023955205891327e-07
+     }
+    },
+    "move": {
+     "moved": [
+      379,
+      136,
+      75,
+      222,
+      111,
+      44,
+      64,
+      145,
+      174,
+      231,
+      83,
+      117,
+      170,
+      229,
+      160,
+      502,
+      16
+     ],
+     "bones": 1,
+     "vertices": 5764,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 16
+     },
+     "changed_parts": 16,
+     "same_bytes": false,
+     "changed": {
+      "moved": 2842,
+      "normals": 1227
+     },
+     "farthest_from_the_right_place": 4.0908515386215105e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.025293495723231e-07
+     }
+    },
+    "more": {
+     "bones": 1,
+     "vertices": 5764,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 16
+     },
+     "changed_parts": 48,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 4.1085546929431944e-05,
+     "box_differs": 3.814697265625e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.032901201378184e-07
+     },
+     "skins": {
+      "shapes": 16,
+      "pieces": 16,
+      "nifly_and_we_apart": 0,
+      "old_points": 5722,
+      "old_points_farthest": 0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 0,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00064,
+    "spread_of_the_original": 9.38
+   }
+  },
+  {
+   "model": "_Camp_backpackfx_torch",
+   "sha256": "d6b4cb287b47a3eacfe943afd2f250e91eec3f3b71026dde46380282ffb58aa4",
+   "bytes": 46188,
+   "status": "This model holds no geometry that is read here (NiTriStrips)"
+  },
+  {
+   "model": "_Camp_fsbackpack_strap",
+   "sha256": "3ff913227dee5ac1d0795894a331a07a7411c7fad7bda3ecbdd963f29a6307cf",
+   "bytes": 164062,
+   "status": "read",
+   "stream": 83,
+   "parts": 23,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     3
+    ]
+   ],
+   "shapes": 3,
+   "vertices": 1573,
+   "skins": 3,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.06,
+   "blender": {
+    "nothing": {
+     "bones": 1,
+     "vertices": 1615,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 3
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.958583521781937e-07
+     }
+    },
+    "move": {
+     "moved": [
+      222,
+      160,
+      502,
+      16
+     ],
+     "bones": 1,
+     "vertices": 1615,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "moved": 884,
+      "normals": 170
+     },
+     "farthest_from_the_right_place": 3.9320999389816864e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.972563336620101e-07
+     }
+    },
+    "more": {
+     "bones": 1,
+     "vertices": 1615,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 3
+     },
+     "changed_parts": 9,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 4.1085546929431944e-05,
+     "box_differs": 3.0517578125e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.025660442090713e-07
+     },
+     "skins": {
+      "shapes": 3,
+      "pieces": 3,
+      "nifly_and_we_apart": 0,
+      "old_points": 1573,
+      "old_points_farthest": 0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 0,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00034,
+    "spread_of_the_original": 7.44
+   }
+  },
+  {
+   "model": "_Frost_SurvivorsGuide",
+   "sha256": "2aaf825336b61466cdb33a4164e8f90c2532c8fa5ae3a02c5b6f435eb9840e81",
+   "bytes": 60956,
+   "status": "read",
+   "stream": 83,
+   "parts": 35,
+   "unknown_parts": [
+    [
+     "BSInvMarker",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiSkinPartition",
+     3
+    ],
+    [
+     "bhkBoxShape",
+     2
+    ],
+    [
+     "bhkCollisionObject",
+     2
+    ],
+    [
+     "bhkLimitedHingeConstraint",
+     1
+    ],
+    [
+     "bhkRigidBodyT",
+     2
+    ]
+   ],
+   "shapes": 3,
+   "vertices": 507,
+   "skins": 3,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.02,
+   "blender": {
+    "nothing": {
+     "bones": 3,
+     "vertices": 549,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 3
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.017565042628847e-08
+     }
+    },
+    "move": {
+     "moved": [
+      83,
+      60,
+      75,
+      16
+     ],
+     "bones": 3,
+     "vertices": 549,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 3
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {
+      "moved": 218,
+      "normals": 4
+     },
+     "farthest_from_the_right_place": 5.517878058812574e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.017565042628847e-08
+     }
+    },
+    "more": {
+     "bones": 3,
+     "vertices": 549,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 3
+     },
+     "changed_parts": 9,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 5.3456968226824045e-06,
+     "box_differs": 3.814697265625e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.0238537455320495e-08
+     },
+     "skins": {
+      "shapes": 3,
+      "pieces": 0,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 507,
+      "old_points_farthest": 0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 0,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.0036,
+    "spread_of_the_original": 15.88
+   }
+  },
+  {
+   "model": "_Frost_SurvivorsGuideHighPoly",
+   "sha256": "7cd2a8c36d2d1e2d498c5bc1dd284cd9ebf45ba24198d746f7a299f51a032b55",
+   "bytes": 172837,
+   "status": "read",
+   "stream": 83,
+   "parts": 152,
+   "unknown_parts": [
+    [
+     "BSBehaviorGraphExtraData",
+     1
+    ],
+    [
+     "BSInvMarker",
+     1
+    ],
+    [
+     "BSXFlags",
+     1
+    ],
+    [
+     "NiSkinPartition",
+     8
+    ],
+    [
+     "NiStringExtraData",
+     1
+    ],
+    [
+     "NiTransformController",
+     24
+    ],
+    [
+     "NiTransformData",
+     19
+    ],
+    [
+     "NiTransformInterpolator",
+     24
+    ]
+   ],
+   "shapes": 9,
+   "vertices": 1043,
+   "skins": 8,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.16,
+   "blender": {
+    "nothing": {
+     "bones": 20,
+     "vertices": 1085,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 10
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.032423796516197e-08
+     }
+    },
+    "move": {
+     "moved": [
+      2,
+      17,
+      17,
+      17,
+      17,
+      17,
+      144,
+      99,
+      124,
+      16
+     ],
+     "bones": 20,
+     "vertices": 1085,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 9,
+      "the same": 1
+     },
+     "changed_parts": 9,
+     "same_bytes": false,
+     "changed": {
+      "moved": 454,
+      "normals": 7
+     },
+     "farthest_from_the_right_place": 1.5696726748671395e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.032423796516197e-08
+     }
+    },
+    "more": {
+     "bones": 20,
+     "vertices": 1085,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 9,
+      "the same": 1
+     },
+     "changed_parts": 25,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 1.505627956757254e-05,
+     "box_differs": 1.4424324035644531e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.025363704870788e-08
+     },
+     "skins": {
+      "shapes": 8,
+      "pieces": 0,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 1039,
+      "old_points_farthest": 0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 0,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00358,
+    "spread_of_the_original": 16.11
+   }
+  },
+  {
+   "model": "_Frost_cloakmbrownlinen_bound_0",
+   "sha256": "708c2bb0f74e747c2f1344a3cce32c9b75d00cf95fe226dd117fe3acefe6f8be",
+   "bytes": 128201,
+   "status": "read",
+   "stream": 83,
+   "parts": 24,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 1072,
+   "skins": 1,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.05,
+   "blender": {
+    "nothing": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.001145065347468e-07
+     }
+    },
+    "move": {
+     "moved": [
+      762,
+      16
+     ],
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 762,
+      "normals": 136
+     },
+     "farthest_from_the_right_place": 3.955955558907453e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.001145065347468e-07
+     }
+    },
+    "more": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 1
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 3.988953737017331e-05,
+     "box_differs": 3.0040740966796875e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.013972587448805e-07
+     },
+     "skins": {
+      "shapes": 1,
+      "pieces": 1,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 1067,
+      "old_points_farthest": 0.0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 5,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00127,
+    "spread_of_the_original": 15.77
+   }
+  },
+  {
+   "model": "_Frost_cloakmbrownlinen_boundlesser_0",
+   "sha256": "d3d8d70dc10a165900dc693cf64d43f21db7c4e26e926b124741d6b4c29d09dc",
+   "bytes": 128198,
+   "status": "read",
+   "stream": 83,
+   "parts": 24,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 1072,
+   "skins": 1,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.05,
+   "blender": {
+    "nothing": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.001145065347468e-07
+     }
+    },
+    "move": {
+     "moved": [
+      762,
+      16
+     ],
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 762,
+      "normals": 136
+     },
+     "farthest_from_the_right_place": 3.955955558907453e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.001145065347468e-07
+     }
+    },
+    "more": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 1
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 3.988953737017331e-05,
+     "box_differs": 3.0040740966796875e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.013972587448805e-07
+     },
+     "skins": {
+      "shapes": 1,
+      "pieces": 1,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 1067,
+      "old_points_farthest": 0.0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 5,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00127,
+    "spread_of_the_original": 15.77
+   }
+  },
+  {
+   "model": "_Frost_sagecloakbrownf_bound_0",
+   "sha256": "d693f0f472a86937932291d8ac5671b0a4f2ea4f8bb221472afb546ef56ba346",
+   "bytes": 123278,
+   "status": "read",
+   "stream": 83,
+   "parts": 24,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 1072,
+   "skins": 1,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.04,
+   "blender": {
+    "nothing": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.000085460082365e-07
+     }
+    },
+    "move": {
+     "moved": [
+      857,
+      16
+     ],
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 857,
+      "normals": 126
+     },
+     "farthest_from_the_right_place": 4.249582277812056e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.995171520058501e-07
+     }
+    },
+    "more": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 1
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 4.2925939311702346e-05,
+     "box_differs": 3.2901763916015625e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.000065209862062e-07
+     },
+     "skins": {
+      "shapes": 1,
+      "pieces": 1,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 1070,
+      "old_points_farthest": 0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 2,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00229,
+    "spread_of_the_original": 15.71
+   }
+  },
+  {
+   "model": "_Frost_sagecloakbrownf_boundlesser_0",
+   "sha256": "1da81e332d2160787a26a2079ee5b0b863ee384c4f11ac0878cb3e4d7d0e63bb",
+   "bytes": 123275,
+   "status": "read",
+   "stream": 83,
+   "parts": 24,
+   "unknown_parts": [
+    [
+     "NiSkinPartition",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 1072,
+   "skins": 1,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.04,
+   "blender": {
+    "nothing": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 1
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.000085460082365e-07
+     }
+    },
+    "move": {
+     "moved": [
+      857,
+      16
+     ],
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1
+     },
+     "changed_parts": 1,
+     "same_bytes": false,
+     "changed": {
+      "moved": 857,
+      "normals": 126
+     },
+     "farthest_from_the_right_place": 4.249582277812056e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 4.995171520058501e-07
+     }
+    },
+    "more": {
+     "bones": 15,
+     "vertices": 1114,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 1
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 4.2925939311702346e-05,
+     "box_differs": 3.2901763916015625e-05,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 5.000065209862062e-07
+     },
+     "skins": {
+      "shapes": 1,
+      "pieces": 1,
+      "nifly_and_we_apart": 0.0,
+      "old_points": 1070,
+      "old_points_farthest": 0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 2,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00229,
+    "spread_of_the_original": 15.71
+   }
+  },
+  {
+   "model": "aspect-off",
+   "sha256": "0c43010bf0c3ede8d3729f7bfc787d068064f8c1c66f35447ffded117c89d68f",
+   "bytes": 1216,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "aspect-on",
+   "sha256": "3063e4c8e8dccd6ffc3be4ed2ba05bd013c2b2fe1646ee749143553770c4da7d",
+   "bytes": 1216,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "billboard-scale-0.25",
+   "sha256": "5b5bb3d1f4b41667f8bf4151299f1642e1930b57704bcf7167acf169eb417f10",
+   "bytes": 1022,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "billboard-scale-1",
+   "sha256": "c27cc931707ed2b171f59c0238a8c4da5068d2e9330955a7302ba62142c04725",
+   "bytes": 1022,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "billboard-scale-4",
+   "sha256": "a66e9ea5b0d4cf277e031a3980bcf93c5a32906138bc6376dc4c9a9ebabd3705",
+   "bytes": 1022,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "bomb-disabled",
+   "sha256": "f97c54f3dcfe363bf4821a06da4883b26ac512e9ee642e316dc678de994fa6e2",
+   "bytes": 1319,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "bomb-inward",
+   "sha256": "18818c7a05ead862f9724a564c9efce5ca470d36ddcb812b5a82e07d0d991348",
+   "bytes": 1319,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "collision-die",
+   "sha256": "8918469c9928fd0ffc7e6aa17975626ef8e179fdb1bf159ca449fb7e5bfb1606",
+   "bytes": 1474,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "collision-plane",
+   "sha256": "8ba73fe93b3d05b7cec2d07222610d1070234f122f188adeba73cc83b0c82f48",
+   "bytes": 1474,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "collision-spawn",
+   "sha256": "1cdad35a6f815d00641497721f197daf733b073d3a703fcd5e1dd038f2b4ac4a",
+   "bytes": 1565,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "collision-sphere",
+   "sha256": "8fb6d3c1d8a7df37e84922fbcd4280b2df02b3f3aabae699dfcebb36857ebc90",
+   "bytes": 1449,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "color-packing",
+   "sha256": "049727298dd01491924d24bf42bdb2b82ade0f6859b0cc142ace4b74e283470e",
+   "bytes": 1022,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "crossed-strips",
+   "sha256": "ee961c3e3bc10eb1eb58f2dc4ff0c2a1a58317f4f9f53fecf58dc9026d20d38d",
+   "bytes": 1315,
+   "status": "This model holds no geometry that is read here (BSStripParticleSystem)"
+  },
+  {
+   "model": "directional-drag",
+   "sha256": "edc35ddd3d858199e03a63020b3f2a433163c1a154c590a5b943e73bcacf3043",
+   "bytes": 1306,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "distance-fade",
+   "sha256": "9495635f742ed6a802e398a15e37c2985de029df926d1caf0a079ccbc6d71f43",
+   "bytes": 1014,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "fountain",
+   "sha256": "2321406f5f8d7b6069af7769edd8b1c8a53adc32b98601e9d300cdd074572902",
+   "bytes": 1216,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "gravity-decay",
+   "sha256": "29544eb03cfef1f1dac02c52b225bf9b62f134f76b3f2f84eb9f18bf72084d20",
+   "bytes": 1228,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "gravity-turbulence-off",
+   "sha256": "48affba62cc219bcebad783b4e90416a4dd9794b34793e12fbe750d2f46189c9",
+   "bytes": 1226,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "gravity-turbulence-on",
+   "sha256": "92d27516c4a5e5075ab73b58d2c3c708b6cd9d090f89665e4924e0fafa4fda08",
+   "bytes": 1226,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "multi-target-emitter",
+   "sha256": "8dc94689496605457ef97942d63353b2dec5dcf5d89efec42a8a78974fde7f75",
+   "bytes": 1278,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "orientation-0",
+   "sha256": "5a8a032eb1af4382bd2440189cf5e8277903bca6f96af87c59c8b03260cf9dae",
+   "bytes": 1216,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "orientation-1",
+   "sha256": "b3ee880fe96ae293b354ba98c293dcd5efe8a68ea0ceb23be8c9ea4f8766ed20",
+   "bytes": 1216,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "orientation-2",
+   "sha256": "b97dfbf13c3bebdd4c3d289495a66e3c798d297fa5e4871f693814a82738c3d0",
+   "bytes": 1216,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "orientation-256",
+   "sha256": "5609adbef21129a92b3245f9dbece6a27af710cd36661e2aaca6096db6d15bfb",
+   "bytes": 1216,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "orientation-512",
+   "sha256": "3512472ec08b0633e07e3d616359eab0bae93d58e02fd630cd4ae1b24c1244e3",
+   "bytes": 1216,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "particle-lod",
+   "sha256": "3868bed202ccc722738231195ef86fa4ee8295dab86c0c42726b6c4028c1b82b",
+   "bytes": 1287,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "render-always",
+   "sha256": "043acca196d791953d127409c1f9cddd2f390f3fc173521c2071f1432112bc8f",
+   "bytes": 1218,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "render-greater",
+   "sha256": "6ad13740e5c262c4a002994a68954466cf7870c28fd3cd7194dcce1138b11449",
+   "bytes": 1219,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "render-never",
+   "sha256": "c0a1d74947345f16292a3b50dbe05cb2169afca447fbf7c1fbc86c502ab25041",
+   "bytes": 1217,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "render-palette-full",
+   "sha256": "a6d15cb317e97a4ca91aa515c6c21296970886650620738035779809f79f0af8",
+   "bytes": 1255,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "render-palette-quarter",
+   "sha256": "8e25ed54147ffa222133c77d0d75a7701474bdfd18662ab4e1467c52f521cee1",
+   "bytes": 1258,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "render-palette-zero",
+   "sha256": "4689a43c0662574ddfb788a306031d6b10180669a44a98dd9e829a75626d3800",
+   "bytes": 1255,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "render-uv-clamp",
+   "sha256": "a322fca656db57b4e53da3c74920ee0376b8ea81bf0c7398c509c37d1b6f0df9",
+   "bytes": 1220,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "render-uv-repeat",
+   "sha256": "a78dfd13bf5176fd2dce373b2086748db536cbc1f45caf88274cbfb199d0b34d",
+   "bytes": 1221,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "rotation-off",
+   "sha256": "20390d846438ceea9a9cdf0531bceca17e655ddf453d35d21c5c9dd16089d59d",
+   "bytes": 1311,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "rotation-on",
+   "sha256": "cdd01f6e1daea8d1b6e5a0ab889fcf91e680f4b34b0ef4c6ee1e41c810c17830",
+   "bytes": 1311,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "sequence-end",
+   "sha256": "b4e9009802a839317b767c999f0665fac4ff3f9cd9f5ddaab06f0a9c3f117700",
+   "bytes": 2064,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "skinned-emitter",
+   "sha256": "71022dfe240efc954d65d4d294af4bcab2fe51e1f7e728bef7ea363f6c8afbce",
+   "bytes": 2625,
+   "status": "read",
+   "stream": 100,
+   "parts": 29,
+   "unknown_parts": [
+    [
+     "NiBoolData",
+     1
+    ],
+    [
+     "NiBoolInterpolator",
+     3
+    ],
+    [
+     "NiFloatInterpolator",
+     3
+    ],
+    [
+     "NiPSysAgeDeathModifier",
+     1
+    ],
+    [
+     "NiPSysData",
+     1
+    ],
+    [
+     "NiPSysEmitterCtlr",
+     3
+    ],
+    [
+     "NiPSysMeshEmitter",
+     1
+    ],
+    [
+     "NiPSysPositionModifier",
+     1
+    ],
+    [
+     "NiParticleSystem",
+     1
+    ],
+    [
+     "NiTransformController",
+     1
+    ],
+    [
+     "NiTransformData",
+     1
+    ],
+    [
+     "NiTransformInterpolator",
+     1
+    ]
+   ],
+   "shapes": 1,
+   "vertices": 3,
+   "skins": 1,
+   "pictures": 0,
+   "same_bytes_untouched": true,
+   "seconds": 0.0,
+   "blender": {
+    "nothing": {
+     "bones": 2,
+     "vertices": 45,
+     "keeps_numbers": false,
+     "back": {
+      "the same": 2
+     },
+     "changed_parts": 0,
+     "same_bytes": true,
+     "changed": {},
+     "farthest_from_the_right_place": 0,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 0
+     }
+    },
+    "move": {
+     "moved": [
+      1,
+      16
+     ],
+     "bones": 2,
+     "vertices": 45,
+     "keeps_numbers": false,
+     "back": {
+      "changed in place": 1,
+      "the same": 1
+     },
+     "changed_parts": 2,
+     "same_bytes": false,
+     "changed": {
+      "moved": 1
+     },
+     "farthest_from_the_right_place": 8.035601116126292e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 7.348628372567489e-10
+     }
+    },
+    "more": {
+     "bones": 2,
+     "vertices": 45,
+     "keeps_numbers": false,
+     "back": {
+      "built anew": 1,
+      "the same": 1
+     },
+     "changed_parts": 3,
+     "same_bytes": false,
+     "changed": {},
+     "old_points_farthest": 7.978961829110573e-06,
+     "box_differs": 7.62939453125e-06,
+     "witness": {
+      "same_shapes": true,
+      "farthest_place": 3.162841544227026e-09
+     },
+     "skins": {
+      "shapes": 1,
+      "pieces": 0,
+      "nifly_and_we_apart": 0,
+      "old_points": 3,
+      "old_points_farthest": 0,
+      "old_points_off_by_more_than_0.01": 0,
+      "held_by_no_bone": 0,
+      "old_points_on_more_than_four_bones": 0,
+      "each_piece_has_six_times_its_faces": true
+     }
+    }
+   },
+   "pictures_differ": {
+    "original_and_back": 0.0,
+    "original_and_moved": 0.00022,
+    "spread_of_the_original": 4.68
+   }
+  },
+  {
+   "model": "spawn-on-death",
+   "sha256": "d23aa8403c03895ca31e5b2dcbf428fdc2a404e1511a8d80af1bb56500ca63a8",
+   "bytes": 1351,
+   "status": "This model holds no geometry that is read here (NiParticleSystem)"
+  },
+  {
+   "model": "strip-retention",
+   "sha256": "1d69b1a16b58ee673b1978fcabc6eea3a43b174424fbc7318a32b5fa5b5af8e6",
+   "bytes": 1353,
+   "status": "This model holds no geometry that is read here (BSStripParticleSystem)"
+  }
+ ]
+}

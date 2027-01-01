@@ -167,6 +167,8 @@ class Exchange(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,why):nif.from_glb(b,glb([("Body#3",{**m,**more})],b))
         b=skinned();new=glb([("Body#3",dict(m))],b).replace(b'"name":"Head"',b'"name":"Tail"')
         with self.assertRaisesRegex(ValueError,"Tail"):nifskin.weights(nif.shapes(nif.Nif(b))[0][0],gltf.read(new)[0],nif.called(nif.Nif(b)))
+    def test_a_back_side_that_the_editor_dropped_is_said(self):
+        faces=FACES+[(0,3,1)];b=plain(faces=b"".join(struct.pack("<3H",*f) for f in faces),nt=9);new=lambda f:nif.from_glb(b,glb([("Sheet#1",{"at":AT+[(1.0,1.0,4.0)],"uv":UV+[(.5,.5)],"faces":f+[(0,1,9)]})],b))[1][0];self.assertEqual(new(FACES)["back_sides_gone"],1);self.assertNotIn("back_sides_gone",new(faces))
     def test_the_nearest_part(self):
         """Two sheets that lie upon each other and look apart: the way of the face says which one it is."""
         at=[(0,0,0),(4,0,0),(0,4,0)];parts=[{"faces":[(0,1,2)]},{"faces":[(0,2,1)]}];new=[(1,1,.01),(2,1,.01),(1,2,.01),(90,90,0),(91,90,0),(90,91,0)];self.assertEqual(nifskin.nearest(at,parts,new,[(0,1,2),(0,2,1),(3,4,5)]),[0,1,0])
