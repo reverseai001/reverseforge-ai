@@ -777,12 +777,18 @@ jobs:
           wait $ooz && wait $mod && wait $models && wait $blender && wait $pip
       - run: python scripts/pilot-redmove.py "$RUNNER_TEMP/work" pilot-redmove.json --wolvenkit "dotnet $(find "$RUNNER_TEMP/wolven" -name WolvenKit.CLI.dll | head -1)" --samples "$RUNNER_TEMP/mod" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name 'liblibooz.so')" --blender "$(command -v blender)"
       - if: always()
-        run: python scripts/pilot-redmesh.py "$RUNNER_TEMP/work2" pilot-redmesh.json --wolvenkit "dotnet $(find "$RUNNER_TEMP/wolven" -name WolvenKit.CLI.dll | head -1)" --samples "$RUNNER_TEMP/models" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name 'liblibooz.so')" --blender "$(command -v blender)"
+        run: python scripts/pilot-redmesh.py "$RUNNER_TEMP/work2" pilot-redmesh.json --plain "$RUNNER_TEMP/plain" --wolvenkit "dotnet $(find "$RUNNER_TEMP/wolven" -name WolvenKit.CLI.dll | head -1)" --samples "$RUNNER_TEMP/models" --oodle "$(find "$RUNNER_TEMP/ooz/build" -name 'liblibooz.so')" --blender "$(command -v blender)"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: redmove
           path: pilot-red*.json
+      - if: always() # the public models with their buffers opened, for a day, to look at
+        uses: actions/upload-artifact@v4
+        with:
+          name: redmesh-plain
+          path: ${{ runner.temp }}/plain
+          retention-days: 1
 
   # Public models of Skyrim through Blender and back, with Nifly as a second reader. Only when asked for. Nifly and its test files stay on this machine.
   models:

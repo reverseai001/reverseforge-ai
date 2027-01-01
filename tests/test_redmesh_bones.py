@@ -41,6 +41,10 @@ class Bones(unittest.TestCase):
         self.assertEqual({k:round(v,1) for k,v in m[0]["held"][4].items()},{"Hand":.5,"Arm":.5});self.assertEqual([set(x) for x in m[0]["held"][:4]],[{"Root"},{"Arm"},{"Arm","Root"},{"Hand","Root"}]);self.assertEqual(m[1]["held"],gltf.read(g)[1]["held"]);self.assertEqual(redmesh.from_glb(z,redmesh.to_glb(z)[0])[0],z)
         def strange(m):finer(m);m["held"][4]={}
         with self.assertRaisesRegex(ValueError,"hang on no bone"):redmesh.from_glb(b,remade(g,{key:strange}))
+    def test_a_vertex_on_no_bone_and_a_bone_with_the_name_that_an_editor_makes(self):
+        none=[[(0,0)]*4,*HELD[1:]];b=body(none,bones=(ROOT,ARM,("neutral_bone",ROOT[1])));g,_=redmesh.to_glb(b);self.assertEqual(gltf.read(g)[0]["held"][0],{"Root":1.0});self.assertEqual(redmesh.from_glb(b,g)[0],b)
+        for want in ([(1,1.0)],[(2,1.0)]):
+            z,said=redmesh.from_glb(b,edit(g,paint({0:want})));self.assertEqual(said[0]["weights"],1);self.assertEqual(gltf.read(redmesh.to_glb(z)[0])[0]["held"][0],{("Arm","neutral_bone")[want[0][0]-1]:1.0})
     def test_bones_that_do_not_fit_leave_the_model_as_it_was_shown_before(self):
         flat=("Flat",[0]*15+[1])
         for bones,held in (((ROOT,),HELD),((ROOT,ARM,flat),HELD)):

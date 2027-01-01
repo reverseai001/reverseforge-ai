@@ -38,7 +38,7 @@ def weights(s,m,names):
     for x in held:
         row={}
         for name,w in x.items():
-            if w<1e-4 or name=="neutral_bone":continue
+            if w<1e-4 or name=="neutral_bone" and name not in where:continue  # an editor makes one for vertices without weights, and some models were written with it
             j=where.get(name)
             if j is None:strange.add(name);continue
             row[j]=row.get(j,0)+w
@@ -52,7 +52,8 @@ def moved(n,s,m,names):
     bones=[names.get(b,"") for b in s.skin["bones"]];count=0
     for i,(w,j) in enumerate(zip(s.weights,s.joints)):
         total=sum(w);was={}
-        if not total>1e-3 or not math.isfinite(total):continue
+        if not math.isfinite(total):continue
+        if total<=1e-3:w=(1.0,);total=1.0  # on no bone: a .glb shows it on the first one
         for x,y in zip(w,j):
             if y<len(bones):was[bones[y]]=was.get(bones[y],0)+x/total
         new=m["held"][i]

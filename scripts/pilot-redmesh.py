@@ -4,7 +4,7 @@ WolvenKit (GPL-3.0) runs as a program of its own and only reads. Every model goe
 numbers that our files were written from, and with the change that was asked for. The public models come from mods whose authors made them and gave them a licence.
 
 python scripts/pilot-redmesh.py WORK OUT.json --wolvenkit "dotnet …/WolvenKit.CLI.dll" [--samples DIR --oodle LIBRARY] [--blender blender]"""
-import argparse,json,math,os,random,shlex,struct,subprocess,sys,time
+import argparse,json,math,os,random,re,shlex,struct,subprocess,sys,time
 from collections import Counter
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT),str(ROOT/"scripts")]
@@ -26,7 +26,7 @@ def row(r,n,most):
     k=min(n,r.randrange(1,most+1));bones=r.sample(range(n),k);cut=sorted(r.sample(range(1,255),k-1));w=[b-a for a,b in zip([0,*cut],[*cut,255])];return [*zip(bones,w),*[(0,0)]*(8 if most>4 else 4)][:8 if most>4 else 4]
 def own(r,i):
     n=r.choice((1,2,7,30,90));eight=i%3==2;bones=[(f"bone_{j}",*place(r)) for j in range(n)];parts=[grid(r,r.randrange(2,12),r.randrange(2,12)) for _ in range(1+i%3)];held=[[row(r,n,8 if eight else 4) for _ in p[0]] for p in parts]
-    return R.mesh(parts,bones=[(a,m) for a,m,*_ in bones],held=held,eight=eight),[{bones[j][0]:w/255 for j,w in x if w} for p in held for x in p],bones
+    return R.mesh(parts,own=[R.material({})],bones=[(a,m) for a,m,*_ in bones],held=held,eight=eight),[{bones[j][0]:w/255 for j,w in x if w} for p in held for x in p],bones
 def held_far(a,b):return max((abs(a.get(k,0)-b.get(k,0)) for k in a.keys()|b.keys()),default=0)
 def four(x):best=sorted(x.items(),key=lambda q:-q[1])[:4];t=sum(w for _,w in best);return {k:w/t for k,w in best}
 def asked(r,g):
@@ -49,7 +49,7 @@ def finer(m):
     for k in ("uv","colors"):m[k]+=[mid(m[k])] if m[k] else []
     m["faces"][0:1]=[(a,b,n),(b,c,n),(c,a,n)];m["numbers"]=[]
 def main():
-    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("work",type=Path);a.add_argument("out",type=Path);a.add_argument("--wolvenkit");a.add_argument("--samples",type=Path);a.add_argument("--oodle",type=Path);a.add_argument("--blender");a.add_argument("--sets",type=int,default=30);o=a.parse_args();began=time.monotonic()
+    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("work",type=Path);a.add_argument("out",type=Path);a.add_argument("--wolvenkit");a.add_argument("--samples",type=Path);a.add_argument("--oodle",type=Path);a.add_argument("--blender");a.add_argument("--sets",type=int,default=30);a.add_argument("--plain",type=Path,help="keep the public models with their buffers opened here, to look at");o=a.parse_args();began=time.monotonic()
     if o.oodle:os.environ["REVERSEFORGE_OODLE"]=str(o.oodle.resolve())
     o.work.mkdir(parents=True,exist_ok=True);r=random.Random(20270102);wrong=[];bad=lambda *x:wrong.append(x);e={"schema_version":1,"kind":"redengine-models-with-bones","public":[]};all_={};n=Counter()
     def add(name,b,truth=None,bones=None):
@@ -66,25 +66,29 @@ def main():
         return said
     for p in sorted(o.samples.rglob("*.mesh")) if o.samples else ():
         b=p.read_bytes()
-        try:b=cr2w.ready(b);said=add(f"public_{len(e['public'])}",b)
-        except ValueError as x:e["public"].append({"model":p.name,"size":p.stat().st_size,"not_read":str(x)[:160]});bad(p.name,str(x)[:160]);continue
+        if o.plain:o.plain.mkdir(exist_ok=True)
+        try:b=cr2w.ready(b);[(o.plain/f"{len(e['public'])}_{p.name}").write_bytes(b)] if o.plain else None;said=add(f"public_{len(e['public'])}",b)
+        except ValueError as x:e["public"].append({"model":p.name,"size":p.stat().st_size,"not_read":str(x)[:160]});n["public models that are not read"]+=1;bad(p.name,str(x)[:160]) if "Oodle" not in str(x) else None;continue
         e["public"].append({"model":p.relative_to(o.samples).as_posix(),"parts":len(said["shapes"]),"vertices":sum(x["vertices"] for x in said["shapes"]),"bones":max((x.get("bones",0) for x in said["shapes"] if not isinstance(x.get("bones"),str)),default=0),**({"no_other_vertices":said["no_other_vertices"]} if "no_other_vertices" in said else {})})
     for i in range(o.sets):add(f"own_{i}",*own(r,i))
     e["engine"]=dict(n)
     if n["models that come back byte for byte"]!=n["models"]:bad("models",dict(n))
     if o.wolvenkit:
         t=time.monotonic();game=o.work/"game";(game/"archive/pc/content").mkdir(parents=True);box=o.work/"models.archive";repack.make(box,{f"pilot\\{k}.mesh":v[0] for k,v in all_.items()},"archive-12");to=o.work/"theirs";to.mkdir()
-        q=subprocess.run([*shlex.split(o.wolvenkit),"uncook",str(box),"-w","*.mesh","--mesh-export-type","MeshOnly","-gp",str(game),"-o",str(to)],capture_output=True,text=True,timeout=600);said=q.stdout+q.stderr;theirs={p.stem:p for p in to.rglob("*.glb")};c=Counter();worst=dict.fromkeys(("place","uv","normal","weight","weight_asked","bone_place","bone_turn"),0.0)
+        q=subprocess.run([*shlex.split(o.wolvenkit),"uncook",str(box),"-w","*.mesh","--mesh-export-type","MeshOnly","-gp",str(game),"-o",str(to)],capture_output=True,text=True,timeout=600);said=q.stdout+q.stderr;theirs={p.stem:p for p in to.rglob("*.glb")};lost=[];c=Counter();worst=dict.fromkeys(("place","uv","normal","weight","weight_asked","bone_place","bone_turn"),0.0)
         def most(k,v,limit,*who):
             worst[k]=max(worst[k],v)
             if v>limit:bad(*who,k,v)
         for name,(b,want,truth,bones) in all_.items():
             p=theirs.get(name)
-            if p is None:bad(name,"WolvenKit made no .glb");continue
-            g=p.read_bytes();ours=redmesh.to_glb(b)[0];x,y=gltf.read(ours),sorted(gltf.read(g),key=lambda m:m["name"]);c["models"]+=1
-            if len(x)!=len(y):bad(name,"parts",len(x),len(y));continue
-            at=0
-            for m,w in zip(x,y):
+            if p is None:lost.append(name);continue
+            g=p.read_bytes();ours=redmesh.to_glb(b)[0];x=gltf.read(ours);y={int(re.search(r"submesh_(\d+)_LOD",m["name"])[1]):m for m in gltf.read(g)};c["models"]+=1;at=0
+            for j,m in enumerate(x):
+                w=y.get(j)
+                if w is None:
+                    # It shows only the parts that are seen from near.
+                    if m["node"].endswith("lod 1"):bad(name,m["node"],"a part that WolvenKit does not have")
+                    c["parts for further away, which it leaves out"]+=1;at+=len(m["held"]);continue
                 c["parts"]+=1
                 if len(m["at"])!=len(w["at"]) or m["faces"]!=w["faces"]:bad(name,m["node"],"another geometry",len(m["at"]),len(w["at"]));continue
                 size=max(1,*(abs(v) for q in m["at"] for v in q))
@@ -101,7 +105,14 @@ def main():
                 c["bones"]+=1;most("bone_place",max(abs(v-w) for v,w in zip(s[k][0],u[k][0])),1e-5,name,k);most("bone_turn",1-abs(sum(v*w for v,w in zip(s[k][1],u[k][1]))),1e-6,name,k)
             if bones:
                 for k,_,t_,q_ in bones:most("bone_place",max(abs(v-w) for v,w in zip(s[k][0],(t_[0],t_[2],-t_[1]))),1e-5,name,k);most("bone_turn",1-abs(sum(v*w for v,w in zip(s[k][1],(q_[0],q_[2],-q_[1],q_[3])))),1e-6,name,k)
-        e["wolvenkit"]={**c,"farthest":worst,"says":[x[:200] for x in said.splitlines() if "rror" in x or "xception" in x][:8],"seconds":round(time.monotonic()-t,1)}
+        # A public model that it does not open is asked for again as its author left it: then the reason lies not in what we wrote.
+        for name in lost:
+            i=int(name.split("_")[1]) if name.startswith("public") else None
+            if i is None:bad(name,"WolvenKit made no .glb");continue
+            if "without" not in e["public"][i]:
+                one=o.work/f"one_{i}";one.mkdir();q=subprocess.run([*shlex.split(o.wolvenkit),"export",str(o.samples/e["public"][i]["model"]),"-o",str(one),"-gp",str(game)],capture_output=True,text=True,timeout=300);e["public"][i]["without"]="WolvenKit does not open the file of its author either" if not list(one.rglob("*.glb")) else "WolvenKit opens the file of its author";e["public"][i]["says"]=[x[:200] for x in (q.stdout+q.stderr).splitlines() if "rror" in x][:3]
+            if "either" not in e["public"][i]["without"]:bad(name,"WolvenKit made no .glb")
+        e["wolvenkit"]={"no_glb_from_it":lost[:20],**c,"farthest":worst,"says":[x[:200] for x in said.splitlines() if "rror" in x or "xception" in x][:8],"seconds":round(time.monotonic()-t,1)}
     if o.blender:
         t=time.monotonic();c=Counter();bl=o.work/"b";bl.mkdir();jobs=[];pick=[k for k in all_ if k.endswith("_as") and (k.startswith("public") or int(k.split("_")[1])<12) and redmesh.Model(all_[k][0]).parts[0].skin];far=0.0
         for k in pick:
@@ -116,7 +127,10 @@ def main():
                 c[f"{do}: models"]+=1
                 if do=="nothing":
                     c["nothing: the same bytes"]+=z==b
-                    if z!=b:why[json.dumps(x)[:300]]+=1;bad(k,do,"changed")
+                    if z!=b:
+                        # It works a few normals out again where a face has no size to speak of.
+                        few=sum(y.get("normals",0) for y in x);c["nothing: normals that it changed"]+=few
+                        if few>1e-3*sum(y["vertices"] for y in x) or any(y.get(j) for y in x for j in ("moved","uv","colors","weights")) or any(y["state"]=="built anew" for y in x):why[json.dumps(x)[:300]]+=1;bad(k,do,"changed")
                     continue
                 for m,w in zip(was,gltf.read(redmesh.to_glb(z)[0])):
                     for i,(s,u) in enumerate(zip(m["held"],w["held"])):

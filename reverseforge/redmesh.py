@@ -29,6 +29,7 @@ class Part:
         for e in v["vertexLayout"]["elements"].v:
             if e.get("streamType",default="ST_PerVertex")!="ST_PerVertex":continue
             kind,use,which,s=e.get("type"),e.get("usage"),e.get("usageIndex",default=0),e.get("streamIndex",default=0)
+            if kind is None:kind="PT_Float1"  # the one that is left out, as the width of its stream shows
             if kind not in SIZE or s>=len(starts) or s>=len(strides):raise ValueError(f"{ODD} ({kind})"[:200])
             off=at.get(s,0);at[s]=off+SIZE[kind];name,good=KNOWN.get((use,which),(None,()))
             if name and kind in good:self.places[name]=(starts[s]+off,kind,strides[s])
