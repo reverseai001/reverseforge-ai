@@ -36,6 +36,12 @@ class Packages(unittest.TestCase):
         from tests.test_uetex import game
         game(self.root/"inputs/Game.pak");i=self.add("Game.pak");row,out,_=self.run_("package-graphics",[i],wish="textures of the wall 2x",change=True);self.assertEqual(row["state"],"done",row);self.assertEqual({p.name for p in out.iterdir()},{"graphics.json","ReverseForge_P.pak","ReverseForge_P.pak.receipt.json"})
         self.assertEqual(set(seen(inside.look(out/"ReverseForge_P.pak"))),{"Own/Content/Wall/T_Wall"+e for e in (".uasset",".uexp",".ubulk")});d=json.loads((out/"graphics.json").read_text(encoding="utf-8"));self.assertEqual((d["result"]["beside"],d["result"]["package"]),("Game.pak","ReverseForge_P.pak"))
+    def test_an_agent_reads_what_came_out(self):
+        from reverseforge import projectview
+        told=lambda row:projectview.job_list(self.root,job=row["job_id"])["outcome"];i=self.put("new.txt",b"second");o=told(self.run_("package-study",[self.pack],find="textures",take=["scripts/one.txt"])[0]);self.assertEqual((o["files"],o["counts"]["texture"],o["first"],o["taken"]),(3,2,["textures/a.dds","textures/b.dds"],["scripts/one.txt"]))
+        o=told(self.run_("package-change",[self.pack,i],put={"scripts/one.txt":i})[0]);self.assertEqual((o["changed"],o["first"],o["checks"]["original_unchanged"]),(1,["scripts/one.txt"],True));self.assertIn("only known from the running game",o["scope"])
+        o=told(self.run_("package-graphics",[self.pack],wish="texturas 2x e ray tracing",change=True)[0]);self.assertEqual((o["feasible"],o["ready"],o["not_possible"][0]["what"]),("part",2,"light"))
+        row,out,_=self.run_("package-graphics",[self.pack],wish="ray tracing");o=told(row);self.assertNotIn("package",o);self.assertIn("Nothing in this wish",o["why"]);(out/"graphics.json").write_text('{"kind":"other"}',encoding="utf-8");self.assertNotIn("outcome",projectview.job_list(self.root,job=row["job_id"]))
     def test_a_refused_change_leaves_no_result(self):
         i=self.put("new.txt",b"no picture");row,out,_=self.run_("package-change",[self.pack,i],put={"textures/a.dds":i});self.assertEqual(row["state"],"failed");self.assertIn("Nothing was written",json.dumps(row));self.assertFalse(out.exists())
     def test_a_model_goes_to_the_editor_and_back(self):

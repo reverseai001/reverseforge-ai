@@ -115,6 +115,16 @@ def _made(root,job):
     if not p.is_file():return None,[]
     d=load_object(p,64*MIB);return d,check_record(d,job)
 
+def _told(root,job,kind,made):
+    """What a job on a package of a game found or made, in a few words: without it an agent sees the names of its files and has to ask the person what came out."""
+    name={"package-study":"study.json","package-graphics":"graphics.json"}.get(kind) or next((f["path"] for f in made if f["path"].endswith(".receipt.json")),None)
+    if not kind.startswith("package-") or not any(f["path"]==name for f in made):return None
+    try:
+        d=load_object(_inside(root,f"runs/jobs/{job}/out/{name}")[1],64*MIB);few=lambda v,n=8:[str(x)[:160] for x in v[:n]]
+        if kind=="package-study":return {"files":d["files"],"counts":dict(list(d["counts"].items())[:12]),"shown":d["shown"],"first":few([x["path"] for x in d["rows"]]),**({"taken":few([x["path"] for x in d["taken"]])} if d.get("taken") else {})}
+        if kind=="package-graphics":r=d.get("result") or {};return {"feasible":d["feasible"],"textures":d.get("textures",0),"ready":d.get("ready",0),**({"not_possible":[{k:str(x[k])[:200] for k in ("what","why") if k in x} for x in d["not_possible"][:4]]} if d.get("not_possible") else {}),**({"why":str(w)[:300]} if (w:=next((x.get("found",{}).get("why") for x in d["steps"] if x["n"]==5),None)) else {}),**{k:[{"why":str(x.get("why") or x["problem"])[:200],"files":x.get("files",1)} for x in d[k][:4]] for k in ("left_out","failed") if d.get(k)},**{k:r[k] for k in ("package","with","beside") if r.get(k)},**({"install":few(r["install"],5)} if r.get("install") else {}),**({"seen_in_the_game":False} if r else {})}
+        return {"changed":len(d["changed"]),"first":few([x["path"] for x in d["changed"]]),"checks":d["checks"],"undo":d["undo"],"scope":d["scope"]}
+    except (ValueError,OSError,KeyError,TypeError,AttributeError):return None
 def job_list(root,*,job=None,state=None,limit=20,offset=0):
     rows,_=_queue(root)
     if job:
@@ -122,7 +132,7 @@ def job_list(root,*,job=None,state=None,limit=20,offset=0):
         if r is None:raise ValueError("No such job")
         s=_spec(r);names=_names(root);d,made=_made(root,job) if r["state"]=="done" else (None,[])
         return {"job":job,"type":s["type"],"state":_state(r),"attempt":r["attempt"],"created":_day(r["created"]),"updated":_day(r["updated"]),"asked":s["params"],"inputs":[{"id":x["id"],"name":names.get(x["id"],Path(x["path"]).name)} for x in s["inputs"][:30]],"input_count":len(s["inputs"]),
-            **({"progress":json.loads(r["progress"])} if r["progress"] and r["state"]=="running" else {}),**({"error":clean(root,r["error"])[:1500]} if r["error"] else {}),**({"seconds":d["seconds"],"really_used":(u:=filecare.used(root,job) or {}).get("runs",[]),"sizes":u.get("sizes",[])[:10],"output_files":len(made)} if d else {})}
+            **({"progress":json.loads(r["progress"])} if r["progress"] and r["state"]=="running" else {}),**({"error":clean(root,r["error"])[:1500]} if r["error"] else {}),**({"seconds":d["seconds"],"really_used":(u:=filecare.used(root,job) or {}).get("runs",[]),"sizes":u.get("sizes",[])[:10],"output_files":len(made),**({"outcome":o} if (o:=_told(root,job,s["type"],made)) else {})} if d else {})}
     rows=[r for r in rows if state in (None,_state(r),r["state"])]
     def line(r):
         s=_spec(r);return {"job":r["id"],"type":s["type"],"state":_state(r),"files":len(s["inputs"]),"updated":_day(r["updated"]),**({"error":clean(root,r["error"])[:160]} if r["error"] else {})}

@@ -103,6 +103,17 @@ class Cases(Base):
         self.assertEqual((r["way"],r["package"],r["kind"],r["files"],r["ask_with"],r["job"]),("larger","Data/own.bsa","BSA",4,"game_take",{"type":"package-graphics","params":{"wish":"texturas 2x"}}));self.assertLess(len(json.dumps(r)),900)
         r=projectview.state(root,"mudar o modelo 3D e ray tracing")["in_the_game"];self.assertEqual((r["job"]["params"]["put"],[x["what"] for x in r["not_possible"]]),({"PATH":"id of the changed file"},["light"]));self.assertEqual(projectview.state(root,"ray tracing")["in_the_game"]["way"],"no");self.assertNotIn("in_the_game",projectview.state(root,"descompilar o jogo"))
         self.assertEqual(specialist.advice(self.game,[("Data/own.bsa",1)],"texturas 2x",guard=["X"])["way"],"no")
+    def test_an_agent_leads_a_whole_case_by_its_tools_alone(self):
+        """From the wish to the checked package, with nothing but questions to the MCP server. The person links the game, gives the grant and runs the worker."""
+        from reverseforge import games,jobs,mcp_server,projects,worker
+        root=self.dir/"P";projects.init(root,"demo","Demo",authorized=True);games.index(root,games.Games().link(root,self.game,authorized=True)["id"]);before={p:p.read_bytes() for p in self.game.rglob("*") if p.is_file()}
+        g=mcp_server.Grants(self.dir/"grants");g.allow(root,types=("package-graphics",),data=True,take=True,authorized=True);server=mcp_server.Session(g);server.answer(json.dumps({"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}));said=[]
+        def ask(tool,**a):
+            r=server.answer(json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":tool,"arguments":a}}));r=json.loads(r) if isinstance(r,(str,bytes)) else r;t=r["result"]["content"][0]["text"];said.append(len(t));self.assertFalse(r["result"].get("isError"),t);return json.loads(t)
+        name=ask("projects")["projects"][0]["id"];way=ask("state",project=name,goal="texturas 2x")["in_the_game"];self.assertEqual((way["way"],way["ask_with"]),("larger","game_take"))
+        given=ask("game_take",project=name,files=[way["package"]],reason="texturas maiores")["files"];job=ask("job_submit",project=name,type=way["job"]["type"],files=[given[0]["id"]],params={**way["job"]["params"],"change":True})["job_id"]
+        self.assertEqual(ask("jobs",project=name,job=job)["state"],"queued");worker.work(root,location="local",authorized=True,max_jobs=1,keep_free=1);done=ask("jobs",project=name,job=job);o=done["outcome"];self.assertEqual((done["state"],o["feasible"],o["ready"]>0,o["package"],o["seen_in_the_game"]),("done","part",True,"own.bsa",False));self.assertTrue(o["install"]);self.assertEqual((o["left_out"][0]["files"],bool(o["left_out"][0]["why"])),(1,True));self.assertLess(len(json.dumps(o)),1500)
+        t=ask("results",project=name,job=job);self.assertIn("own.bsa.receipt.json",json.dumps(t));self.assertEqual({p:p.read_bytes() for p in self.game.rglob("*") if p.is_file()},before);self.assertNotIn(str(self.dir),json.dumps([done,t]));self.assertLess(sum(said),12000)
     def test_by_command(self):
         def run(*a):
             with contextlib.redirect_stdout(io.StringIO()) as o:self.assertEqual(cli.main([str(x) for x in a]),0)

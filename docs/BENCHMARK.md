@@ -881,7 +881,7 @@ As mesmas dez amostras, em `reverseforge/unity_mesh.py`. As malhas saem em GLB, 
 
 | Medida | Resultado |
 | --- | --- |
-| Malhas lidas | 164 de 168. As outras 4 usam a forma compactada da Unity, que não é lida |
+| Malhas lidas | 164 de 168. As outras 4 usam a forma compactada da Unity, lida desde `ffb5dd6` (abaixo) |
 | Sem mudança, voltam aos mesmos bytes | 164 de 164 |
 | Pontos e faces iguais aos do UnityPy | 106 de 106. As 58 com os vértices em um arquivo à parte não foram comparadas assim |
 | Pelo Blender sem mudança: “nada mudou” | 15 de 16. Na outra, uma normal de 5.348 veio diferente |
@@ -891,6 +891,19 @@ As mesmas dez amostras, em `reverseforge/unity_mesh.py`. As malhas saem em GLB, 
 
 - **Falha achada e corrigida:** a tolerância do NIF (0,0002) apagava em silêncio um movimento de 0,1 mm em um objeto de 1 mm. A Unity conta em metros. Agora a tolerância segue o tamanho.
 - **Só com os vértices que já existem:** formas de rosto, mais de um material, canais a mais ou mais de quatro ossos por vértice.
+
+### Malhas compactadas
+Com a opção *Mesh Compression*, a Unity guarda cada número em menos bits. São 5 das 215 malhas das quinze amostras, em três pacotes (Unity 2019.4 e 2021.3), todas sem ossos. Execução 53128774127, `benchmarks/results/unity-6.json`, `reverseforge/unity_packed.py`.
+
+| Medida | Resultado |
+| --- | --- |
+| Malhas lidas, agora com todas as formas | 215 de 215; sem mudança, 215 voltam aos mesmos bytes |
+| Compactadas: lugares, normais, UV e faces como o UnityPy as abre | 5 de 5; maior diferença 0,00000003 |
+| Compactadas pelo Blender: sem mudança, movidas, com geometria nova | 5 de 5, 5 de 5 e 5 de 5 |
+| Mudadas, lidas pelo AssetStudio no pacote novo | 44 de 44 (as 5 compactadas entre elas) |
+
+- **Volta na forma comum, não na compactada:** a malha mudada ocupa mais espaço, e o recibo diz `no_longer_packed`. É a forma em que a Unity guarda uma malha sem compactação.
+- **Limites:** ossos, cores e várias UV compactadas só têm testes com arquivos nossos; na Unity 2017, com ossos, é recusada. **Nem a Unity nem um jogo abriu o resultado.**
 
 ### Malhas com ossos
 `benchmarks/results/unity-5.json` (a rodada anterior é a `unity-4.json`). Cinco pacotes públicos a mais (MIT), da Unity 2018.4, 2021.3, 2022.3 e **6000.0 (Unity 6)**; quatro deles trazem 28 malhas com ossos. O esqueleto sai no GLB, e pesos pintados e vértices novos voltam.

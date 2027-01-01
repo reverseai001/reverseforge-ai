@@ -3777,7 +3777,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "Skyrim, Fallout 4 (BENCHMARK 21), Unity with bones (28), Unreal 4 and 5 with the same vertices (29, 30, 35) and painted weights, as CUE4Parse reads them (37), REDengine (33) and PhyreEngine with bones and other geometry (34, own files only) go both ways. Missing: an engine or game that opens a result, a public model of REDengine with bones, packed meshes of Unity.",
+      "note": "Skyrim, Fallout 4 (BENCHMARK 21), Unity with bones and packed (28), Unreal 4 and 5 with the same vertices (29, 30, 35) and painted weights, as CUE4Parse reads them (37), REDengine (33) and PhyreEngine with bones and other geometry (34, own files only) go both ways. Missing: an engine or game that opens a result, and a public model of REDengine with bones.",
       "accept": "Public samples of each engine open, and a second tool gives the same counts.",
       "proof": "partial"
     },

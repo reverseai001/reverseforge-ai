@@ -49,7 +49,7 @@ O recibo diz isso e também o que **não** foi conferido: se o jogo mostra o res
 | Textura da Unreal 4 e 5, plana: BC1, BC3, BC4, BC5, BC7, BGRA8 e cinza de 8 bits (`G8`); só como DDS: BC2, BC6H, `G16`, `R16F` e `FloatRGBA` | Sim | Formato, tamanho e onde está cada nível, também no `.ubulk` | PNG ou DDS (`pack-take --as png`) | Sim, em um pacote pequeno (PAK ou UTOC). **Maior ou menor** (2, 4 vezes…) na Unreal 4 em PAK e na Unreal 5 em UTOC; no resto, o mesmo tamanho |
 | Textura da Unity, plana: BC1, BC3, BC4, BC5, BC7 e 8 bits por canal | Sim | Formato, tamanho, níveis, uso nos materiais, normal com o x no alfa | PNG ou DDS | Sim, também maior, se nenhum sprite a recorta |
 | Outras texturas da Unity (Crunch, ETC, ASTC, BC6H) | Sim | Igual | PNG ou DDS | Não |
-| Malha da Unity (2017 ou mais nova; testada em 2019 e 2022) | Sim | Pontos, normais, UV, cores, partes, materiais, ossos e pesos | GLB, com texturas e esqueleto | Sim, com pesos. Vértices novos só com um material e sem formas ou canais a mais |
+| Malha da Unity (2017 ou mais nova; testada em 2019 e 2022) | Sim | Pontos, normais, UV, cores, partes, materiais, ossos e pesos | GLB, com texturas e esqueleto | Sim, com pesos. Vértices novos só com um material e sem formas ou canais a mais. A que estava compactada (*Mesh Compression*) volta na forma comum, maior |
 | Animação da Unity (`AnimationClip`; testada em 2019) | Sim | Lugar, giro e tamanho de cada objeto; o resto só contado | GLB, sem a malha | Sim, as curvas que já existem e com a mesma duração |
 | Material e outros objetos da Unity | Só o tipo e o nome; do material, as texturas | **Não** | Não | Não |
 | Textura da Unreal em BC2 e BC6H | Sim | Igual | BC2: PNG ou DDS. BC6H: só DDS | Só um `.dds` pronto |
