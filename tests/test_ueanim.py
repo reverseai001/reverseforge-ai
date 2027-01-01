@@ -72,6 +72,7 @@ class Movement(unittest.TestCase):
         for order in (None,(1,2,0),(2,0,1)):
             b=self.several(b"a step"*5,own(),b"a sound"*7,order=order);self.assertEqual(ueanim.put(b,{}),b);now=ueanim.put(b,new,grow=ueanim.longer);by=len(now)-len(b);self.assertGreater(by,0);self.near(ueanim.read(now)["tracks"][1]["rotation"],new[4,"rotation"])
             z=uetex._zen(now);at=z["off"][2];got=[struct.unpack_from("<qq",now,at+72*i) for i in range(3)];part=[now[z["front"]+p:z["front"]+p+n] for p,n in got];self.assertEqual(now,self.several(*part,order=order));self.assertEqual((part[0],part[2]),(b"a step"*5,b"a sound"*7));self.assertEqual(len(part[1]),len(own())+by)
+            self.assertEqual(ueanim.put(b[:-4],new,grow=ueanim.longer),now[:-4])  # 5.8 has no mark at the end
             # a hole between two objects, and an object that says that it is larger than it is
             for to,n in ((0,1),(8,1)):
                 bad=bytearray(b);struct.pack_into("<q",bad,at+to,got[0][to//8]+n)

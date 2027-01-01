@@ -210,7 +210,9 @@ def longer(b,start,end,new):
         struct.pack_into("<Q",a,z["object"]+8,len(a)-z["front"])
     elif (z:=uetex._zen(b)):
         front=z["front"];at=z["off"][2];n,rest=divmod(z["off"][3]-at,72)
-        if z["levels"] or not n or rest or (r:=_room([struct.unpack_from("<qq",b,at+72*i) for i in range(n)],len(b)-front-4,start-front,end-front)) is None:return None
+        if z["levels"] or not n or rest:return None
+        rows=[struct.unpack_from("<qq",b,at+72*i) for i in range(n)];whole=sum(size for _,size in rows)
+        if uetex._less(z,b,whole) is None or (r:=_room(rows,whole,start-front,end-front)) is None:return None
         for i,to in [(r[0],8)]+[(i,0) for i in r[1]]:struct.pack_into("<q",a,at+72*i+to,struct.unpack_from("<q",b,at+72*i+to)[0]+by)
     else:return None
     a=bytes(a);return a if uetex.same_front(b,a) else None

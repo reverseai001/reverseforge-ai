@@ -90,6 +90,7 @@ class Larger(unittest.TestCase):
                     with self.subTest(form,away=away,by=by,**how):
                         small=loaded(form,away=away,**how);large=loaded(form,64<<by,32<<by,7+by,away+by if away else 0,seed=2,**how);self.assertEqual(assets.zen(small[0],{})["class"],"Texture2D")
                         self.assertEqual(uetex.resize(None,*small,uetex.dds(*large)),(None,*large));self.assertEqual(uetex.resize(None,*large,uetex.dds(*small)),(None,*small));self.assertTrue(uetex.same_front(small[0],large[0]))
+                        if how.get("late"):self.assertEqual(uetex.resize(None,small[0][:-4],small[1],uetex.dds(*large)),(None,large[0][:-4],large[1]))  # games of 5.8 have no mark at the end
         # One level stays one. Another object, or a length that is not the true one, and the asset is left alone.
         one=loaded("DXT5",levels=1);self.assertEqual(uetex.resize(None,*one,uetex.dds(*loaded("DXT5",128,64,8,seed=2)))[1:],loaded("DXT5",128,64,1,seed=2));a,bulk=loaded(away=2);z=uetex._zen(a);big=uetex.dds(*loaded(w=128,h=64,levels=8,seed=2))
         for at in (z["off"][2]+8,z["list"]+8,z["list"]+8+16,z["list"]+8+32*3):

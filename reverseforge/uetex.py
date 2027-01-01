@@ -147,6 +147,9 @@ def _zen(b):
             if end<=p<=off[0]-8 and p+8+struct.unpack_from("<Q",b,p)[0]==off[0] and (off[0]-p-8)%32==0:return {"front":front,"off":off,"places":[24+4*i for i in range(7)]+([at,at+4] if two else []),"list":p,"levels":(off[0]-p-8)//32,"each":45 if pad else 44}
     except struct.error:pass
     return None
+def _less(z,b,holds):
+    """How many bytes stand behind the last object of an asset of Unreal 5.3 and later, when its objects hold so many: 4, a mark, or none in games of 5.8. None when neither fits."""
+    rest=len(b)-z["front"]-holds;return rest if rest==0 or rest==4 and b[-4:]==b"\xc1\x83\x2a\x9e" else None
 def _early(b):
     """Where the lists in front of an asset are that Unreal Engine 5.0 to 5.2 loads from a container, when it holds one object that fills the rest of the file. They have no list of pixels. None in another form."""
     try:
@@ -182,7 +185,8 @@ def _loaded(z,b,t,new,wide,high,count,more):
     """(asset, .ubulk) in the form of a container. The list in front grows or shrinks with the levels, and every place behind it with the list."""
     form=t["format"];n=len(t["levels"]);off=z["off"];front=z["front"];export=off[2];no="This asset holds more than its texture, or lists in a form that is not known here. Its texture can only be changed for one of the same size"
     m=[m for m in re.finditer(rb"PF_(\w{1,40})\0",b) if m.start()>=front+40 and _u(b,m.start()-4)==len(m[0]) and m[1].decode()==form and struct.unpack_from("<III",b,m.start()-16)==(t["width"],t["height"],1) and struct.unpack_from("<ii",b,m.end())==(0,n)]
-    if len(m)!=1 or z["levels"]!=n or off[3]-off[2]!=72 or struct.unpack_from("<qq",b,export)!=(0,len(b)-front-4):raise ValueError(no)
+    first,holds=struct.unpack_from("<qq",b,export);less=_less(z,b,holds)
+    if len(m)!=1 or z["levels"]!=n or off[3]-off[2]!=72 or first or less is None:raise ValueError(no)
     i,begin=m[0].start(),m[0].end()+8;at=begin;marks=[];shown={}
     for k,(where,place,size_,w,h) in enumerate(t["levels"]):
         a,twice,long,mark,rest=struct.unpack_from("<qqqII",b,z["list"]+8+32*k)
@@ -197,7 +201,7 @@ def _loaded(z,b,t,new,wide,high,count,more):
         if k<far:fresh+=d
         else:mid+=d
         mid+=struct.pack("<III",*shown.get((w,h),(w,h)),1)
-    a=bytearray(b[:begin]+bytes(mid)+b[at:]);struct.pack_into("<II",a,i-16,wide,high);struct.pack_into("<i",a,begin-4,count);struct.pack_into("<q",a,i-40,begin+len(mid)+4-(i-40));struct.pack_into("<q",a,export+8,len(a)-front-4);wider=32*(count-n)
+    a=bytearray(b[:begin]+bytes(mid)+b[at:]);struct.pack_into("<II",a,i-16,wide,high);struct.pack_into("<i",a,begin-4,count);struct.pack_into("<q",a,i-40,begin+len(mid)+4-(i-40));struct.pack_into("<q",a,export+8,len(a)-front-less);wider=32*(count-n)
     for p in z["places"]:struct.pack_into("<i",a,p,struct.unpack_from("<i",a,p)[0]+wider)
     struct.pack_into("<I",a,4,front+wider);struct.pack_into("<I",a,20,_u(a,20)+z["each"]*(count-n))  # the second is how long the front was before it was made for a container
     a=bytes(a[:z["list"]])+struct.pack("<Q",len(rows))+bytes(rows)+bytes(a[off[0]:]);fresh=bytes(fresh);_reads(a,fresh,wide,high,stored)
