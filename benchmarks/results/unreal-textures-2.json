@@ -1,0 +1,634 @@
+{
+ "schema_version": 1,
+ "kind": "unreal-textures",
+ "total": {
+  "textures": 837,
+  "levels": 4349,
+  "with_ubulk": 72,
+  "same_bytes_again": 711,
+  "opened_by_pillow": 711,
+  "formats": {
+   "DXT5": 428,
+   "DXT1": 125,
+   "B8G8R8A8": 112,
+   "BC6H": 16,
+   "BC5": 14,
+   "BC7": 8,
+   "BC4": 8
+  },
+  "refused": {
+   "Only a flat texture with one picture can be changed here, no cube, array or volume": 36,
+   "The format of this texture (G8) is not handled here": 20,
+   "The format of this texture (FloatRGBA) is not handled here": 18,
+   "The levels of this texture do not lie in a way that is known here": 16,
+   "The format of this texture (G16) is not handled here": 8,
+   "The format of this texture (R16F) is not handled here": 8,
+   "The format of this texture (ASTC_6x6) is not handled here": 4,
+   "The format of this texture (ASTC_10x10) is not handled here": 2,
+   "The format of this texture (ASTC_12x12) is not handled here": 2,
+   "The format of this texture (ASTC_4x4) is not handled here": 2,
+   "The format of this texture (ASTC_8x8) is not handled here": 2,
+   "The format of this texture (ETC2_R11_EAC) is not handled here": 2,
+   "The format of this texture (ETC2_RG11_EAC) is not handled here": 2,
+   "The format of this texture (ETC2_RGB) is not handled here": 2,
+   "The format of this texture (ETC2_RGBA) is not handled here": 2
+  },
+  "changes": 10
+ },
+ "rows": [
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/AndroidPak/CUE4ParseFixtures-Android-Textures.pak",
+   "status": "read",
+   "version": "12",
+   "textures": 10,
+   "formats": {},
+   "refused": {
+    "The format of this texture (ASTC_10x10) is not handled here": 1,
+    "The format of this texture (ASTC_12x12) is not handled here": 1,
+    "The format of this texture (ASTC_4x4) is not handled here": 1,
+    "The format of this texture (ASTC_6x6) is not handled here": 2,
+    "The format of this texture (ASTC_8x8) is not handled here": 1,
+    "The format of this texture (ETC2_R11_EAC) is not handled here": 1,
+    "The format of this texture (ETC2_RG11_EAC) is not handled here": 1,
+    "The format of this texture (ETC2_RGB) is not handled here": 1,
+    "The format of this texture (ETC2_RGBA) is not handled here": 1
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.utoc",
+   "status": "This container is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key"
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.utoc",
+   "status": "read",
+   "version": "8",
+   "textures": 21,
+   "levels": 24,
+   "with_ubulk": 1,
+   "same_bytes_again": 9,
+   "opened_by_pillow": 9,
+   "formats": {
+    "DXT1": 3,
+    "BC5": 1,
+    "BC6H": 1,
+    "BC7": 1,
+    "B8G8R8A8": 1,
+    "DXT5": 1,
+    "BC4": 1
+   },
+   "refused": {
+    "The format of this texture (G16) is not handled here": 1,
+    "The format of this texture (FloatRGBA) is not handled here": 2,
+    "The levels of this texture do not lie in a way that is known here": 2,
+    "Only a flat texture with one picture can be changed here, no cube, array or volume": 4,
+    "The format of this texture (G8) is not handled here": 2,
+    "The format of this texture (R16F) is not handled here": 1
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Tagged/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.utoc",
+   "status": "read",
+   "version": "8",
+   "textures": 21,
+   "levels": 24,
+   "with_ubulk": 1,
+   "same_bytes_again": 9,
+   "opened_by_pillow": 9,
+   "formats": {
+    "BC5": 1,
+    "DXT1": 3,
+    "BC6H": 1,
+    "BC7": 1,
+    "B8G8R8A8": 1,
+    "DXT5": 1,
+    "BC4": 1
+   },
+   "refused": {
+    "The format of this texture (G8) is not handled here": 2,
+    "The format of this texture (G16) is not handled here": 1,
+    "The levels of this texture do not lie in a way that is known here": 2,
+    "Only a flat texture with one picture can be changed here, no cube, array or volume": 4,
+    "The format of this texture (R16F) is not handled here": 1,
+    "The format of this texture (FloatRGBA) is not handled here": 2
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.utoc",
+   "status": "This container is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key"
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.utoc",
+   "status": "read",
+   "version": "8",
+   "textures": 21,
+   "levels": 24,
+   "with_ubulk": 1,
+   "same_bytes_again": 9,
+   "opened_by_pillow": 9,
+   "formats": {
+    "DXT1": 3,
+    "BC5": 1,
+    "BC6H": 1,
+    "BC7": 1,
+    "B8G8R8A8": 1,
+    "DXT5": 1,
+    "BC4": 1
+   },
+   "refused": {
+    "The format of this texture (G16) is not handled here": 1,
+    "The format of this texture (FloatRGBA) is not handled here": 2,
+    "The levels of this texture do not lie in a way that is known here": 2,
+    "Only a flat texture with one picture can be changed here, no cube, array or volume": 4,
+    "The format of this texture (G8) is not handled here": 2,
+    "The format of this texture (R16F) is not handled here": 1
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/IoStore/Unversioned/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.utoc",
+   "status": "read",
+   "version": "8",
+   "textures": 21,
+   "levels": 24,
+   "with_ubulk": 1,
+   "same_bytes_again": 9,
+   "opened_by_pillow": 9,
+   "formats": {
+    "BC5": 1,
+    "DXT1": 3,
+    "BC6H": 1,
+    "BC7": 1,
+    "B8G8R8A8": 1,
+    "DXT5": 1,
+    "BC4": 1
+   },
+   "refused": {
+    "The format of this texture (G8) is not handled here": 2,
+    "The format of this texture (G16) is not handled here": 1,
+    "The levels of this texture do not lie in a way that is known here": 2,
+    "Only a flat texture with one picture can be changed here, no cube, array or volume": 4,
+    "The format of this texture (R16F) is not handled here": 1,
+    "The format of this texture (FloatRGBA) is not handled here": 2
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/OodleEncrypted/CUE4ParseFixtures-Legacy-Tagged-OodleEncrypted.pak",
+   "status": "The index of this package is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key"
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/Uncompressed/CUE4ParseFixtures-Legacy-Tagged-Uncompressed.pak",
+   "status": "read",
+   "version": "12",
+   "textures": 2,
+   "levels": 11,
+   "with_ubulk": 1,
+   "same_bytes_again": 2,
+   "opened_by_pillow": 2,
+   "formats": {
+    "BC6H": 1,
+    "DXT1": 1
+   },
+   "refused": {},
+   "change": {
+    "file": "Textures/T_Streaming.uexp",
+    "changed": [
+     "ubulk",
+     "uexp"
+    ],
+    "mean_difference_of_255": 1.95,
+    "original_untouched": true,
+    "repak": {
+     "status": "agrees",
+     "files": 3,
+     "compared": 3,
+     "same_content": 3
+    }
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Tagged/Zlib/CUE4ParseFixtures-Legacy-Tagged-Zlib.pak",
+   "status": "read",
+   "version": "12",
+   "textures": 2,
+   "levels": 11,
+   "with_ubulk": 1,
+   "same_bytes_again": 2,
+   "opened_by_pillow": 2,
+   "formats": {
+    "BC6H": 1,
+    "DXT1": 1
+   },
+   "refused": {},
+   "change": {
+    "file": "Textures/T_Streaming.uexp",
+    "changed": [
+     "ubulk",
+     "uexp"
+    ],
+    "mean_difference_of_255": 1.95,
+    "original_untouched": true,
+    "repak": {
+     "status": "agrees",
+     "files": 3,
+     "compared": 3,
+     "same_content": 3
+    }
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/OodleEncrypted/CUE4ParseFixtures-Legacy-Unversioned-OodleEncrypted.pak",
+   "status": "The index of this package is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key"
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/Uncompressed/CUE4ParseFixtures-Legacy-Unversioned-Uncompressed.pak",
+   "status": "read",
+   "version": "12",
+   "textures": 2,
+   "levels": 11,
+   "with_ubulk": 1,
+   "same_bytes_again": 2,
+   "opened_by_pillow": 2,
+   "formats": {
+    "BC6H": 1,
+    "DXT1": 1
+   },
+   "refused": {},
+   "change": {
+    "file": "Textures/T_Streaming.uexp",
+    "changed": [
+     "ubulk",
+     "uexp"
+    ],
+    "mean_difference_of_255": 1.95,
+    "original_untouched": true,
+    "repak": {
+     "status": "agrees",
+     "files": 3,
+     "compared": 3,
+     "same_content": 3
+    }
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE5_8/LegacyPak/Unversioned/Zlib/CUE4ParseFixtures-Legacy-Unversioned-Zlib.pak",
+   "status": "read",
+   "version": "12",
+   "textures": 2,
+   "levels": 11,
+   "with_ubulk": 1,
+   "same_bytes_again": 2,
+   "opened_by_pillow": 2,
+   "formats": {
+    "BC6H": 1,
+    "DXT1": 1
+   },
+   "refused": {},
+   "change": {
+    "file": "Textures/T_Streaming.uexp",
+    "changed": [
+     "ubulk",
+     "uexp"
+    ],
+    "mean_difference_of_255": 1.95,
+    "original_untouched": true,
+    "repak": {
+     "status": "agrees",
+     "files": 3,
+     "compared": 3,
+     "same_content": 3
+    }
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/AndroidPak/CUE4ParseFixtures-Android-Textures.pak",
+   "status": "read",
+   "version": "15",
+   "textures": 10,
+   "formats": {},
+   "refused": {
+    "The format of this texture (ASTC_10x10) is not handled here": 1,
+    "The format of this texture (ASTC_12x12) is not handled here": 1,
+    "The format of this texture (ASTC_4x4) is not handled here": 1,
+    "The format of this texture (ASTC_6x6) is not handled here": 2,
+    "The format of this texture (ASTC_8x8) is not handled here": 1,
+    "The format of this texture (ETC2_R11_EAC) is not handled here": 1,
+    "The format of this texture (ETC2_RG11_EAC) is not handled here": 1,
+    "The format of this texture (ETC2_RGB) is not handled here": 1,
+    "The format of this texture (ETC2_RGBA) is not handled here": 1
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.utoc",
+   "status": "This container is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key"
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.utoc",
+   "status": "read",
+   "version": "10",
+   "textures": 21,
+   "levels": 24,
+   "with_ubulk": 1,
+   "same_bytes_again": 9,
+   "opened_by_pillow": 9,
+   "formats": {
+    "DXT1": 3,
+    "BC5": 1,
+    "B8G8R8A8": 1,
+    "BC6H": 1,
+    "BC7": 1,
+    "DXT5": 1,
+    "BC4": 1
+   },
+   "refused": {
+    "The format of this texture (G16) is not handled here": 1,
+    "The format of this texture (G8) is not handled here": 2,
+    "Only a flat texture with one picture can be changed here, no cube, array or volume": 4,
+    "The format of this texture (FloatRGBA) is not handled here": 2,
+    "The levels of this texture do not lie in a way that is known here": 2,
+    "The format of this texture (R16F) is not handled here": 1
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Tagged/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.utoc",
+   "status": "read",
+   "version": "10",
+   "textures": 21,
+   "levels": 24,
+   "with_ubulk": 1,
+   "same_bytes_again": 9,
+   "opened_by_pillow": 9,
+   "formats": {
+    "DXT1": 3,
+    "BC5": 1,
+    "BC7": 1,
+    "B8G8R8A8": 1,
+    "BC6H": 1,
+    "DXT5": 1,
+    "BC4": 1
+   },
+   "refused": {
+    "The format of this texture (R16F) is not handled here": 1,
+    "The format of this texture (G16) is not handled here": 1,
+    "Only a flat texture with one picture can be changed here, no cube, array or volume": 4,
+    "The levels of this texture do not lie in a way that is known here": 2,
+    "The format of this texture (G8) is not handled here": 2,
+    "The format of this texture (FloatRGBA) is not handled here": 2
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/OodleEncrypted/CUE4ParseFixtures-Minimal-OodleEncrypted-Windows.utoc",
+   "status": "This container is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key"
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/Uncompressed/CUE4ParseFixtures-Minimal-Uncompressed-Windows.utoc",
+   "status": "read",
+   "version": "10",
+   "textures": 21,
+   "levels": 24,
+   "with_ubulk": 1,
+   "same_bytes_again": 9,
+   "opened_by_pillow": 9,
+   "formats": {
+    "DXT1": 3,
+    "BC5": 1,
+    "B8G8R8A8": 1,
+    "BC6H": 1,
+    "BC7": 1,
+    "DXT5": 1,
+    "BC4": 1
+   },
+   "refused": {
+    "The format of this texture (G16) is not handled here": 1,
+    "The format of this texture (G8) is not handled here": 2,
+    "Only a flat texture with one picture can be changed here, no cube, array or volume": 4,
+    "The format of this texture (FloatRGBA) is not handled here": 2,
+    "The levels of this texture do not lie in a way that is known here": 2,
+    "The format of this texture (R16F) is not handled here": 1
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/IoStore/Unversioned/Zlib/CUE4ParseFixtures-Minimal-Zlib-Windows.utoc",
+   "status": "read",
+   "version": "10",
+   "textures": 21,
+   "levels": 24,
+   "with_ubulk": 1,
+   "same_bytes_again": 9,
+   "opened_by_pillow": 9,
+   "formats": {
+    "DXT1": 3,
+    "BC5": 1,
+    "BC7": 1,
+    "B8G8R8A8": 1,
+    "BC6H": 1,
+    "DXT5": 1,
+    "BC4": 1
+   },
+   "refused": {
+    "The format of this texture (R16F) is not handled here": 1,
+    "The format of this texture (G16) is not handled here": 1,
+    "Only a flat texture with one picture can be changed here, no cube, array or volume": 4,
+    "The levels of this texture do not lie in a way that is known here": 2,
+    "The format of this texture (G8) is not handled here": 2,
+    "The format of this texture (FloatRGBA) is not handled here": 2
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/OodleEncrypted/CUE4ParseFixtures-Legacy-Tagged-OodleEncrypted.pak",
+   "status": "The index of this package is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key"
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/Uncompressed/CUE4ParseFixtures-Legacy-Tagged-Uncompressed.pak",
+   "status": "read",
+   "version": "15",
+   "textures": 2,
+   "levels": 11,
+   "with_ubulk": 1,
+   "same_bytes_again": 2,
+   "opened_by_pillow": 2,
+   "formats": {
+    "BC6H": 1,
+    "DXT1": 1
+   },
+   "refused": {},
+   "change": {
+    "file": "Textures/T_Streaming.uexp",
+    "changed": [
+     "ubulk",
+     "uexp"
+    ],
+    "mean_difference_of_255": 1.95,
+    "original_untouched": true,
+    "repak": {
+     "status": "agrees",
+     "files": 3,
+     "compared": 3,
+     "same_content": 3
+    }
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Tagged/Zlib/CUE4ParseFixtures-Legacy-Tagged-Zlib.pak",
+   "status": "read",
+   "version": "15",
+   "textures": 2,
+   "levels": 11,
+   "with_ubulk": 1,
+   "same_bytes_again": 2,
+   "opened_by_pillow": 2,
+   "formats": {
+    "BC6H": 1,
+    "DXT1": 1
+   },
+   "refused": {},
+   "change": {
+    "file": "Textures/T_Streaming.uexp",
+    "changed": [
+     "ubulk",
+     "uexp"
+    ],
+    "mean_difference_of_255": 1.95,
+    "original_untouched": true,
+    "repak": {
+     "status": "agrees",
+     "files": 3,
+     "compared": 3,
+     "same_content": 3
+    }
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/OodleEncrypted/CUE4ParseFixtures-Legacy-Unversioned-OodleEncrypted.pak",
+   "status": "The index of this package is encrypted. Only who holds its key by right can read it, and ReverseForge looks for no key"
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/Uncompressed/CUE4ParseFixtures-Legacy-Unversioned-Uncompressed.pak",
+   "status": "read",
+   "version": "15",
+   "textures": 2,
+   "levels": 11,
+   "with_ubulk": 1,
+   "same_bytes_again": 2,
+   "opened_by_pillow": 2,
+   "formats": {
+    "BC6H": 1,
+    "DXT1": 1
+   },
+   "refused": {},
+   "change": {
+    "file": "Textures/T_Streaming.uexp",
+    "changed": [
+     "ubulk",
+     "uexp"
+    ],
+    "mean_difference_of_255": 1.95,
+    "original_untouched": true,
+    "repak": {
+     "status": "agrees",
+     "files": 3,
+     "compared": 3,
+     "same_content": 3
+    }
+   }
+  },
+  {
+   "package": "FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures/UE6_0/LegacyPak/Unversioned/Zlib/CUE4ParseFixtures-Legacy-Unversioned-Zlib.pak",
+   "status": "read",
+   "version": "15",
+   "textures": 2,
+   "levels": 11,
+   "with_ubulk": 1,
+   "same_bytes_again": 2,
+   "opened_by_pillow": 2,
+   "formats": {
+    "BC6H": 1,
+    "DXT1": 1
+   },
+   "refused": {},
+   "change": {
+    "file": "Textures/T_Streaming.uexp",
+    "changed": [
+     "ubulk",
+     "uexp"
+    ],
+    "mean_difference_of_255": 1.95,
+    "original_untouched": true,
+    "repak": {
+     "status": "agrees",
+     "files": 3,
+     "compared": 3,
+     "same_content": 3
+    }
+   }
+  },
+  {
+   "package": "SwiftMJ__FirstGame/WindowsNoEditor/sidescroller/Content/Paks/sidescroller-WindowsNoEditor.pak",
+   "status": "read",
+   "version": "3",
+   "textures": 415,
+   "levels": 3275,
+   "with_ubulk": 0,
+   "same_bytes_again": 412,
+   "opened_by_pillow": 412,
+   "formats": {
+    "DXT1": 43,
+    "DXT5": 354,
+    "BC5": 2,
+    "B8G8R8A8": 13
+   },
+   "refused": {
+    "The format of this texture (G8) is not handled here": 2,
+    "Only a flat texture with one picture can be changed here, no cube, array or volume": 1
+   },
+   "change": {
+    "file": "Engine/Content/EngineResources/WhiteSquareTexture.uasset",
+    "changed": [
+     "uasset"
+    ],
+    "mean_difference_of_255": 0.0,
+    "original_untouched": true,
+    "repak": {
+     "status": "agrees",
+     "files": 1,
+     "compared": 1,
+     "same_content": 1
+    }
+   }
+  },
+  {
+   "package": "menchelab__vrnetzer_old/Executables/VRnetzer_full_executable/WindowsNoEditor/viveNet/Content/Paks/viveNet-WindowsNoEditor.pak",
+   "status": "read",
+   "version": "8",
+   "textures": 218,
+   "levels": 794,
+   "with_ubulk": 56,
+   "same_bytes_again": 211,
+   "opened_by_pillow": 211,
+   "formats": {
+    "DXT5": 66,
+    "DXT1": 50,
+    "B8G8R8A8": 91,
+    "BC5": 4
+   },
+   "refused": {
+    "Only a flat texture with one picture can be changed here, no cube, array or volume": 3,
+    "The format of this texture (G8) is not handled here": 2,
+    "The format of this texture (FloatRGBA) is not handled here": 2
+   },
+   "change": {
+    "file": "viveNet/Content/ui_models/symtex1.uexp",
+    "changed": [
+     "ubulk",
+     "uexp"
+    ],
+    "mean_difference_of_255": 0.2,
+    "original_untouched": true,
+    "repak": {
+     "status": "agrees",
+     "files": 3,
+     "compared": 3,
+     "same_content": 3
+    }
+   }
+  }
+ ]
+}

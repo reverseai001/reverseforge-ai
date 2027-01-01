@@ -2,7 +2,8 @@
 import io,os,random,struct,tempfile,unittest
 from pathlib import Path
 from unittest import mock
-from reverseforge import inside,repack,rework,uetex
+from reverseforge import assets,graphics,inside,repack,rework,uetex
+from tests.test_assets_old import header
 
 def asset(form="DXT1",w=64,h=32,levels=7,away=0,*,head=4,block=False,seed=1,front=b"name table",depth=1,end=0):
     """(.uexp, .ubulk): the first `away` levels in the .ubulk. head 4: the record of Unreal 5, 20: the one before it. block: small sizes written as 4."""
@@ -28,6 +29,49 @@ def older(form="DXT1",w=64,h=32,levels=7,away=0,*,deep=3,ends=False,block=False,
             b+=struct.pack("<III",max(4,x) if block else x,max(4,y) if block else y,1)[:4*deep]
         return b+(struct.pack("<I",0) if deep==3 else b"")+struct.pack("<II",11,0)+b"what else an asset says"
     return make(len(make(0)))+tail+b"\xc1\x83\x2a\x9e",bulk
+def whole(form="DXT5",w=64,h=32,levels=7,away=0,*,one=False,seed=1,pixels=None,name="T_Wall",others=()):
+    """{end: content} of a whole asset of Unreal Engine 4, each length and place in it with its true value. one: everything in the .uasset, the pixels at its end (4.7)."""
+    r=random.Random(seed);kind=f"PF_{form}\0".encode();rows=[(pixels or r.randbytes)(uetex.size(form,max(1,w>>i),max(1,h>>i))) for i in range(levels)];how={"form":-5,"exports":68} if one else {"more":1}
+    def make(start,size,front):
+        b=b"properties of it"+(struct.pack("<i",start-8) if one else struct.pack("<q",start-8))+struct.pack("<IIII",w,h,1,len(kind))+kind+struct.pack("<ii",0,levels);bulk=b"";tail=b""
+        for i,d in enumerate(rows):
+            x,y=max(1,w>>i),max(1,h>>i);out=i<away;b+=struct.pack("<4Iq",1,1 if one else 0x501 if out else 0x48,len(d),len(d),len(tail) if one else len(bulk)-start if out else front+len(b)+24)
+            if one:tail+=d
+            elif out:bulk+=d
+            else:b+=d
+            low=4 if uetex.FORMATS[form][0] else 1;b+=struct.pack("<III",max(low,x),max(low,y),1)[:8 if one else 12]
+        b+=(b"" if one else struct.pack("<I",0))+struct.pack("<II",9,0);top=bytearray(header(name=name,known=False,start=start,others=others,**how));at,wide=assets.lists(bytes(top))[1][0][4:];struct.pack_into("<2i" if wide==4 else "<2q",top,at,size,len(top));return bytes(top),b,tail,bulk
+    top,b,tail,_=make(0,0,0);start=len(top)+len(b);top,b,tail,bulk=make(start,len(b),len(top));end=b"\xc1\x83\x2a\x9e"
+    return {".uasset":top+b+tail+end} if one else {".uasset":top,".uexp":b+end,**({".ubulk":bulk} if away else {})}
+def grow(p,new):
+    one=".uexp" not in p;a,b,c=uetex.resize(None if one else p[".uasset"],p[".uasset" if one else ".uexp"],p.get(".ubulk",b""),new);return {".uasset":b} if one else {".uasset":a,".uexp":b,**({".ubulk":c} if c else {})}
+class Larger(unittest.TestCase):
+    def test_a_larger_texture_gives_the_asset_that_would_have_been_written_for_it(self):
+        """The asset of the small one, grown, is byte for byte the one that is written for the large one, and the other way round."""
+        for form in ("DXT1","DXT5","BC5","B8G8R8A8"):
+            for one,away,more in ((False,0,0),(False,2,1),(False,3,2),(True,0,0)):
+                by=max(1,more);small=whole(form,away=away,one=one);large=whole(form,64<<by,32<<by,7+by,away+by if away else 0,one=one,seed=2)
+                with self.subTest(form,one=one,away=away,by=by):
+                    dds=lambda p:uetex.dds(p[".uasset" if one else ".uexp"],p.get(".ubulk",b""));self.assertEqual(grow(small,dds(large)),large);self.assertEqual(grow(large,dds(small)),small);self.assertEqual(grow(small,dds(small)),small)
+    def test_colours_come_in_either_order(self):
+        big=whole("B8G8R8A8",128,64,8,seed=2);d=uetex.dds(big[".uexp"]);b=bytearray(d);struct.pack_into("<I",b,128,87);b[148:]=uetex._turned(d[148:]);small=whole("B8G8R8A8");self.assertEqual(grow(small,bytes(b)),big);self.assertEqual(grow(small,d),big)
+        # A texture without smaller levels gets none.
+        self.assertEqual(grow(whole(levels=1),uetex.dds(whole(w=128,h=64,levels=1,seed=2)[".uexp"])),whole(w=128,h=64,levels=1,seed=2))
+    def test_what_is_not_as_it_has_to_be_is_refused(self):
+        p=whole();want=whole(w=128,h=64,levels=8);new=uetex.dds(want[".uexp"]);other=lambda **k:uetex.dds(whole(**{"levels":8,**k})[".uexp"])
+        for bad,word in ((other(w=128,h=32),"2, 4 or more"),(other(w=96,h=48),"2, 4 or more"),(other(form="DXT1",w=128,h=64),"another format"),(other(w=128,h=64,levels=5),"5 levels"),(new[:-3],"cut off"),(b"x"*300,"another format")):
+            with self.assertRaisesRegex(ValueError,word):grow(p,bad)
+        two=whole(others=[("BodySetup","Body",1,0)])
+        with self.assertRaisesRegex(ValueError,"more than its texture"):grow(two,new)
+        at=assets.lists(p[".uasset"])[1][0][4]
+        for end,o in ((".uasset",at),(".uexp",16)):  # a length that is not the one of this file
+            x=bytearray(p[end]);x[o]^=1
+            with self.assertRaisesRegex(ValueError,"length in this asset"):grow({**p,end:bytes(x)},new)
+        r=random.Random(8)
+        for _ in range(400):
+            x={k:bytearray(v) for k,v in p.items()};y=x[r.choice((".uasset",".uexp"))];y[r.randrange(min(len(y),400))]=r.randrange(256)
+            try:grow({k:bytes(v) for k,v in x.items()},new)
+            except ValueError:pass
 class Levels(unittest.TestCase):
     def test_the_forms_of_unreal_4(self):
         """Found with two public games of Unreal 4, of which not one texture was read before."""
@@ -84,7 +128,18 @@ class Flow(unittest.TestCase):
         t=rework.plan(self.pak,"Own/T_Wall.uasset")["texture"];self.assertEqual((t["as"],t["width"],t["levels"],t["levels_in_ubulk"]),("bc3",64,7,2))
     def test_refused_and_nothing_left(self):
         out=self.dir/"Mod_P.pak"
-        for files,word in (({"Own/T_Wall.uasset":self.picture((32,32))},"size has to stay"),({"Own/T_Wall.uasset":self.picture(),"Own/T_Wall.uexp":self.picture()},"named twice")):
+        for files,word in (({"Own/T_Wall.uasset":self.picture((32,32))},"one of the same size"),({"Own/T_Wall.uasset":self.picture(),"Own/T_Wall.uexp":self.picture()},"named twice")):
             with self.assertRaisesRegex(ValueError,word):rework.patch(self.pak,out,files,authorized=True)
             self.assertFalse(out.exists())
+    def test_a_wish_for_larger_textures(self):
+        """A small package beside the one of the game, with the larger textures. What is drawn for one size, and what is not in the old form, stays."""
+        g=self.dir/"old.pak";soft=lambda n:(b"\x10\x84\x08\x42\0\0\0\0"*n)[:n];files={};put=lambda path,p:files.update({path+e:b for e,b in p.items()})
+        put("Own/Content/Wall/T_Wall",whole("DXT1",64,64,7,2,pixels=soft));put("Own/Content/UI/T_Wall_Button",whole("DXT1",64,64,7,pixels=soft));put("Own/Content/Wall/T_Two",whole("DXT1",64,64,7,pixels=soft,others=[("BodySetup","Body",1,0)]));put("Own/Content/Sea/T_Wave",whole("DXT1",64,64,7,pixels=soft));repack.make(g,files,"pak-8")
+        d=graphics.plan(g,"textures of the wall 2x",self.dir/"plan",authorized=True);self.assertEqual((d["textures"],sorted(x["why"][:30] for x in d["left_out"])),(1,["This asset holds more than its","part of the interface, which i"]));d=graphics.run(self.dir/"plan",authorized=True);out=Path(d["result"]["package"]);self.assertEqual((out.name,d["steps"][10]["state"]),("ReverseForge_P.pak","done"));self.assertIn("Copy ReverseForge_P.pak",d["result"]["install"][1])
+        pack=inside.PACKS["PAK"](out);got={r["path"]:b"".join(pack.pieces(r)) for r in pack.rows};self.assertEqual(set(got),{"Own/Content/Wall/T_Wall"+e for e in (".uasset",".uexp",".ubulk")});t=uetex.find(got["Own/Content/Wall/T_Wall.uexp"],len(got["Own/Content/Wall/T_Wall.ubulk"]));self.assertEqual((t["width"],len(t["levels"]),sum(x[0]=="bulk" for x in t["levels"])),(128,8,3))
+        # A thing that no file is named after is said, and not taken for all of them.
+        for wish in ("textures of the teapot 2x","texturas do bule 2x"):d=graphics.plan(g,wish,self.dir/wish[-9:-3].strip(),authorized=True);self.assertEqual(d["feasible"],"no",wish);self.assertIn("has a name with",d["steps"][4]["found"]["why"])
+        self.assertEqual(graphics.plan(g,"textures of the game 2x",self.dir/"all",authorized=True)["textures"],2)
+        with self.assertRaisesRegex(ValueError,"pack-edit --only-changed"):graphics.plan(g,"textures 2x",self.dir/"b",put={"Own/Content/Wall/T_Wall.uasset":self.picture()},authorized=True)
+        self.assertIn("2, 4 or more",rework.plan(g,"Own/Content/Wall/T_Wall.uasset")["texture"]["why"]);r=rework.patch(g,self.dir/"Big_P.pak",{"Own/Content/Sea/T_Wave.uasset":self.picture((256,256))},authorized=True);self.assertEqual(r["changed"][1]["texture"]["width"] if "texture" in r["changed"][1] else r["changed"][0]["texture"]["width"],256)
 if __name__=="__main__":unittest.main()

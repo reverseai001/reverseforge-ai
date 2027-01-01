@@ -2,13 +2,13 @@
 import random,struct,unittest
 from reverseforge import assets
 
-def header(cls="Texture2D",name="T_Wall",*,form=-7,more=0,imports=28,exports=104,others=(),known=True,flags=3,folder="None"):
+def header(cls="Texture2D",name="T_Wall",*,form=-7,more=0,imports=28,exports=104,others=(),known=True,flags=3,folder="None",start=0):
     """A .uasset of one asset (and others: (class, name, outer, marks)), with its lists one behind the other."""
     words=["None","Class","Package","/Script/Engine","/Game/Own/M_Wall",name];rows=[(cls,name,0,flags),*others];words+=[w for r in rows for w in r[:2] if w not in words];words=[*dict.fromkeys(words)];n=words.index;text=lambda s:struct.pack("<i",len(s)+1)+s.encode()+b"\0"
     names=b"".join(text(w)+(b"HASH" if form<-5 else b"") for w in words);classes=[*dict.fromkeys(r[0] for r in rows)];brought=[("Package","/Script/Engine"),("Package","/Game/Own/M_Wall"),*(("Class",c) for c in classes)]
     def make(at):
         b=b"\xc1\x83\x2a\x9e"+struct.pack("<3i",form,864 if known else 0,522 if known else 0)+(struct.pack("<i",1018) if form<=-8 else b"")+struct.pack("<i",0)+(b"H"*20+struct.pack("<i",999) if form<=-9 else b"")+struct.pack("<i",1 if known else 0)+((b"G"*16+struct.pack("<i",3)+(text("Own") if form==-5 else b"")) if known else b"")+(struct.pack("<i",999) if form>-9 else b"")+text(folder)
-        a=at+len(names);e=a+imports*len(brought);b+=struct.pack("<I2i",0x80000000,len(words),at)+struct.pack("<2i",0,0)*more+struct.pack("<5i",len(rows),e,len(brought),a,e+exports*len(rows))+b"\0"*40
+        a=at+len(names);e=a+imports*len(brought);b+=struct.pack("<I2i",0x80000000,len(words),at)+struct.pack("<2i",0,0)*more+struct.pack("<5i",len(rows),e,len(brought),a,e+exports*len(rows))+b"\0"*24+struct.pack("<q",start)+b"\0"*8
         return b
     b=make(len(make(0)))+names
     for k,w in brought:b+=struct.pack("<7i",n("/Script/Engine"),0,n(k),0,-1,n(w),0).ljust(imports,b"\0")

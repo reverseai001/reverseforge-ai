@@ -58,7 +58,7 @@ def advice(root,rows,goal,*,guard=(),seconds=5):
     # A bundle of Unity has to be unpacked to be listed, which takes too long for an answer.
     d["packages"]=[x for x in packs if x["kind"]!="UNITYFS"]
     if not _find(d,root,(),end):return {**out,**({"not_possible":no+d["not_possible"]} if d["steps"][0]["found"].get("packed_with_oodle") else {}),"packages":[{k:x[k] for k in ("path","kind","size")} for x in packs[:8]],"note":"Which package holds it was not seen from the lists"}
-    f=d["steps"][0]["found"];kind=f["kind"];job={"type":"package-graphics","params":{"wish":goal}} if way=="larger" and kind in repack.WRITES else {"type":"package-graphics","params":{"wish":goal,"put":{"PATH":"id of the changed file"}}} if kind in repack.WRITES else {"type":"package-change"}
+    f=d["steps"][0]["found"];kind=f["kind"];job={"type":"package-graphics","params":{"wish":goal}} if way=="larger" and kind in (*repack.WRITES,"PAK") else {"type":"package-graphics","params":{"wish":goal,"put":{"PATH":"id of the changed file"}}} if kind in repack.WRITES else {"type":"package-change"}
     return {**out,"package":f["package"],"kind":kind,"bytes":d["package"]["size"],"files":f["files"],"such_as":f["such_as"],"ask_with":"game_take","job":job,**({"not_looked_into":f["left"]} if f.get("left") else {})}
 def _packages(root,rows,most=MOST_PACKAGES):
     out=[]
@@ -131,7 +131,7 @@ def _classed(pack,path,what,names,end):
 def _find(d,root,pick,end=None):
     """The package that holds most of what was asked for, by the names in its index. Nothing is unpacked."""
     d["not_possible"]=[x for x in d["not_possible"] if x["what"]!=d["what"]]
-    what=d["what"];best=None;closed=[];left=0;want={p.replace("\\","/").casefold() for p in pick};writes=set(repack.WRITES)|(set() if d["way"]=="larger" else {"PAK","UTOC"})
+    what=d["what"];best=None;closed=[];left=0;lost=[];want={p.replace("\\","/").casefold() for p in pick};writes=set(repack.WRITES)|({"PAK"} if d["way"]=="larger" else {"PAK","UTOC"})
     for x in d["packages"]:
         if end and time.monotonic()>end:left+=1;continue
         try:pack=inside.PACKS[x["kind"]](root/x["path"])
@@ -144,12 +144,14 @@ def _find(d,root,pick,end=None):
             mine,guessed=_classed(pack,root/x["path"],what,mine,end)
             # Words that fit only other things are no words for this: all files of the kind are shown.
             if not mine and chosen and not end:mine,guessed=_classed(pack,root/x["path"],what,sorted((r["path"] for r in rows),key=first),end);chosen=False;nothing=subjects["only"];subjects={"only":[],"not":[]}
+        if d["way"]=="larger" and subjects.get("not_found"):lost=subjects["not_found"];continue
         sealed=[n for n in mine if n in shut];mine=[n for n in mine if n not in shut] or mine
         # What can be written goes before what can only be read, then the words of the wish, then the number of files.
         rank=(x["kind"] in writes,chosen or bool(want),len(sealed)<len(mine) or not sealed,len(mine))
         if mine and (best is None or rank>best[0]):best=(rank,x,mine,chosen or bool(want),subjects,sealed,guessed,nothing)
     if best is None:
         why="None of the packages holds a file with a name that fits"
+        if lost:why="No texture of this game has a name with: "+", ".join(lost)
         if what=="movement" and any(x["kind"] in ("PAK","UTOC") for x in d["packages"]):why="Movements of Unreal are not put back here"
         d["not_possible"].append({"what":d["what"],"why":why,"instead":["Change a texture or a model of this game instead"] if "Unreal" in why else ["Use other words, or none for all files"]+([closed[0]["why"]] if closed else [])});_step(d,"find","no",why=why,closed=closed[:10]);return False
     _,x,mine,chosen,subjects,sealed,guessed,nothing=best;found={"package":x["path"],"kind":x["kind"],"files":len(mine),"by_words":chosen,"subjects":subjects,"such_as":mine[:5],**({"words_without_a_file":nothing} if nothing else {}),**({"only_by_name":guessed} if guessed else {}),**({"packed_with_oodle":len(sealed)} if sealed else {})}

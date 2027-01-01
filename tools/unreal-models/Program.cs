@@ -1,8 +1,8 @@
 // Models, skeletons and animations out of a cooked game of Unreal, by CUE4Parse (Apache-2.0). A program of its own: the engine of ReverseForge starts it and reads what it wrote.
 //
-//   unreal-models PAKS --game GAME_UE5_8 --out FOLDER [--mappings FILE.usmap] [--global FILE.utoc] [--container FILE] [--only TEXT] [--exact PATH] [--first] [--list]
+//   unreal-models PAKS --game GAME_UE5_8 --out FOLDER [--mappings FILE.usmap] [--global FILE.utoc] [--container FILE] [--only TEXT] [--exact PATH] [--first] [--list] [--textures]
 //
-// FOLDER/models.json says what every asset holds and which files were written: .glb for meshes, .usda for animations. It opens no encrypted container and fetches nothing.
+// FOLDER/models.json says what every asset holds and which files were written: .glb for meshes, .usda for animations. With --textures it also tells every level of each flat texture: its size and the SHA-256 of its pixels as they are stored. It opens no encrypted container and fetches nothing.
 using System.Text.Json;
 using CUE4Parse.FileProvider;
 using CUE4Parse.FileProvider.Objects;
@@ -11,6 +11,7 @@ using CUE4Parse.UE4.Assets.Exports;
 using CUE4Parse.UE4.Assets.Exports.Animation;
 using CUE4Parse.UE4.Assets.Exports.SkeletalMesh;
 using CUE4Parse.UE4.Assets.Exports.StaticMesh;
+using CUE4Parse.UE4.Assets.Exports.Texture;
 using CUE4Parse.UE4.Objects.Core.Math;
 using CUE4Parse.UE4.Versions;
 using CUE4Parse_Conversion;
@@ -28,6 +29,7 @@ if (args.Length < 1 || output is null || !Enum.TryParse<EGame>(Told("--game"), o
 }
 var only = Told("--only") ?? "";
 var list = args.Contains("--list");
+var textures = args.Contains("--textures");
 var exact = Told("--exact");
 var container = Told("--container");
 var quality = args.Contains("--first") ? EMeshQuality.Highest : EMeshQuality.All;
@@ -73,6 +75,13 @@ object? About(UObject x) => x switch
     },
     USkeleton s => new { bones = s.ReferenceSkeleton.FinalRefBoneInfo.Select(b => new { name = b.Name.Text, parent = b.ParentIndex }).ToArray() },
     UAnimSequence a => new { frames = a.NumFrames, seconds = a.SequenceLength },
+    UTexture2D t => new
+    {
+        format = t.PlatformData.PixelFormat,
+        width = t.PlatformData.SizeX,
+        height = t.PlatformData.SizeY,
+        levels = t.PlatformData.Mips.Select(m => new { width = m.SizeX, height = m.SizeY, sha256 = m.BulkData?.Data is { } d ? Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(d)) : null }).ToArray()
+    },
     _ => null
 };
 
@@ -100,14 +109,14 @@ foreach (var file in all.Where(f => f.Extension is "uasset" && (exact is null ||
         try { one = package.ExportsLazy[i].Value; }
         catch (Exception e) { bad.Add(new { path = file.Path, export = i, error = Short(e) }); continue; }
         classes[one.ExportType] = classes.GetValueOrDefault(one.ExportType) + 1;
-        if (one is not (UStaticMesh or USkeletalMesh or USkeleton or UAnimSequence)) continue;
+        if (one is not (UStaticMesh or USkeletalMesh or USkeleton or UAnimSequence) && !(textures && one is UTexture2D)) continue;
         string[] files = [];
         string? error = null;
         object? about = null;
         try
         {
             about = About(one);
-            if (!list && one is not USkeleton)
+            if (!list && one is not (USkeleton or UTexture2D))
             {
                 var session = new ExportSession { MaxDegreeOfParallelism = 1 };
                 session.Add(one);

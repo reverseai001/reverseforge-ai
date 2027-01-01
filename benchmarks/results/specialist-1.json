@@ -1,0 +1,372 @@
+{
+ "game": "mathworks-robotics/autonomous-excavator",
+ "files": 7,
+ "without_a_reader_of_oodle": {
+  "wish": "change a 3D model of the excavator",
+  "found": {
+   "package": "AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.utoc",
+   "kind": "UTOC",
+   "files": 5,
+   "by_words": true,
+   "subjects": {
+    "only": [
+     "excavator"
+    ],
+    "not": []
+   },
+   "such_as": [
+    "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Boom-2_Mesh.uasset",
+    "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Bucket-2_Mesh.uasset",
+    "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Chassis_Primary_v2_PART-1_Mesh.uasset",
+    "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/ExcavatorBase-1_Mesh.uasset",
+    "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Stick-1_Mesh.uasset"
+   ],
+   "only_by_name": 5,
+   "packed_with_oodle": 5,
+   "why": "These files are packed with Oodle, a compression. Its reader is not on this computer"
+  },
+  "stopped_at": "find",
+  "by": "person",
+  "not_possible": [
+   {
+    "what": "model",
+    "why": "These files are packed with Oodle, a compression. Its reader is not on this computer",
+    "instead": [
+     "Install ooz, which is free: docs/PACOTES.md says how. Then ask for the next step again"
+    ]
+   }
+  ],
+  "states": {
+   "look": "done",
+   "know": "done",
+   "find": "no",
+   "take": "waiting",
+   "change": "waiting",
+   "plan": "waiting",
+   "keep": "waiting",
+   "make": "waiting",
+   "install": "waiting",
+   "see": "waiting",
+   "learn": "waiting"
+  },
+  "seconds": 0.2
+ },
+ "names_against_classes": {
+  "material": {
+   "something else": 205
+  },
+  "model": {
+   "model": 126
+  },
+  "movement": {
+   "something else": 6
+  },
+  "nothing": {
+   "something else": 92,
+   "texture": 53,
+   "model": 11
+  },
+  "other": {
+   "something else": 192,
+   "model": 55,
+   "texture": 8
+  },
+  "texture": {
+   "texture": 177,
+   "something else": 4
+  }
+ },
+ "the_same_case_with_the_reader": {
+  "stopped_at": "change",
+  "files": 5,
+  "not_possible": []
+ },
+ "a_model": {
+  "wish": "change a 3D model of the excavator",
+  "found": {
+   "package": "AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.utoc",
+   "kind": "UTOC",
+   "files": 5,
+   "by_words": true,
+   "subjects": {
+    "only": [
+     "excavator"
+    ],
+    "not": []
+   },
+   "such_as": [
+    "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Boom-2_Mesh.uasset",
+    "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Bucket-2_Mesh.uasset",
+    "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Chassis_Primary_v2_PART-1_Mesh.uasset",
+    "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/ExcavatorBase-1_Mesh.uasset",
+    "AutonomousExcavator/Content/ExcavatorDatasmithImport/MathScavator9000_flat/Geometries/Stick-1_Mesh.uasset"
+   ]
+  },
+  "taken": 5,
+  "changed": "Bucket-2_Mesh.glb",
+  "stopped_at": "see",
+  "by": "person",
+  "not_possible": [],
+  "states": {
+   "look": "done",
+   "know": "done",
+   "find": "done",
+   "take": "done",
+   "change": "done",
+   "plan": "done",
+   "keep": "done",
+   "make": "done",
+   "install": "done",
+   "see": "waiting",
+   "learn": "waiting"
+  },
+  "seconds": 30.9,
+  "retoc": {
+   "ended": 0,
+   "said": "verified"
+  },
+  "cue4parse_reads_what_was_asked": {
+   "places": 4.477293250574448e-08,
+   "uv": 0.0,
+   "normals": 0.004850149154663086
+  }
+ },
+ "a_texture": {
+  "wish": "edit the scaffolding texture",
+  "asked_to_choose_from": 15,
+  "found": {
+   "package": "AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.utoc",
+   "kind": "UTOC",
+   "files": 1,
+   "by_words": true,
+   "subjects": {
+    "only": [
+     "scaffolding"
+    ],
+    "not": []
+   },
+   "such_as": [
+    "AutonomousExcavator/Content/Construction_Site/Textures/T_scaffolding_01_BC.uasset"
+   ]
+  },
+  "taken": 1,
+  "changed": "T_scaffolding_01_BC.png",
+  "stopped_at": "see",
+  "by": "person",
+  "not_possible": [],
+  "states": {
+   "look": "done",
+   "know": "done",
+   "find": "done",
+   "take": "done",
+   "change": "done",
+   "plan": "done",
+   "keep": "done",
+   "make": "done",
+   "install": "done",
+   "see": "waiting",
+   "learn": "waiting"
+  },
+  "seconds": 3.1,
+  "retoc": {
+   "ended": 0,
+   "said": "verified"
+  }
+ },
+ "larger": {
+  "wish": "textures of the ground 2x",
+  "found": {
+   "package": "AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.utoc",
+   "kind": "UTOC",
+   "files": 18,
+   "by_words": true,
+   "subjects": {
+    "only": [
+     "ground"
+    ],
+    "not": []
+   },
+   "such_as": [
+    "AutonomousExcavator/Content/Construction_Site/Textures/Landscape/T_Ground_01_N.uasset",
+    "AutonomousExcavator/Content/RockyDesert/Textures/T_Cliff_Surface_alb.uasset",
+    "AutonomousExcavator/Content/RockyDesert/Textures/T_Cliff_Surface_h.uasset",
+    "AutonomousExcavator/Content/RockyDesert/Textures/T_Cliff_Surface_nm.uasset",
+    "AutonomousExcavator/Content/RockyDesert/Textures/T_RockSide_A1_mask.uasset"
+   ]
+  },
+  "stopped_at": "plan",
+  "by": "person",
+  "not_possible": [
+   {
+    "what": "plan",
+    "why": "Packages of this kind (UTOC) are read, but not written here. In a package of Unreal a texture can only be changed for one of the same size",
+    "instead": [
+     "pack-take --as png takes a texture out",
+     "pack-edit --only-changed makes a small package with a texture of the same size"
+    ]
+   }
+  ],
+  "states": {
+   "look": "done",
+   "know": "done",
+   "find": "done",
+   "plan": "no",
+   "keep": "waiting",
+   "make": "waiting",
+   "install": "waiting",
+   "see": "waiting",
+   "learn": "waiting"
+  },
+  "seconds": 0.5
+ },
+ "a_movement": {
+  "wish": "change an animation",
+  "found": {
+   "why": "Movements of Unreal are not put back here",
+   "closed": []
+  },
+  "stopped_at": "find",
+  "by": "person",
+  "not_possible": [
+   {
+    "what": "movement",
+    "why": "Movements of Unreal are not put back here",
+    "instead": [
+     "Change a texture or a model of this game instead"
+    ]
+   }
+  ],
+  "states": {
+   "look": "done",
+   "know": "done",
+   "find": "no",
+   "take": "waiting",
+   "change": "waiting",
+   "plan": "waiting",
+   "keep": "waiting",
+   "make": "waiting",
+   "install": "waiting",
+   "see": "waiting",
+   "learn": "waiting"
+  },
+  "seconds": 0.0
+ },
+ "unreal_4_7_texture": {
+  "wish": "edit the texture of the background",
+  "asked_to_choose_from": 9,
+  "found": {
+   "package": "WindowsNoEditor/sidescroller/Content/Paks/sidescroller-WindowsNoEditor.pak",
+   "kind": "PAK",
+   "files": 1,
+   "by_words": true,
+   "subjects": {
+    "only": [
+     "background"
+    ],
+    "not": []
+   },
+   "such_as": [
+    "sidescroller/Content/KenneySpritePack/Backgrounds/Textures/blue_desert.uasset"
+   ]
+  },
+  "taken": 1,
+  "changed": "blue_desert.png",
+  "stopped_at": "see",
+  "by": "person",
+  "not_possible": [],
+  "states": {
+   "look": "done",
+   "know": "done",
+   "find": "done",
+   "take": "done",
+   "change": "done",
+   "plan": "done",
+   "keep": "done",
+   "make": "done",
+   "install": "done",
+   "see": "waiting",
+   "learn": "waiting"
+  },
+  "seconds": 0.6
+ },
+ "unreal_4_2x_texture": {
+  "wish": "edit the texture of the controller",
+  "asked_to_choose_from": 30,
+  "found": {
+   "package": "Executables/VRnetzer_full_executable/WindowsNoEditor/viveNet/Content/Paks/viveNet-WindowsNoEditor.pak",
+   "kind": "PAK",
+   "files": 1,
+   "by_words": true,
+   "subjects": {
+    "only": [
+     "controller"
+    ],
+    "not": []
+   },
+   "such_as": [
+    "viveNet/Content/8strips.uasset"
+   ]
+  },
+  "taken": 1,
+  "changed": "8strips.png",
+  "stopped_at": "see",
+  "by": "person",
+  "not_possible": [],
+  "states": {
+   "look": "done",
+   "know": "done",
+   "find": "done",
+   "take": "done",
+   "change": "done",
+   "plan": "done",
+   "keep": "done",
+   "make": "done",
+   "install": "done",
+   "see": "waiting",
+   "learn": "waiting"
+  },
+  "seconds": 2.1
+ },
+ "unreal_4_2x_model": {
+  "wish": "change the 3D model of the controller",
+  "found": {
+   "package": "Executables/VRnetzer_full_executable/WindowsNoEditor/viveNet/Content/Paks/viveNet-WindowsNoEditor.pak",
+   "kind": "PAK",
+   "files": 1,
+   "by_words": true,
+   "subjects": {
+    "only": [
+     "controller"
+    ],
+    "not": []
+   },
+   "such_as": [
+    "viveNet/Content/assetsVive/vr_controller_vive_1_5.uasset"
+   ]
+  },
+  "taken": 1,
+  "changed": "vr_controller_vive_1_5.glb",
+  "stopped_at": "see",
+  "by": "person",
+  "not_possible": [],
+  "states": {
+   "look": "done",
+   "know": "done",
+   "find": "done",
+   "take": "done",
+   "change": "done",
+   "plan": "done",
+   "keep": "done",
+   "make": "done",
+   "install": "done",
+   "see": "waiting",
+   "learn": "waiting"
+  },
+  "seconds": 2.7,
+  "cue4parse_reads_what_was_asked": {
+   "places": 3.7977703041909315e-06,
+   "uv": 0.0,
+   "normals": 0.006224989891052246
+  }
+ }
+}

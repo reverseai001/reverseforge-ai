@@ -134,8 +134,9 @@ def zen(b,known):
     if out["what"]=="texture":out|=pixels(b,size) or {}
     return out
 def _what(c):return "texture" if re.match(r"(Volume)?Texture|CurveLinearColorAtlas|LightMapTexture|ShadowMapTexture",c) and "Collection" not in c else "material" if c.startswith(("Material","SubsurfaceProfile")) else "model" if c in ("StaticMesh","SkeletalMesh","GeometryCollection","DynamicMesh","GeometryCache") else "map" if c=="World" else "sound" if c.startswith(("Sound","MetaSound")) else "asset"
-def old(b):
-    """An asset in the form of Unreal Engine 4, which 5 still writes into a .pak: its class and what it needs. A published game leaves the version out, so the lists are found by how they close: each begins where the one before it ends."""
+def lists(b):
+    """The lists in front of an asset in the form of Unreal Engine 4, which 5 still writes into a .pak. A published game leaves the version out, so the lists are found by how they close: each begins where the one before it ends.
+    (what it brings: [(kind, name)], its objects: [(name, class, what it lies in, marks, where its size stands, in how many bytes)]), or None."""
     u=lambda o:struct.unpack_from("<i",b,o)[0]
     def text(o):
         n=u(o)
@@ -166,11 +167,16 @@ def old(b):
         else:return None
         name=lambda o:names[k] if 0<=(k:=u(o))<count else "?";brought=[(name(far+j*long+8),name(far+j*long+20)) for j in range(theirs)];own_=[]
         for j in range(ours):
-            e=own+j*size;late=4 if size>72 else 0;c=u(e);own_.append((name(e+12+late),brought[-c-1][1] if 0<-c<=theirs else None,u(e+8+late),u(e+20+late)))
+            e=own+j*size;late=4 if size>72 else 0;c=u(e);own_.append((name(e+12+late),brought[-c-1][1] if 0<-c<=theirs else None,u(e+8+late),u(e+20+late),e+24+late,8 if late else 4))
     except (ValueError,struct.error,IndexError):return None
+    return brought,own_
+def old(b):
+    """An asset in the form of Unreal Engine 4: its class and what it needs."""
+    if (r:=lists(b)) is None:return None
+    brought,own_=r
     # What others may use (public) and what stays by itself (standalone) is the asset; its parts lie in it.
     top=[x for x in own_ if x[2]==0];main=top[0] if len(top)==1 else next((x for x in top if x[3]&3==3),None) or next((x for x in top if (x[1] or "").endswith("GeneratedClass")),None);c=main[1] if main else None
-    out={"what":_what(c or ""),"by":"the lists of a .uasset of Unreal Engine 4 and 5","class":c,"objects":ours};needs=[n for k,n in brought if k=="Package" and not n.startswith("/Script/")]
+    out={"what":_what(c or ""),"by":"the lists of a .uasset of Unreal Engine 4 and 5","class":c,"objects":len(own_)};needs=[n for k,n in brought if k=="Package" and not n.startswith("/Script/")]
     if needs:out["needs"]=needs[:60]
     if out["what"]=="texture":out|=pixels(b) or {}
     return out

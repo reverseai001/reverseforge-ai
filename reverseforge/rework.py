@@ -35,12 +35,19 @@ def _one(path,name):
     if hits[0]["size"]>MOST_FILE:raise ValueError("This file is too large to be changed here")
     return kind,hits[0],b"".join(pack.pieces(hits[0]))
 _PARTS=(".uasset",".uexp",".ubulk")
-def _unreal(path,name):
+def parts_of(pack):
+    """{name without its end: rows} of the assets of an Unreal package, for who asks for many of them."""
+    out={}
+    for r in pack.rows:
+        a,_,e=studies.plain(r["path"]).rpartition(".")
+        if e in ("uasset","uexp","ubulk","uptnl"):out.setdefault(a,[]).append(r)
+    return out
+def _unreal(path,name,pack=None,known=None):
     """{end: (path in the package, content)} of the files that make one asset of Unreal Engine, or None when the name is no such file."""
     stem,end=studies.plain(name).rpartition(".")[::2]
     if "."+end not in _PARTS:return None
-    pack=inside.PACKS[inside.pack_kind(path)](Path(path));out={}
-    for r in pack.rows:
+    pack=pack or inside.PACKS[inside.pack_kind(path)](Path(path));out={}
+    for r in pack.rows if known is None else known.get(stem,()):
         a,_,e=studies.plain(r["path"]).rpartition(".")
         if a!=stem or e not in ("uasset","uexp","ubulk","uptnl"):continue
         if e=="uptnl":raise ValueError("A texture with optional levels (.uptnl) is not handled here")
@@ -174,19 +181,25 @@ def plan(path,name,*,beside=(),shared=None):
     if not out["written"]:out["why_not"]=f"Packages of this kind ({kind}) are read, but not written here"+(". A new small package with only the changed files can be made (--only-changed)" if kind in repack.MAKES else "")
     if row.get("fixed"):out["written"]=False;out["why_not"]="This texture is not changed: "+row["fixed"]
     if row.get("same_size"):out["same_size"]=row["same_size"]
-    if is_.get("what")=="texture":
+    if is_.get("what")=="texture" and not studies.plain(name).endswith(_PARTS):
         f=_form(b) if b[:4]==b"DDS " else None
         if b[:4] in (cr2w.MAGIC,phyre.MAGIC):
             try:f=_form(_dds(b))
             except ValueError:pass
         out["texture"]={"as":f[0],"header":f[1],"for":_swapped(row) or guess(name,f[0]),"complete_mipmaps":is_["mips"]>=max(is_["width"],is_["height"]).bit_length()} if f else {"as":None,"why":"A picture cannot be turned into this format here. A finished .dds can be put in"}
     elif parts:=_unreal(path,name):
-        try:_,a,bulk=_pixels(parts);t=uetex.find(a,len(bulk));out["texture"]={"as":uetex.FORMATS[t["format"]][1],"format":t["format"],"width":t["width"],"height":t["height"],"levels":len(t["levels"]),"levels_in_ubulk":sum(x[0]=="bulk" for x in t["levels"]),"for":guess(name,uetex.FORMATS[t["format"]][1]),"why":"The new picture needs the same width and height"}
+        try:end,a,bulk=_pixels(parts);t=uetex.find(a,len(bulk));out["texture"]={"as":uetex.FORMATS[t["format"]][1],"format":t["format"],"width":t["width"],"height":t["height"],"levels":len(t["levels"]),"levels_in_ubulk":sum(x[0]=="bulk" for x in t["levels"]),"for":guess(name,uetex.FORMATS[t["format"]][1]),"why":_sizes(parts,end,a,bulk)}
         except ValueError as e:out["texture"]={"as":None,"why":str(e)}
     if "texture" in out:
         slot=_slot(path,name,out["used_by"]) if kind!="UNITYFS" else _said(inside.PACKS[kind](path).uses().get(row["path"]),row);names=purpose.sources();kin=purpose.families((x["path"] for x in s["rows"]),names);a=purpose.tell(shown,slot=slot,known=names,family=purpose.plain(shown) in kin,format=out["texture"].get("as"),engine={"BSA":"creation","BA2":"creation","UNITYFS":"unity","RDAR":"redengine"}.get(kind));out["texture"]["purpose"]={k:a[k] for k in ("purpose","trust","by","against") if a[k]}
     if not out["used_by"]:out["note"]="No file of this package names it in a way that is read here. That is no proof that nothing uses it: plugins, the game itself or another package may."
     return out
+def _sizes(parts,end,b,bulk):
+    try:uetex.resize(parts[".uasset"][1] if end==".uexp" else None,b,bulk,uetex.dds(b,bulk));return "The new picture needs the same width and height, or 2, 4 or more times both"
+    except ValueError:return "The new picture needs the same width and height"
+def small(version):
+    """The form of repack for a small package beside one of this version of Unreal, or None."""
+    form="pak-"+("11" if version in ("11","12","13","14","15") else version);return form if form in repack.FORMS else None
 def texture(source,old,name,*,use=None,mips=None,flip=False):
     """(bytes of a .dds, facts) of a picture, in the format, the header and the marks of the texture that it replaces."""
     f=_form(old)
@@ -245,13 +258,17 @@ def _new(path,files,use,mips):
         new[row["path"]]=b
     return new,rows
 def _asset(parts,source,name,use,mips):
-    """[(path, content before, content now, facts of the texture or None)] of an asset of Unreal Engine whose texture changes. Its size, format and levels stay. A model keeps its vertices."""
+    """[(path, content before, content now, facts of the texture or None)] of an asset of Unreal Engine whose texture changes. Its format stays, and its size too unless the asset is in the form of Unreal 4. A model keeps its vertices."""
     if source.suffix.lower()==".glb":
         now,said=uemesh.put({k:b for k,(_,b) in parts.items()},source.read_bytes());end=".uexp" if ".uexp" in parts else ".uasset";return [(p,was,now[e],{"what":"model","model":said} if e==end else None) for e,(p,was) in sorted(parts.items())]
     end,b,bulk=_pixels(parts);old=uetex.dds(b,bulk);is_=assets.dds(old)
     if source.suffix.lower()==".dds":new=source.read_bytes();facts={}
     else:new,facts=texture(source,old,name,use=use,mips=True if is_["mips"]>1 else False)
-    now=dict(zip((end,".ubulk"),uetex.put(b,bulk,new)));facts={**facts,**{k:is_[k] for k in ("format","width","height","mips")}}
+    size=assets.dds(new) or {};grown=(size.get("width"),size.get("height"))!=(is_["width"],is_["height"])
+    if grown:
+        head,a,c=uetex.resize(parts[".uasset"][1] if end==".uexp" else None,b,bulk,new);now={end:a,".ubulk":c,**({".uasset":head} if head is not None else {})};is_=assets.dds(uetex.dds(a,c))
+    else:now=dict(zip((end,".ubulk"),uetex.put(b,bulk,new)))
+    facts={**facts,**{k:is_[k] for k in ("format","width","height","mips")}}
     return [(p,was,now.get(e,was),facts if e==end else None) for e,(p,was) in sorted(parts.items())]
 def _run(job,path,out,files,use,mips,authorized,write,shared=None):
     if not authorized:raise ValueError("Explicit authorization required")
@@ -287,8 +304,7 @@ def _patch(path,out,new,s):
     if s["package"]=="UTOC":return uesmall.make(path,out,new)
     if s["package"]=="PAK":
         # Engines read the older versions too. Version 11 is the last one that repak writes, so the last one that could be held against it byte by byte.
-        form="pak-"+("11" if v in ("11","12","13","14","15") else v)
-        if form not in repack.FORMS:raise ValueError(f"A new package of version {v} is not written here")
+        if (form:=small(v)) is None:raise ValueError(f"A new package of version {v} is not written here")
         if not out.stem.endswith("_P"):raise ValueError("The name of a package that goes before the ones of the game ends with _P, for example Meu_mod_P.pak")
         return repack.make(out,new,form,mount=inside.PACKS["PAK"](path).about["mount"])
     if s["package"]=="RDAR":return repack.make(out,new,"archive-12")
