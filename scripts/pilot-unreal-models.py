@@ -12,7 +12,7 @@ from collections import Counter
 from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
-from reverseforge import gltf
+from reverseforge import gltf,uenames
 EXE=("https://media.githubusercontent.com/media/mathworks-robotics/autonomous-excavator/aa35f433319895b3dbea0352a5c9495a23ef4c8e/Unreal/Build/Windows/AutonomousExcavator/Binaries/Win64/AutonomousExcavator-Win64-Shipping.exe","b08a5292f49dcf35d2d1a1c4e42afa8201d0ee1d780d92b43fb030d03bef8acf")
 CUE="https://raw.githubusercontent.com/FabianFG/CUE4Parse/ac8482f23c91523823581990b7c150f9830c8301/CUE4Parse.Tests/Fixtures/";CAD="https://raw.githubusercontent.com/mathworks-robotics/autonomous-excavator/aa35f433319895b3dbea0352a5c9495a23ef4c8e/ExcavatorCADFiles/URDF_MathScavator9000_flat/MathScavator9000_flat/meshes/"
 MORE={"UE5_8.usmap":(CUE+"UE5_8/Mappings/CUE4ParseFixtures-Uncompressed.usmap","c021cbf3fb5539453deaea795ad9fa1ca15e84e21302cee46424add4792ddf0d"),"UE6_0.usmap":(CUE+"UE6_0/Mappings/CUE4ParseFixtures-Uncompressed.usmap","70323515a6289faa063493ddd6d4f538c6bea4b8dce3b548b7abe73166aa9ebd"),
@@ -60,10 +60,10 @@ def main():
     if o.marauder:
         t=time.monotonic();r=subprocess.run([o.marauder,"generate",str(o.folder/program),"--paks",str(dig),"-o",str(o.folder/"found.usmap"),"--report",str(o.folder/"found.json")],capture_output=True,text=True,timeout=900);found={"ended":r.returncode,"seconds":round(time.monotonic()-t,1),"said":(r.stdout+r.stderr)[-2500:]};print(found["said"],flush=True)
         if (o.folder/"found.usmap").is_file():runs.append(("excavator with the list out of its program",[dig,"--game","GAME_UE5_1","--mappings",o.folder/"found.usmap"]))
-    # a game of Unreal 5.0 with enemies that have bones and move. Its program is not public, so the lists of two other versions are tried: what Unreal wrote about each model says which reads it right
-    siege=next(o.folder.rglob("OrigamiSiege-Windows.utoc")).parent
-    for n in ("found.usmap","UE5_8.usmap"):
-        if (o.folder/n).is_file():runs.append((f"siege with {n}",[siege,"--game","GAME_UE5_0","--mappings",o.folder/n]))
+    # A game of Unreal 5.0 with enemies that have bones and move. Its program is not public: read with the list of the excavator as it is, and without what came after 5.0.
+    if (o.folder/"found.usmap").is_file():
+        siege=next(o.folder.rglob("OrigamiSiege-Windows.utoc")).parent;(o.folder/"fitted-5.0.usmap").write_bytes(uenames.fitted((o.folder/"found.usmap").read_bytes(),"5.1","5.0"))
+        for n in ("found","fitted-5.0"):runs.append((f"siege with {n}",[siege,"--game","GAME_UE5_0","--mappings",o.folder/(n+".usmap")]))
     result=[];seen={};shapes={}
     for name,args in runs:
         t=time.monotonic();to=o.folder/"out"/name.replace(" ","_");env={**os.environ};env.pop("REVERSEFORGE_OODLE",None)

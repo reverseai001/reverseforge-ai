@@ -14,6 +14,8 @@ ABOUT={"bounds":{"origin":[50,150,100],"extent":[50,150,100]},"materials":["Pain
 FAKE='''import json,sys
 from pathlib import Path
 a=sys.argv[1:];o=Path(a[a.index("--out")+1]);j=json.loads(Path(__file__).with_name("say.json").read_text());Path(__file__).with_name("asked.json").write_text(json.dumps(a))
+if j.get("needs_list") and "--mappings" not in a:j.update(models=[],not_read=[{"path":"x","error":"MappingException: Package has unversioned properties"}])
+if "--mappings" in a:Path(__file__).with_name("given.usmap").write_bytes(Path(a[a.index("--mappings")+1]).read_bytes())
 if j.get("glb"):(o/"m.glb").write_bytes(bytes.fromhex(j["glb"]))
 (o/"models.json").write_text(json.dumps({"models":j["models"],"not_read":j.get("not_read",[])}))'''
 NAMES='''import json,sys
@@ -58,6 +60,18 @@ class Models(Base):
         with self.assertRaisesRegex(ValueError,"Which version"):um.to_glb(self.pak,NAME)
         with self.assertRaisesRegex(ValueError,"like 4.27"):um.to_glb(self.pak,NAME,engine="5.1 --out /")
         self.assertIn("in the files",um.to_glb(self.pak,NAME,engine="5.1")[1]["names_of_properties"])
+    def test_a_game_without_its_program_borrows_the_list_of_another(self):
+        """The list of the same version as it is, that of a measured one without what came later, and no other."""
+        from reverseforge import uenames
+        from tests.test_uenames import usmap
+        self.exe.unlink();self.say(needs_list=True);keep=self.dir/"home/unreal-names";keep.mkdir(parents=True);b=usmap()
+        with self.assertRaisesRegex(ValueError,"marauder"):um.to_glb(self.pak,NAME,engine="5.0")
+        (keep/"aa.usmap").write_bytes(b);(keep/"aa.json").write_text(json.dumps({"engine":"5.1","by":"marauder"}));(keep/"bb.json").write_text("[]")
+        r=um.to_glb(self.pak,NAME,engine="5.0")[1];self.assertIn("another game of Unreal 5.1 on this computer, without what 5.0",r["names_of_properties"]);self.assertEqual((self.at/"given.usmap").read_bytes(),uenames.List(b).without(uenames.LATER["5.1","5.0"]))
+        r=um.to_glb(self.pak,NAME,engine="5.1")[1];self.assertEqual((r["names_of_properties"],(self.at/"given.usmap").read_bytes()),("from another game of Unreal 5.1 on this computer",b))
+        with self.assertRaisesRegex(ValueError,"marauder"):um.to_glb(self.pak,NAME,engine="5.4")
+        self.say(about={**ABOUT,"levels":[{**ABOUT["levels"][0],"triangles":3}]},needs_list=True)
+        with self.assertRaisesRegex(ValueError,"Unreal says 3"):um.to_glb(self.pak,NAME,engine="5.0")
     def test_two_programs_are_no_guess(self):
         self.assertEqual(um.program(self.pak),self.exe);(self.exe.parent/"Other-Win64-Shipping.exe").write_bytes(b"MZ");self.assertIsNone(um.program(self.pak));self.assertIsNone(um.program(self.dir/"lose.pak"))
     def test_the_line_of_the_program(self):

@@ -6,6 +6,8 @@ Only lists that are not compressed are read, which is how marauder writes them. 
 import struct
 
 KINDS=("Byte","Bool","Int","Float","Object","Name","Delegate","Double","Array","Struct","Str","Text","Interface","MulticastDelegate","WeakObject","LazyObject","AssetObject","SoftObject","UInt64","UInt32","UInt16","Int64","Int16","Int8","Map","Set","Enum","FieldPath","Optional","Utf8Str","AnsiStr")
+# {(version of a list, version of a game): {class: properties that the game does not have}}. Only what was measured (scripts/study-unreal-names.py, one public game of 5.0).
+LATER={("5.1","5.0"):{"SkeletalMesh":("MinQualityLevelLOD",),"AnimSequenceBase":("bLoop",)}}
 class List:
     def __init__(self,b):
         try:self._open(b)
@@ -63,6 +65,10 @@ class List:
             out+=struct.pack("<iiHH",*c["_"],c["count"]-len(away),len(rows))+b"".join(struct.pack("<H",r["place"]-sum(a<r["place"] for a in away))+r["_"] for r in rows)
         if set(drop)-set(self.order):raise ValueError("This list has no class "+", ".join(sorted(set(drop)-set(self.order))))
         body=self.front+struct.pack("<I",len(self.order))+bytes(out)+self.behind;return self.before+struct.pack("<II",len(body),len(body))+body
+def fitted(b,theirs,ours):
+    """The list of one version of Unreal as a game of another version needs it, or None when that was never measured. Models without bones are read the same with both."""
+    if theirs==ours:return b
+    drop=LATER.get((theirs,ours));return List(b).without(drop) if drop else None
 def filled(b,at):
     """(the places of its class that an object fills, those of them that hold nothing but zero, where the values begin)."""
     out=[];zero=[];place=0;bits=[]

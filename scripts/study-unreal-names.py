@@ -19,6 +19,10 @@ def main():
         except (OSError,ValueError):return []
         for x in rows:x["files"]=[to/f for f in x["files"]]
         return rows
+    def both(t):
+        d={k:list(v) for k,v in drop.items()}
+        for c,n in t:d.setdefault(c,[]).append(n)
+        return d
     def bones(x):b=(x["about"] or {}).get("bones") or [];return len(b) if b and b[0]["parent"]==-1 and all(0<=y["parent"]<i for i,y in enumerate(b) if i) else 0
     def fine(x):
         d=x["about"] or {}
@@ -39,15 +43,16 @@ def main():
                 row["fills"].append({"at":begin,"places":f[:80],"zero":z[:80],"values":b[v:v+400].hex()})
     drop={};stop=time.monotonic()+60*o.minutes
     for kind in ("Skeleton","SkeletalMesh","AnimSequence"):
-        want=sum(k==kind for k in paths.values());own=[r["name"] for r in names.classes[kind]["rows"]];good=[];most=(0,[]);done=0
+        want=sum(k==kind for k in paths.values());own=list(dict.fromkeys((c,n) for c,n,_ in names.places(kind) if n))  # of the classes above it too;good=[];most=(0,[]);done=0
         for many in (0,1,2):
             tries=[list(t) for t in itertools.combinations(own,many)]
-            def go(t):return (t,sum(x["kind"]==kind and fine(x) for x in read({**drop,kind:t}))) if time.monotonic()<stop else (t,None)
+            def go(t):return (t,sum(x["kind"]==kind and fine(x) for x in read(both(t)))) if time.monotonic()<stop else (t,None)
             with ThreadPoolExecutor(4) as pool:got=list(pool.map(go,tries))
             done+=sum(n is not None for _,n in got);good=[t for t,n in got if n==want>0];most=max([most,*((n or 0,t) for t,n in got)],key=lambda x:x[0])
             if good:break
         end["tries"][kind]={"assets":want,"tried":done,"all_read":good[:40],"most_read":most};print(kind,json.dumps(end["tries"][kind]),flush=True)
-        if good:drop[kind]=good[0]
+        told=[tuple(x) for x in good if all(n in uenames.LATER.get(("5.1","5.0"),{}).get(c,()) for c,n in x)]
+        if good:drop=both((told or good)[0])
     end["taken_out"]=drop;last=read(drop);end["read_in_the_end"]=[{"kind":x["kind"],"fine":fine(x),"bones":bones(x),"error":x["error"],"notes":x.get("notes"),**{k:v for k,v in (x["about"] or {}).items() if k in ("levels","frames","seconds","bounds")}} for x in last if x["kind"] in known]
     if o.fitted:o.fitted.write_bytes(names.without(drop))
     o.out.write_text(json.dumps(end,indent=1,default=str)+"\n",encoding="utf-8",newline="\n");print(json.dumps({"taken_out":drop,"read":end["read_in_the_end"]},indent=1,default=str))

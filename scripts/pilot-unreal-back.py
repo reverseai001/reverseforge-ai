@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
-from reverseforge import gltf,inside,nif,rework,uemesh,uesmall,uestore
+from reverseforge import gltf,inside,nif,rework,uemesh,uenames,uesmall,uestore
 def read(tool,folder,to,game,*more,oodle=None):
     r=subprocess.run(["dotnet",str(tool),str(folder),"--game",game,"--first","--out",str(to),*map(str,more)],capture_output=True,text=True,env={**os.environ,**({"REVERSEFORGE_OODLE":str(oodle.resolve())} if oodle else {})},timeout=900)
     if not (to/"models.json").is_file():raise SystemExit("the reader failed: "+(r.stderr or r.stdout)[-900:])
@@ -120,9 +120,18 @@ def epic(fix):
         d=fix/e/"Patch/IoStore";theirs=uestore.Pack(d/"CUE4ParseFixtures-PatchBase_0_P.utoc");k=next(r for r in theirs.rows if r["path"].startswith("(no name)"));want=b"".join(theirs.pieces(k));base=uestore.Pack(d/"CUE4ParseFixtures-PatchBase.utoc");h=uesmall._Header(b"".join(base.pieces(next(r for r in base.rows if r["path"].startswith("(no name)")))))
         mine=h.small(struct.unpack_from("<Q",want,8)[0],[struct.unpack_from("<Q",theirs.ids,12*next(r["piece"] for r in theirs.rows if r is not k))[0]]);out.append({"engine":e,"bytes":len(want),"same":mine==want})
     return out
+def siege(o):
+    """A game of Unreal 5.0, whose enemies have bones. Its program is not public: the list of properties is the one of the excavator (5.1) without what came after 5.0."""
+    box=next((o.folder/"Chuchocoronel__Origami-Siege").rglob("OrigamiSiege-Windows.utoc"));names=o.folder/"fitted-5.0.usmap";names.write_bytes(uenames.fitted((o.folder/"found.usmap").read_bytes(),"5.1","5.0"));to=o.folder/"back/siege";to.mkdir(parents=True)
+    x=read(o.tool,box.parent,to/"first","GAME_UE5_0","--mappings",names,oodle=o.oodle);glbs={k:(r,to/"first"/next(f for f in r["files"] if f.endswith(".glb"))) for k,r in x.items() if any(f.endswith(".glb") for f in r["files"])}
+    end={"models_of_the_game":len(x)}
+    for part,some in (("with_bones",True),("without_bones",False)):
+        g={k:v for k,v in glbs.items() if bool(v[0]["about"].get("bones"))==some};end[part]={"bones":[len(r["about"]["bones"]) for r,_ in g.values()] if some else None,**(every(o.tool,box,g,"GAME_UE5_0",to/part,names,None,o.oodle,o.retoc,o.blender) if g else {"models":0})};end[part].pop("_can",None)
+    print(json.dumps({"siege":end}),flush=True);return end
 def main():
-    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("tool",type=Path);a.add_argument("folder",type=Path);a.add_argument("--oodle",type=Path);a.add_argument("--retoc");a.add_argument("--blender");a.add_argument("--out",type=Path,default=Path("pilot-unreal-back.json"));o=a.parse_args();o.folder=o.folder.resolve()
+    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("tool",type=Path);a.add_argument("folder",type=Path);a.add_argument("--oodle",type=Path);a.add_argument("--retoc");a.add_argument("--blender");a.add_argument("--siege",action="store_true",help="only the game whose models have bones");a.add_argument("--out",type=Path,default=Path("pilot-unreal-back.json"));o=a.parse_args();o.folder=o.folder.resolve()
     if o.oodle:os.environ["REVERSEFORGE_OODLE"]=str(o.oodle.resolve())
+    if o.siege:o.out.write_text(json.dumps(siege(o),indent=1)+"\n",encoding="utf-8",newline="\n");return
     os.environ.update(REVERSEFORGE_HOME=str(o.folder/"home"),REVERSEFORGE_UNREAL_MODELS=str(o.tool.resolve()));fix=o.folder/"FabianFG__CUE4Parse/CUE4Parse.Tests/Fixtures";end={"as_the_tool_of_epic":epic(fix)}
     for e in ("UE5_8","UE6_0"):
         paks=o.folder/"back"/e;paks.mkdir(parents=True,exist_ok=True);here=fix/e/"IoStore/Tagged/Uncompressed"
@@ -132,12 +141,7 @@ def main():
     box=o.folder/"game/AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.utoc";names=o.folder/"found.usmap"
     x=read(o.tool,box.parent,o.folder/"back/dig-first","GAME_UE5_1","--mappings",names,oodle=o.oodle);glbs={n:(r,o.folder/"back/dig-first"/next(f for f in r["files"] if f.endswith(".glb"))) for n,r in x.items() if any(f.endswith(".glb") for f in r["files"])}
     end["excavator"]=every(o.tool,box,glbs,"GAME_UE5_1",o.folder/"back/dig-out",names,None,o.oodle,o.retoc,o.blender);print(json.dumps({"excavator":{k:v for k,v in end["excavator"].items() if k!="_can"}}),flush=True)
-    # a game of Unreal 5.0, whose enemies have bones, with the list of properties that reads the most of its models
-    box=next((o.folder/"Chuchocoronel__Origami-Siege").rglob("OrigamiSiege-Windows.utoc"));best=None
-    for n in ("found.usmap","UE5_8.usmap"):
-        x=read(o.tool,box.parent,o.folder/"back"/("siege-"+n),"GAME_UE5_0","--mappings",o.folder/n,oodle=o.oodle);g={k:(r,o.folder/"back"/("siege-"+n)/next(f for f in r["files"] if f.endswith(".glb"))) for k,r in x.items() if any(f.endswith(".glb") for f in r["files"])}
-        if best is None or len(g)>len(best[1]):best=n,g
-    end["siege"]={"list_of_properties":best[0],"with_bones":sum(bool(r["about"].get("bones")) for r,_ in best[1].values()),**(every(o.tool,box,best[1],"GAME_UE5_0",o.folder/"back/siege-out",o.folder/best[0],None,o.oodle,o.retoc,o.blender) if best[1] else {"models":0})};print(json.dumps({"siege":{k:v for k,v in end["siege"].items() if k!="_can"}}),flush=True)
+    end["siege"]=siege(o)
     box=o.folder/"game/AutonomousExcavator/Content/Paks/AutonomousExcavator-Windows.utoc"
     # the way of a person: take a model and a texture, change them, one small container, its receipt
     to=o.folder/"back/person";to.mkdir();t=time.monotonic();m=next(n for n in end["excavator"]["_can"] if "Bucket" in n);tex=None

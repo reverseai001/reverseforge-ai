@@ -3,6 +3,7 @@ computer built it. Nothing for it comes with ReverseForge, and nothing is downlo
 
 Most published games leave the names of the properties out of their files, so a list of them (.usmap) is needed. marauder (https://github.com/anantoni/marauder, MIT) reads it out of the
 program file of the game, which is never started and into which nothing is injected. The list is of one version of one game: it stays on this computer, under the hash of that program.
+A game whose program file tells nothing is tried with the list of another game on this computer, of the same version of Unreal or of one whose differences were measured (uenames.py).
 
 What comes back is held against what Unreal itself wrote into the asset: the number of triangles and the box around the model. If one does not agree, no file is given out.
 uemesh.py numbers its vertices and puts a changed one back. An encrypted package stays closed."""
@@ -79,6 +80,19 @@ def names(exe,folder=None):
         n=Path(t)/"kept.json";n.write_text(json.dumps(said)+"\n",encoding="utf-8",newline="\n");(Path(t)/"n.usmap").replace(at);n.replace(note)
     for old in sorted(keep.glob("*.usmap"),key=lambda p:p.stat().st_mtime,reverse=True)[KEEP:]:old.unlink(missing_ok=True);old.with_suffix(".json").unlink(missing_ok=True)
     return at,said
+def _borrowed(engine):
+    """(a list of another game on this computer that fits this version of Unreal, where it is from), the same version first, or None."""
+    from . import uenames
+    keep=_home()/"unreal-names";known=[]
+    for note in sorted(keep.glob("*.json"),key=lambda p:p.stat().st_mtime,reverse=True):
+        try:theirs=json.loads(note.read_text(encoding="utf-8")).get("engine")
+        except (OSError,ValueError,AttributeError):continue
+        if theirs and note.with_suffix(".usmap").is_file():known.append((theirs!=engine,theirs,note.with_suffix(".usmap")))
+    for other,theirs,p in sorted(known,key=lambda x:x[0]):
+        try:b=uenames.fitted(p.read_bytes(),theirs,engine)
+        except (OSError,ValueError):continue
+        if b is not None:return b,f"from another game of Unreal {theirs} on this computer"+(f", without what {engine} does not have" if other else "")
+    return None
 def _agrees(b,about):
     """What does not agree between a .glb and the numbers of Unreal: [] when all of it does."""
     m=gltf.read(b);first=(about.get("levels") or [{}])[0];bad=[];n=sum(len(o["faces"]) for o in m);at=[p for o in m for p in o["at"]]
@@ -89,13 +103,13 @@ def _agrees(b,about):
         o,e=([box[k][i]/100 for i in (0,2,1)] for k in ("origin","extent"));room=max(*e,1e-6)*.01
         if any(abs(min(p[i] for p in at)-o[i]+e[i])>room or abs(max(p[i] for p in at)-o[i]-e[i])>room for i in range(3)):bad.append("the size is not the one that Unreal says")
     return bad
-def to_glb(container,name,*,shared=None,engine=None,mappings=None):
+def to_glb(container,name,*,shared=None,engine=None,mappings=None,_source=None):
     """(.glb, what is in it) of one .uasset with a model. engine: '5.1', when the program file of the game does not say it. mappings: a .usmap of the person."""
     tool=here()
     if tool is None:raise ValueError(MISSING)
     from . import oodle
     folder=paks(container);exe=program(container);found=None
-    source="from a file of the person" if mappings else "in the files"
+    source=_source or ("from a file of the person" if mappings else "in the files")
     if mappings is None and exe:
         mappings,found=names(exe,folder)
         if mappings:source="from the program file of the game, by marauder"
@@ -111,7 +125,10 @@ def to_glb(container,name,*,shared=None,engine=None,mappings=None):
         rows=[x for x in d["models"] if x["kind"] in ("StaticMesh","SkeletalMesh")]
         if not rows:
             why=(d["not_read"] or [{}])[0].get("error","")
-            if "unversioned" in why:raise ValueError(NO_LIST)
+            if "unversioned" in why:
+                if mappings is None and (other:=_borrowed(engine)):
+                    (p:=Path(t)/"other.usmap").write_bytes(other[0]);return to_glb(container,name,shared=shared,engine=engine,mappings=p,_source=other[1])
+                raise ValueError(NO_LIST)
             if "Oodle" in why:raise ValueError("This content is packed with Oodle, and ooz is not installed. docs/PACOTES.md says how")
             raise ValueError("This asset could not be read: "+why if why else "This asset holds no model")
         x=rows[0];f=[Path(t)/n for n in x["files"] if n.endswith(".glb")]
