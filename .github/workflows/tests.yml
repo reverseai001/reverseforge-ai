@@ -657,7 +657,8 @@ jobs:
           dotnet build tools/unreal-models/unreal-models.csproj -c Release -o "$RUNNER_TEMP/tool" --nologo -clp:ErrorsOnly; built=$?
           wait $pip && wait $ooz && wait $acl && wait $witness && wait $samples && wait $blender && cp "$(find "$RUNNER_TEMP/cue/build" -name "CUE4Parse-Natives.so")" "$RUNNER_TEMP/tool/" && exit $built
       - run: |
-          ooz="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")"; box="$(find "$RUNNER_TEMP/game" -name "*.utoc" ! -name global.utoc -size +1k | head -1)"; exe="$(find "$RUNNER_TEMP/game" -name "*.exe" -size +40M | head -1)"; find "$RUNNER_TEMP/game" -type f -size +1k | head -20
+          ooz="$(find "$RUNNER_TEMP/ooz/build" -name "liblibooz.so")"; box="$(find "$RUNNER_TEMP/game" -name "*.utoc" ! -name global.utoc -size +1k | head -1)"; found="$(find "$RUNNER_TEMP/game" -name "*-Win64-Shipping.exe" | head -1)"; exe="$(dirname "$box")/../../Binaries/Win64/$(basename "$found")"; mkdir -p "$(dirname "$exe")"; [ -e "$exe" ] || cp "$found" "$exe"; exe="$(realpath "$exe")";  # marauder wants it where a game has it
+           find "$RUNNER_TEMP/game" -type f -size +1k | head -20
           marauder generate "$exe" --paks "$(dirname "$box")" -q -o "$RUNNER_TEMP/names.usmap" --report unreal-names.json & names=$!
           python scripts/pilot-unreal-acl.py "$box" "$RUNNER_TEMP/witness" unreal-acl.json --oodle "$ooz"; mine=$?
           wait $names && python scripts/pilot-unreal-moves.py "$RUNNER_TEMP/tool/unreal-models.dll" "$box" "$RUNNER_TEMP/names.usmap" --game ${{ matrix.game }} --work "$RUNNER_TEMP/moves" --oodle "$ooz" --blender "$(command -v blender)" --out unreal-moves.json

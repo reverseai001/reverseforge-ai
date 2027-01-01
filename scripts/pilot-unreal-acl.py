@@ -3,7 +3,7 @@
     python scripts/pilot-unreal-acl.py GAME.utoc WITNESS RESULT.json [--oodle LIBRARY] [--minutes 4]     WITNESS: scripts/acl-witness.cpp, compiled
 
 No list of names is needed. Nothing of the game is started or kept: the result holds numbers and the names of files. What CUE4Parse makes of the same movements is the matter of pilot-unreal-moves.py."""
-import argparse,json,os,random,subprocess,sys,tempfile,time
+import argparse,json,os,random,struct,subprocess,sys,tempfile,time
 from collections import Counter
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/"scripts"))
@@ -13,7 +13,7 @@ def main():
     a=argparse.ArgumentParser();a.add_argument("box",type=Path);a.add_argument("witness");a.add_argument("out",type=Path);a.add_argument("--oodle",type=Path);a.add_argument("--minutes",type=float,default=4);o=a.parse_args();start=time.monotonic()
     if o.oodle:os.environ["REVERSEFORGE_OODLE"]=str(o.oodle.resolve())
     import importlib;seen=importlib.import_module("pilot-acl")
-    pack=inside.PACKS["UTOC"](o.box);n=Counter();why=Counter();forms=Counter();worst={"read":0.0,"asked":0.0};wrong=[];r=random.Random(3);kept={};rows=sorted((x for x in pack.rows if x["path"].endswith(".uasset")),key=lambda x:(not any(w in x["path"] for w in("nim","/A_","/AS_","/MM_","/MF_")),x["path"]))
+    pack=inside.PACKS["UTOC"](o.box);n=Counter();why=Counter();forms=Counter();worst={"read":0.0,"asked":0.0};wrong=[];about=[];r=random.Random(3);kept={};rows=sorted((x for x in pack.rows if x["path"].endswith(".uasset")),key=lambda x:(not any(w in x["path"] for w in("nim","/A_","/AS_","/MM_","/MF_")),x["path"]))
     with tempfile.TemporaryDirectory() as t:
         before=Path(t,"before");after=Path(t,"after");before.mkdir();after.mkdir()
         for i,x in enumerate(rows):
@@ -25,7 +25,8 @@ def main():
             try:f=ueanim.find(b);m=ueanim.read(b) if f else None
             except ValueError as e:why[str(e)[:160]]+=1;n["refused"]+=1;wrong.append([x["path"],str(e)[:160]]);continue
             if f is None:
-                if acl.TAG in b:n["with a block of ACL, but no movement of bones"]+=1
+                if acl.TAG in b:
+                    n["with a block of ACL, but no movement of bones"]+=1;q=b.index(acl.TAG);z=acl.find(b);about.append({"path":x["path"],"size":len(b),"at":q,"version, way, kind, tracks, pictures":struct.unpack_from("<HBBII",b,q+4) if len(b)>q+28 else None,"flags":struct.unpack_from("<I",b,q+24)[0] if len(b)>q+28 else None,"length said before it":struct.unpack_from("<2i",b,q-16) if q>15 else None,"length of the block":struct.unpack_from("<I",b,q-8)[0] if q>7 else None,"its sum is right":bool(z),"before it":b[max(0,q-400):q].hex()[-240:],"blocks":b.count(acl.TAG)})
                 continue
             forms[m["form"]]+=1;n["movements"]+=1;n["bones"]+=len(m["tracks"]);n["pictures"]+=m["frames"]
             if "acl" not in f:continue
@@ -58,6 +59,6 @@ def main():
             for k in seen.PART:
                 for i in range(bones):
                     if (k,i) not in asked:same=now(k,i)==line(k,i);n["other lines bit for bit as before" if same else "other lines of movements whose pictures were put back" if c.flags>>10&1 else "other lines that changed"]+=1
-    bad=n["other lines that changed"] or wrong;e={"ok":not bad and n["with ACL"]>0,**n,"kept_as":dict(forms),"farthest":{k:float(f"{v:.3g}") for k,v in worst.items()},"why_not":dict(why.most_common(20)),"wrong":wrong[:30],"how_many_wrong":len(wrong),"witness_says":says,"examples":[v[0] for v in list(kept.values())[:8]],"seconds":round(time.monotonic()-start,1)}
+    bad=n["other lines that changed"] or wrong;e={"ok":not bad and n["with ACL"]>0,**n,"kept_as":dict(forms),"farthest":{k:float(f"{v:.3g}") for k,v in worst.items()},"why_not":dict(why.most_common(20)),"wrong":wrong[:30],"how_many_wrong":len(wrong),"witness_says":says,"blocks_not_known":about[:12],"examples":[v[0] for v in list(kept.values())[:8]],"seconds":round(time.monotonic()-start,1)}
     o.out.write_text(json.dumps(e,indent=1)+"\n",encoding="utf-8",newline="\n");print(json.dumps(e,indent=1)[:5000]);return 0 if e["ok"] else 1
 if __name__=="__main__":raise SystemExit(main())

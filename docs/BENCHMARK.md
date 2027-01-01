@@ -937,7 +937,31 @@ Os clipes de animação (`AnimationClip`) dos mesmos pacotes, em `reverseforge/u
 - **A ordem dos graus** foi decidida pelos arquivos da própria Unity: em projetos MIT públicos ela grava o mesmo giro das duas formas. A ordem do motor (z, x, y) acerta 40 de 44 pares; nenhuma outra passa de 30. Os 4 que faltam são um só objeto repetido.
 - **O que o motor mantém:** o giro de um objeto enquanto ele, ou o objeto acima dele, tem tamanho zero. O Blender perde esse giro, e ninguém o vê.
 - **Não comparadas com o AssetStudio:** 58 linhas que o FBX dele não trouxe com um nome único e 12 sem nenhuma chave. Ele leu só os originais, não os clipes mudados.
-- **Limites:** só lugar, giro e tamanho. Cores, materiais, interruptores e scripts ficam como estão. Animação de personagem humano (*Humanoid*) e clipes antigos (*Legacy*) não foram provados. Curvas densas e constantes só nos testes próprios. **Nem a Unity nem um jogo abriu o resultado.**
+- **Limites:** só lugar, giro e tamanho. Cores, materiais, interruptores e scripts ficam como estão. Curvas densas e constantes só nos testes próprios. **Nem a Unity nem um jogo abriu o resultado.**
+
+**Com mais amostras** (execução 53162206341, `benchmarks/results/unity-7.json`): 76 clipes comuns de sete autores, da Unity 2018.4 à 2022.3. Sem mudança, 76 de 76 voltam aos mesmos bytes, e 75 de 75 também depois do Blender. Um lugar movido no Blender volta certo nos 64 que têm lugares. Dentro de um objeto de tamanho zero nada tem lugar nem giro visível: ali o motor mantém os valores antigos.
+
+### Figuras humanas (*Humanoid*)
+Um clipe assim não diz o giro de nenhum osso: diz quanto cada músculo estica e por onde anda o centro do corpo. `reverseforge/unity_human.py` usa a figura (`Avatar`) do pacote para mostrar os ossos e transforma o que a pessoa mudou de novo em músculos. A conta dos músculos segue a descrição do [ShaderMotion](https://github.com/V-Sekai/shader-motion-navy-lead-ostrich) (MIT); nenhum código dele foi usado.
+
+A amostra é o pacote `ceko/valheim-armorstand` (MIT), que traz também o arquivo do Blender do autor, com as mesmas poses.
+
+| Medida | Resultado |
+| --- | --- |
+| Clipes sem mudança, mesmos bytes, direto e pelo Blender | 8 de 8 |
+| Quadril, contra o arquivo do autor (5 clipes) | 2,8 a 3,7 mm de distância; giro a até 0,044° |
+| Tronco, pescoço, cabeça e pernas, entre um clipe e outro | Até 0,06° |
+| Direção de braços e antebraços (4 clipes) | Até 0,72° |
+| Mãos | Até 0,87° |
+| Quadril, tronco e cabeça mudados de propósito | 7 de 7 como pedido. O oitavo clipe só move os braços |
+
+- **Erro achado e corrigido:** o quadril saía 5,3° torto, porque o giro do corpo é relativo ao que a figura guarda em repouso.
+- **O que nenhum músculo faz** não volta: um cotovelo dobra para um lado só. O recibo diz quantos graus ficaram de fora (`no_muscle_does_this`).
+- **A torção** do braço é dividida pela Unity entre braço e antebraço. Por isso o giro em torno do próprio osso difere do arquivo do autor, mesmo com a direção certa. Um ombro torcido pelo autor (1,8° e 8,4° em um clipe) se perde já na Unity.
+- **Limites:** uma figura de um autor. Em `HoldLeft`, o arquivo do autor não tem chaves dos braços, então não há comparação. A parte de cada lado na torção, quando não é meio a meio, é uma suposição. Os sete clipes de `ds5678/Binoculars` só têm curvas do corpo e das mãos, sem figura no pacote: as outras curvas são editadas, e essas ficam como estão.
+
+### Clipes antigos (*Legacy*)
+`reverseforge/unity_legacy.py` lê e grava a forma antiga, com giros em quatro números, em graus ou compactados. **Só há prova com arquivos nossos:** nos pacotes públicos achamos seis clipes assim, e todos só mudam transparência (EXPERIMENTOS.md).
 
 ## 29. Modelos da Unreal, sem abrir o jogo
 `scripts/pilot-unreal-models.py`, `benchmarks/results/unreal-models-1.json`, no Linux e no Windows do GitHub (`-f only=unreal`). O [CUE4Parse](https://github.com/FabianFG/CUE4Parse) 1.2.2.202612 (Apache-2.0) lê; o [marauder](https://github.com/anantoni/marauder) 1.0.0 (MIT) tira do executável, **parado**, os nomes das propriedades. Dois projetos públicos: o de teste do CUE4Parse (Unreal 5.8 e 6.0) e um simulador de escavadeira da MathWorks (Unreal 5.1, em Oodle).
