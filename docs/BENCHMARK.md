@@ -990,11 +990,26 @@ Os clipes de animação (`AnimationClip`) dos mesmos pacotes, em `reverseforge/u
 | Duas vezes mais lento | 420 de 420 curvas como pedido |
 | Fora da medida | 2 curvas de movimentos com chaves a menos de 1/240 s: nenhum editor as mostra, e o motor avisa |
 | Nifly | Acha as mesmas chaves nos 255 |
-| Recusados | Nenhum. Em 6 movimentos, uma peça parada não tinha lista de chaves e não pode se mover; a resposta diz qual |
+| Recusados | Nenhum. Em 6 movimentos, uma peça parada não tinha lista de chaves e não podia se mover. Desde `76f5544` ela pode: ganha uma lista própria no fim do arquivo |
 
 - **O que o teste mostrou e foi corrigido:** o Blender grava uma peça animada na pose do quadro que está na tela, e o motor tomava isso por mudança na geometria (18 de 83 modelos voltavam diferentes, e dois eram recusados). Nomes repetidos se misturavam. Uma peça de tamanho zero perdia o giro. Longe do centro, o arredondamento parecia um deslocamento.
 - **Quadros por segundo:** com os 24 do Blender, 33 de 80 curvas perdiam picos ou eram cobradas errado pelo teste. Com o número que o motor passou a dizer (`frames_each_second`), nenhuma.
 - **Limites:** cores, luzes, visibilidade e partículas que mudam com o tempo são só citadas (mais de 2.500 nos 395 modelos). Nenhum jogo mostrou o resultado.
+
+### Movimentos em arquivo próprio (`.kf`)
+`reverseforge/kf.py`, para a versão 20.2.0.7 (Fallout 3 e New Vegas, e o que ferramentas exportam para o Skyrim). O pacote dá também o `skeleton.nif` mais próximo, e o editor mostra o personagem. As curvas suaves (*B-splines*), comuns nesses arquivos, são lidas como a fórmula manda, e viram listas de chaves só quando mudam.
+
+Arquivos públicos com licença não há: de mais de 400 repositórios, só dois de teste do PyFFI, sem movimento; os outros não dizem licença ou derivam dos originais da Bethesda. Por isso a prova é contra o [PyFFI](https://github.com/niftools/pyffi) 2.2.3 (BSD), que **grava** os arquivos de teste com valores sorteados e **lê** o que o motor mudou: `scripts/pilot-kf.py`, `benchmarks/results/kf-1.json`, execução 53161544989.
+
+| Medida | Resultado |
+| --- | --- |
+| Valores lidos pelo motor em 120 arquivos do PyFFI (852 ossos: 273 em curvas suaves, 290 em listas, 289 parados) | 57.816, nenhum fora: lugar a até 0,09 em 100, giro a até 0,05°, tamanho a até 0,0014 |
+| Sem mudança, os mesmos bytes | 120 de 120 |
+| Um osso mudado, lido pelo PyFFI | 2.880 lugares como pedidos, e os 2.880 giros do mesmo osso como eram |
+| Os outros ossos | 732 de 732 iguais |
+
+- **O que o teste mostrou e foi corrigido:** com poucos pontos e muito tempo, a curva suave saía com chaves de menos, e o erro chegava a 11 unidades em 100. Agora cada trecho ganha chaves até a reta caber nele.
+- **Limites:** nenhum arquivo de um jogo foi aberto, e **nenhum jogo mostrou o resultado**. Oblivion (20.0.0.5) e Morrowind usam formas mais antigas, que não são lidas. Modelos do Fallout 3 (`.nif`) também não.
 
 ## 32. Animações de personagem do Skyrim (`.hkx`)
 `scripts/pilot-hkx.py`, `benchmarks/results/hkx-1.json`, no mesmo trabalho do GitHub. 159 arquivos de três mods públicos com licença: 139 animações (65 simples, 74 em *splines*, 13.719 quadros) e 20 arquivos de comportamento, recusados com o motivo. O kit da Havok não é usado.

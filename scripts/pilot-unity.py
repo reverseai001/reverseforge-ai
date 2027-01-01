@@ -257,7 +257,7 @@ def moves(s,p,work,program,blender):
         dest=w/"moved.bundle";repack.change(p,dest,new);q=unity.Pack(dest);seen={r["path"]:r for r in q.rows}
         for e,r in zip(out,rows):
             if r["path"] in new:old=u._of(k,r)[1];e["far_from_what_was_asked"]=far(u._of(q,seen[r["path"]])[1],{m:old.line(m) for m in old.moves},lambda m,v,free=follows(old):f(m,v,free))
-        if program:
+        if program and any(not hasattr(u._of(k,r)[1],"figure") for r in rows if r["path"] in new):  # it has nothing to say about muscles, and takes minutes for it
             # AssetStudio reads the curves of the bundle of the author by itself, and Blender says where each object stands in its .fbx. It keeps the values at
             # the keys and not the way between them, and leaves out the value before the first key. So both are held against each other at up to eight keys of each line.
             subprocess.run([program,str(p),"-m","animator","--fbx-animation","all","-g","none","-o",str(w/"fbx"),"--log-level","warning"],capture_output=True,text=True,timeout=600)

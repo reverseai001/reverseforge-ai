@@ -1,7 +1,7 @@
 """Movements in files of their own (.kf). The files are written here, byte by byte: a character of four bones of our own that waves."""
 import json,math,struct,tempfile,unittest
 from pathlib import Path
-from reverseforge import assets,gltf,kf,nif,nifmove
+from reverseforge import assets,gltf,kf,nif,nifmove,rework
 from tests.test_nif import model,placed
 from tests.test_nifmove import NO,data,editor,f,interpolator
 
@@ -67,10 +67,16 @@ class Waves(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"no animation"):kf.from_glb(wave(),bytes(gltf.Glb({})))
         b=wave();short=bytearray(b);at=b.index(struct.pack("<I",len(POINTS)),len(b)-400);struct.pack_into("<I",short,at,50);g,d=kf.to_glb(bytes(short));self.assertEqual(d["moves_but_not_read"]["NiBSplineCompTransformInterpolator (not read)"],1)
     def test_out_of_a_package_with_the_nearest_skeleton(self):
-        from reverseforge import rework
         from tests.test_creation import bsa
         with tempfile.TemporaryDirectory() as t:
             t=Path(t);p=t/"own.bsa";p.write_bytes(bsa(list({"meshes\\chars\\man\\idle\\wave.kf":wave(),"meshes\\chars\\man\\skeleton.nif":skeleton(),"meshes\\chars\\skeleton.nif":b"another one","meshes\\chars\\dog\\skeleton.nif":b"no"}.items()),104));r=rework.picture(p,"meshes/chars/man/idle/wave.kf",t,"glb",authorized=True);self.assertTrue(r["skeleton"]);g=Path(r["path"]).read_bytes();self.assertEqual(gltf.motions(g)["Wave"]["Hand"]["parent"],"Arm")
             (t/"again").mkdir();new=t/"new.glb";new.write_bytes(editor(g,lambda name,who,path,t,v:(v[0]+t,*v[1:]) if (who,path)==("Hand","translation") else v));r=rework.edit(p,t/"new.bsa",{"meshes/chars/man/idle/wave.kf":new},authorized=True);x=gltf.motions(Path(rework.picture(t/"new.bsa","meshes/chars/man/idle/wave.kf",t/"again","glb",authorized=True)["path"]).read_bytes())
             self.assertAlmostEqual(nifmove.value(x["Wave"]["Hand"]["lines"]["at"],1,False)[0],1,4)
+    def test_in_the_plan_from_a_wish_to_a_package(self):
+        from reverseforge import graphics
+        from tests.test_creation import bsa
+        with tempfile.TemporaryDirectory() as t:
+            t=Path(t);p=t/"own.bsa";p.write_bytes(bsa([("meshes\\own\\wave.kf",wave())],104));g=t/"mine.glb";g.write_bytes(editor(kf.to_glb(wave())[0],lambda name,who,path,t,v:(v[0]+t,*v[1:]) if (who,path)==("Hand","translation") else v))
+            r=graphics.plan(p,"animações melhores",t/"plan",put={"meshes/own/wave.kf":g},authorized=True);self.assertEqual((r["not_possible"],r["given"][0]["changed"]),([],True));r=graphics.run(t/"plan",authorized=True);made=Path(r["result"]["package"]);(t/"out").mkdir()
+            x=gltf.motions(Path(rework.picture(made,"meshes/own/wave.kf",t/"out","glb",authorized=True)["path"]).read_bytes())["Wave"]["Hand"]["lines"]["at"];self.assertAlmostEqual(nifmove.value(x,1,False)[0],1,4)
 if __name__=="__main__":unittest.main()

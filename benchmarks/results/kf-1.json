@@ -1,0 +1,46 @@
+{
+ "schema_version": 1,
+ "kind": "kf",
+ "tool": "PyFFI 2.2.3",
+ "own": {
+  "files": 120,
+  "bones": 852,
+  "pose": 289,
+  "values read": 57816,
+  "spline": 273,
+  "untouched, the same bytes": 120,
+  "changed, opened by PyFFI": 120,
+  "values that PyFFI finds after the change": 2880,
+  "turnings that PyFFI finds beside it": 2880,
+  "other bones, as they were": 732,
+  "keys": 290,
+  "farthest": {
+   "at": 0.09218,
+   "turn": 0.04959,
+   "scale": 0.00138
+  },
+  "wrong": 0,
+  "first_wrong": []
+ },
+ "given": [
+  {
+   "file": "test_controllersequence.kf",
+   "size": 346,
+   "head": "Gamebryo File Format, Version 20.0.0.4",
+   "pyffi": [
+    "NiControllerSequence",
+    "NiStringPalette"
+   ],
+   "ours": "Only models of the version 20.2.0.7 are taken apart here"
+  },
+  {
+   "file": "test_controllersequence_fo3.kf",
+   "size": 301,
+   "head": "Gamebryo File Format, Version 20.2.0.7",
+   "pyffi": [
+    "NiControllerSequence"
+   ],
+   "ours": "This file holds no movement of nodes that is read here (?)"
+  }
+ ]
+}

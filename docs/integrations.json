@@ -1283,6 +1283,23 @@
    "stage": "E"
   },
   {
+   "id": "shadermotion",
+   "name": "ShaderMotion",
+   "technology": "unity",
+   "does": "Descreve como os músculos de uma figura humana da Unity giram os ossos",
+   "mode": "reference",
+   "plan": "reference",
+   "level": "installed",
+   "license": "MIT",
+   "source": "https://github.com/V-Sekai/shader-motion-navy-lead-ostrich",
+   "version": "b05dabc",
+   "commit": "b05dabc629636bcaab01e9c0989e6a4e106ec49b",
+   "risk": "Só a fórmula serviu de referência; nada do código entra no motor",
+   "criterion": "A pose calculada igual à que o autor fez no Blender",
+   "evidence": "BENCHMARK 28, Figuras humanas",
+   "stage": "E"
+  },
+  {
    "id": "assetstools",
    "name": "AssetsTools.NET e UABEA",
    "technology": "unity",
@@ -1656,6 +1673,31 @@
    "risk": "GPL-3.0: roda à parte, só na máquina do teste; nada do código entra no motor",
    "criterion": "Os mesmos quadros em todas as animações públicas",
    "evidence": "benchmarks/results/hkx-1.json: 139 animações; a única diferença é o número que ele toma por zero nos giros compactados (2049; os arquivos mostram 2047)",
+   "stage": "C"
+  },
+  {
+   "id": "pyffi",
+   "name": "PyFFI",
+   "technology": "creation",
+   "does": "Grava e lê movimentos do Fallout 3 (.kf), para conferir os nossos",
+   "mode": "reference",
+   "plan": "reference",
+   "level": "installed",
+   "license": "BSD-3-Clause",
+   "source": "https://github.com/niftools/pyffi",
+   "version": "2.2.3",
+   "released": "2019-01-09",
+   "reads": [
+    "KF",
+    "NIF"
+   ],
+   "systems": [
+    "Windows",
+    "Linux"
+   ],
+   "risk": "Parado desde 2020. Só na máquina do teste, pelo hash; nada dele entra no motor",
+   "criterion": "Os mesmos valores nos dois sentidos",
+   "evidence": "benchmarks/results/kf-1.json: 57.816 valores lidos e 120 arquivos mudados, sem diferença",
    "stage": "C"
   },
   {
