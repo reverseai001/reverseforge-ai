@@ -650,7 +650,7 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOOZ_BUILD_BUN=OFF -DOOZ_BUILD_EXE=OFF > /dev/null && cmake --build build -j4 2>&1 | tail -1) & ooz=$!
           (git clone -q --filter=blob:none --no-checkout https://github.com/FabianFG/CUE4Parse "$RUNNER_TEMP/cue" && cd "$RUNNER_TEMP/cue" && git sparse-checkout set CUE4Parse-Natives && git checkout -q f2add6564b4b0b0a2e94bec24cdcee25d5281b9c && git submodule -q update --init --recursive --depth 1 CUE4Parse-Natives/ACL/external/acl
           cmake -S CUE4Parse-Natives -B build -DCMAKE_BUILD_TYPE=Release > /dev/null && cmake --build build -j4 2>&1 | tail -2) & acl=$!
-          (git clone -q --depth 1 --branch v2.2.0 https://github.com/nfrechette/acl.git "$RUNNER_TEMP/acl" && git -C "$RUNNER_TEMP/acl" submodule update -q --init --depth 1 external/rtm
+          (git clone -q --depth 1 --branch v2.1.0 https://github.com/nfrechette/acl.git "$RUNNER_TEMP/acl" && git -C "$RUNNER_TEMP/acl" submodule update -q --init --depth 1 external/rtm
           g++ -O2 -std=c++17 -msse4.1 -DWITH_LOOPS=0 -I "$RUNNER_TEMP/acl/includes" -I "$RUNNER_TEMP/acl/external/rtm/includes" -o "$RUNNER_TEMP/witness" scripts/acl-witness.cpp 2>/dev/null) & witness=$!
           # The game is only read, never started: its container, and the names of the properties out of its program.
           (mkdir "$RUNNER_TEMP/zip" && curl -fsSL -o "$RUNNER_TEMP/zip/game.zip" "${{ matrix.zip }}" && sha256sum "$RUNNER_TEMP/zip/game.zip" && python -I scripts/take-game.py "$RUNNER_TEMP/zip/game.zip" "$RUNNER_TEMP/game") & samples=$!
