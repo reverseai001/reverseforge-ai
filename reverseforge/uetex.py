@@ -50,11 +50,13 @@ def find(b,bulk=0):
 def _turned(b):b=bytearray(b);b[0::4],b[2::4]=b[2::4],b[0::4];return bytes(b)  # BGRA and RGBA, either way
 def _pieces(t,b,bulk):
     out=[(b if where=="asset" else bulk)[at:at+n] for where,at,n,_,_ in t["levels"]];return [_turned(x) for x in out] if t["format"]=="B8G8R8A8" else out
+def header(number,wide,high,mips,row,blocks):
+    """The front of a .dds with one picture. row: the bytes of its first level, or of a row of pixels when it is not in blocks."""
+    return b"DDS "+struct.pack("<7I44x",124,0x1007|(0x80000 if blocks else 8)|(0x20000 if mips>1 else 0),high,wide,row,0,mips)+struct.pack("<II4s5I",32,4,b"DX10",0,0,0,0,0)+struct.pack("<5I",0x1000|(0x400008 if mips>1 else 0),0,0,0,0)+struct.pack("<5I",number,3,0,1,0)
 def dds(b,bulk=b""):
     """The texture as a DDS with all its levels. The asset keeps apart whether its colours are sRGB; that is not told here."""
     t=find(b,len(bulk));number=FORMATS[t["format"]][2];n=len(t["levels"]);blocks=FORMATS[t["format"]][0]
-    head=b"DDS "+struct.pack("<7I44x",124,0x1007|(0x80000 if blocks else 8)|(0x20000 if n>1 else 0),t["height"],t["width"],t["levels"][0][2] if blocks else t["width"]*4,0,n)+struct.pack("<II4s5I",32,4,b"DX10",0,0,0,0,0)+struct.pack("<5I",0x1000|(0x400008 if n>1 else 0),0,0,0,0)+struct.pack("<5I",number,3,0,1,0)
-    return head+b"".join(_pieces(t,b,bulk))
+    return header(number,t["width"],t["height"],n,t["levels"][0][2] if blocks else t["width"]*4,blocks)+b"".join(_pieces(t,b,bulk))
 def put(b,bulk,new):
     """(asset, .ubulk) with the levels of a DDS in the places of the old ones. new: a DDS of the same format and size, with at least as many levels."""
     t=find(b,len(bulk));form=t["format"];n,name,number=FORMATS[form]

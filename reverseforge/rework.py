@@ -18,7 +18,7 @@ import struct
 import tempfile
 import time
 from pathlib import Path
-from . import assets,dds,hkx,inside,memory,nif,purpose,repack,studies,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
+from . import assets,cr2w,dds,hkx,inside,memory,nif,purpose,redtex,repack,studies,uemesh,uesmall,uetex,unity_mesh,unity_move,unreal_models
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
@@ -119,6 +119,7 @@ def picture(path,name,folder,form="png",*,authorized,beside=(),engine=None,names
     if form=="glb" and folder.is_absolute() and folder.is_dir():row,b,facts=_model(path,name,folder,beside,engine=engine,mappings=names);return {**_place(folder,row,form,b),**facts}
     if form not in ("png","dds") or not folder.is_absolute() or not folder.is_dir():raise ValueError("Choose png, dds or glb, and a folder that exists")
     _,row,b=_one(path,name)
+    if b[:4]==cr2w.MAGIC:b=redtex.dds(cr2w.File(b))
     if b[:4]!=b"DDS ":
         parts=_unreal(path,name)
         if parts is None:raise ValueError("This file is no texture that is read here")
@@ -161,12 +162,15 @@ def plan(path,name,*,beside=(),shared=None):
     if row.get("same_size"):out["same_size"]=row["same_size"]
     if is_.get("what")=="texture":
         f=_form(b) if b[:4]==b"DDS " else None
+        if b[:4]==cr2w.MAGIC:
+            try:f=_form(redtex.dds(cr2w.File(b)))
+            except ValueError:pass
         out["texture"]={"as":f[0],"header":f[1],"for":_swapped(row) or guess(name,f[0]),"complete_mipmaps":is_["mips"]>=max(is_["width"],is_["height"]).bit_length()} if f else {"as":None,"why":"A picture cannot be turned into this format here. A finished .dds can be put in"}
     elif parts:=_unreal(path,name):
         try:_,a,bulk=_pixels(parts);t=uetex.find(a,len(bulk));out["texture"]={"as":uetex.FORMATS[t["format"]][1],"format":t["format"],"width":t["width"],"height":t["height"],"levels":len(t["levels"]),"levels_in_ubulk":sum(x[0]=="bulk" for x in t["levels"]),"for":guess(name,uetex.FORMATS[t["format"]][1]),"why":"The new picture needs the same width and height"}
         except ValueError as e:out["texture"]={"as":None,"why":str(e)}
     if "texture" in out:
-        slot=_slot(path,name,out["used_by"]) if kind!="UNITYFS" else _said(inside.PACKS[kind](path).uses().get(row["path"]),row);names=purpose.sources();kin=purpose.families((x["path"] for x in s["rows"]),names);a=purpose.tell(shown,slot=slot,known=names,family=purpose.plain(shown) in kin,format=out["texture"].get("as"),engine={"BSA":"creation","BA2":"creation","UNITYFS":"unity"}.get(kind));out["texture"]["purpose"]={k:a[k] for k in ("purpose","trust","by","against") if a[k]}
+        slot=_slot(path,name,out["used_by"]) if kind!="UNITYFS" else _said(inside.PACKS[kind](path).uses().get(row["path"]),row);names=purpose.sources();kin=purpose.families((x["path"] for x in s["rows"]),names);a=purpose.tell(shown,slot=slot,known=names,family=purpose.plain(shown) in kin,format=out["texture"].get("as"),engine={"BSA":"creation","BA2":"creation","UNITYFS":"unity","RDAR":"redengine"}.get(kind));out["texture"]["purpose"]={k:a[k] for k in ("purpose","trust","by","against") if a[k]}
     if not out["used_by"]:out["note"]="No file of this package names it in a way that is read here. That is no proof that nothing uses it: plugins, the game itself or another package may."
     return out
 def texture(source,old,name,*,use=None,mips=None,flip=False):
@@ -207,11 +211,14 @@ def _new(path,files,use,mips):
         kind,row,old=_one(path,name)
         if is_link(source) or not source.is_file() or source.stat().st_size>MOST_FILE:raise ValueError(f"The new file is not there: {source.name}"[:300])
         was=assets.one(old,{}) or {};shaped={}
-        if source.suffix.lower() in PICTURES and was.get("what")=="texture":b,facts=texture(source,old,name,use=(use.get(name) if isinstance(use,dict) else use) or _swapped(row),mips=mips,flip=bool(row.get("flip")))
+        if source.suffix.lower() in PICTURES and was.get("what")=="texture":
+            b,facts=texture(source,redtex.dds(cr2w.File(old)) if old[:4]==cr2w.MAGIC else old,name,use=(use.get(name) if isinstance(use,dict) else use) or _swapped(row),mips=mips,flip=bool(row.get("flip")))
+            if old[:4]==cr2w.MAGIC:b=bytes(redtex.put(cr2w.File(old),b))
         elif source.suffix.lower()==".glb" and old.startswith(b"Gamebryo File Format"):b,said=nif.from_glb(old,source.read_bytes());shaped={"model":said}
         elif source.suffix.lower()==".glb" and old[:8]==hkx.MARK:b,said=hkx.from_glb(old,source.read_bytes());shaped={"model":[said]}
         elif source.suffix.lower()==".glb" and kind=="UNITYFS":b,said=(unity_move if row["path"].startswith(unity_move.NAME) else unity_mesh).from_glb(inside.PACKS[kind](Path(path)),row,source.read_bytes());shaped={"model":[said]}
-        else:b=source.read_bytes()
+        elif old[:4]==cr2w.MAGIC and was.get("what")=="texture" and source.suffix.lower()==".dds":b=bytes(redtex.put(cr2w.File(old),source.read_bytes()))
+        else:b=source.read_bytes();b=cr2w.ready(b) if kind=="RDAR" and b[:4]==cr2w.MAGIC else b
         now=assets.one(b,{}) or {}
         if was.get("what")!=now.get("what"):raise ValueError(f"{name} is {was.get('what','a file of an unknown kind')}, and the new file is {now.get('what','of an unknown kind')}. Nothing was written"[:300])
         said=[k for k in ("format","width","height","mips","cube","version","stream","model","stage") if was.get(k)!=now.get(k)];lost=sorted(set(now.get("names",()))-set(was.get("names",())))
@@ -266,6 +273,7 @@ def _patch(path,out,new,s):
         if form not in repack.FORMS:raise ValueError(f"A new package of version {v} is not written here")
         if not out.stem.endswith("_P"):raise ValueError("The name of a package that goes before the ones of the game ends with _P, for example Meu_mod_P.pak")
         return repack.make(out,new,form,mount=inside.PACKS["PAK"](path).about["mount"])
+    if s["package"]=="RDAR":return repack.make(out,new,"archive-12")
     form={"Morrowind":"bsa-morrowind","103":"bsa-103","104":"bsa-104","105":"bsa-105"}.get(v) if s["package"]=="BSA" else "ba2-1" if v=="1" else None
     if form is None:raise ValueError("A new archive of this version is not written here. edit can change the archive itself")
     if form=="ba2-1" and s["rows"] and all(x.get("is",{}).get("what")=="texture" for x in s["rows"]):form="ba2-1-textures"

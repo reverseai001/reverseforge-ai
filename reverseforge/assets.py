@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 from .creation import FORMATS
 
-ANALYSIS=6  # one more whenever one() says something else about the same bytes, so that studies.py does not trust an old answer
+ANALYSIS=7  # one more whenever one() says something else about the same bytes, so that studies.py does not trust an old answer
 MOST_READ=512*1024*1024;MOST_ONE=64*1024*1024;MOST_ROWS=2000
 STAGES={0:"pixel",1:"vertex",2:"geometry",3:"hull",4:"domain",5:"compute",6:"library",13:"mesh",14:"amplification"}
 # The number that each game writes into its models.
@@ -167,7 +167,10 @@ def one(b,known,name=""):
     if b[:8]==b"\x57\xe0\xe0\x57\x10\xc0\xc0\x10":
         from . import hkx
         return hkx.what(b)
-    if b[:4]==b"CR2W":return {"what":"asset","by":"the signature of REDengine 4"}
+    if b[:4]==b"CR2W":
+        from . import cr2w
+        try:return cr2w.what(b)
+        except ValueError:return {"what":"asset","by":"the signature of REDengine 4"}
     p=pixels(b)
     return {"what":"texture","by":"the name of a format of Unreal Engine with its numbers",**p} if p else None
 def survey(path,*,find=None,shared=None,most=MOST_ROWS,read=MOST_READ):

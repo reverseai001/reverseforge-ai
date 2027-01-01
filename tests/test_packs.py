@@ -57,12 +57,12 @@ def store(files,*,how="Zlib",version=5,flags=8,part=None,change=None):
     return head+ids+places+bytes(12)+table+((how or "").encode().ljust(32,b"\0") if how else b"")+tree+bytes(33*len(files)),cas
 def rdar(files,*,names=True,packed=()):
     """files: [(path with \\, [parts])]. packed: numbers of the files that claim a compression."""
-    from reverseforge.redarchive import key
-    said=b"".join(n.encode()+b"\0" for n,_ in files);extra=b"SRXL"+struct.pack("<IIII",1,len(said),len(said),len(files))+said if names else b"";data=b"";rows=b"";parts=b"";k=0;at=172+len(extra)
+    from reverseforge.redarchive import check,key
+    files=sorted(files,key=lambda x:key(x[0])) if not packed else files;said=b"".join(n.encode()+b"\0" for n,_ in files);extra=b"SRXL"+struct.pack("<IIII",1,len(said),len(said),len(files))+said if names else b"";data=b"";rows=b"";parts=b"";k=0;at=172+len(extra)
     for i,(n,own) in enumerate(files):
-        rows+=struct.pack("<QqIIIII20s",key(n),0,len(own)-1,k,k+len(own),0,0,bytes(20));k+=len(own)
+        rows+=struct.pack("<QqIIIII20s",key(n),0,max(0,len(own)-2),k,k+len(own),0,0,bytes(20));k+=len(own)
         for b in own:parts+=struct.pack("<QII",at+len(data),len(b),len(b)+(9 if i in packed else 0));data+=b
-    index=struct.pack("<IIQIII",8,0,0,len(files),k,0)+rows+parts;place=at+len(data)
+    body=struct.pack("<III",len(files),k,0)+rows+parts;index=struct.pack("<IIQ",8,len(body)+8,check(body))+body;place=at+len(data)
     return (b"RDAR"+struct.pack("<IQIQIQI",12,place,len(index),0,0,place+len(index),len(extra))).ljust(172,b"\0")+extra+data+index
 R=random.Random(7);NOISE=R.randbytes(65536*2+77);TEXT=b"a line of our own\n"*9000
 FILES=[("ffx_data/gamedata/a.bin",NOISE),("ffx_data/text/b.txt",TEXT),("ffx_data/text/empty.txt",b""),("ffx_data/text/small.txt",b"x"),("ffx_data/exact.bin",NOISE[:65536])]

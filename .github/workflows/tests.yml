@@ -495,6 +495,49 @@ jobs:
           name: unreal-windows
           path: pilot-unreal-windows.json
 
+  # Resources and archives of REDengine 4 of public mods, and some of ours, against WolvenKit (GPL-3.0), which stays on this machine. Only when asked for.
+  # WolvenKit turns pictures only on Windows, so that half runs there.
+  red:
+    if: inputs.only == 'red'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, zip: WolvenKit.ConsoleLinux-9.1.1.zip, sha: e6b7bcd109318e6762294bbf859bae31ab907c344815afe007b61a0abb80c2cc}
+          - {os: windows-latest, zip: WolvenKit.Console-9.1.1.zip, sha: a14eae46931251635256e7b209cd4aa998ae5039a5fbd506fefaab671bf7f451}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      GITHUB_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: |
+          python -m pip install -q -e '.[textures,bc7]' & pip=$!
+          (git clone -q --recurse-submodules --shallow-submodules https://github.com/zao/ooz "$RUNNER_TEMP/ooz" && cd "$RUNNER_TEMP/ooz" && git checkout -q ff5aeb9e45e362e8d6bb1199aa82406285dd2a18
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOOZ_BUILD_BUN=OFF -DOOZ_BUILD_EXE=OFF > /dev/null && cmake --build build --config Release 2>&1 | tail -1) & ooz=$!
+          curl -fsSL -o "$RUNNER_TEMP/wolven.zip" "https://github.com/WolvenKit/WolvenKit/releases/download/9.1.1/${{ matrix.zip }}"
+          (cd "$RUNNER_TEMP" && echo "${{ matrix.sha }}  wolven.zip" | sha256sum -c && mkdir wolven && cd wolven && unzip -q ../wolven.zip)
+          wait $pip; wait $ooz
+          for n in jackhumbert LittleDodjo Marco4413 Skip-Main-Menu archive-xl BetterMinimap radiomod; do python scripts/samples.py get "$RUNNER_TEMP/mods" --only "$n"; done
+      - run: |
+          cd "$RUNNER_TEMP"; tool="$(find wolven -name WolvenKit.CLI.dll | head -1)"; lib="$(find ooz/build -name 'liblibooz.so' -o -name '*ooz.dll' | head -1)"
+          python "$GITHUB_WORKSPACE/scripts/pilot-red.py" mods work --wolvenkit "dotnet $tool" --oodle "$lib" --out "$GITHUB_WORKSPACE/pilot-red.json"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: red-${{ matrix.os }}
+          path: pilot-red.json
+
   # Public models of Skyrim through Blender and back, with Nifly as a second reader. Only when asked for. Nifly and its test files stay on this machine.
   models:
     if: inputs.only == 'models'

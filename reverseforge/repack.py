@@ -18,9 +18,9 @@ from .creation import Ba2,Bsa,key3,key4,key5
 from .evidence import is_link
 
 MIB=1024*1024;MOST_BSA=2**31-1
-FORMS={"bsa-103":(".bsa","Oblivion"),"bsa-104":(".bsa","Fallout 3, New Vegas and Skyrim of 2011"),"bsa-105":(".bsa","Skyrim Special Edition"),"bsa-morrowind":(".bsa","Morrowind and OpenMW"),"ba2-1":(".ba2","Fallout 4, files"),"ba2-1-textures":(".ba2","Fallout 4, textures"),
+FORMS={"bsa-103":(".bsa","Oblivion"),"bsa-104":(".bsa","Fallout 3, New Vegas and Skyrim of 2011"),"bsa-105":(".bsa","Skyrim Special Edition"),"bsa-morrowind":(".bsa","Morrowind and OpenMW"),"ba2-1":(".ba2","Fallout 4, files"),"ba2-1-textures":(".ba2","Fallout 4, textures"),"archive-12":(".archive","Cyberpunk 2077"),
        **{f"pak-{v}":(".pak","Unreal Engine "+n) for v,n in ((3,"4.3 to 4.15"),(4,"4.16 to 4.19"),(5,"4.20"),(7,"4.21"),(8,"4.23 to 4.24"),(11,"4.27 to 5.7"))}}
-WRITES=("BSA","BA2","VBF","UNITYFS");MAKES=("BSA","BA2","VBF","PAK","UTOC")  # a file inside changed; and a new archive
+WRITES=("BSA","BA2","VBF","UNITYFS","RDAR");MAKES=("BSA","BA2","VBF","PAK","UTOC","RDAR")  # a file inside changed; and a new archive
 _fold=lambda s:s.replace("/","\\").casefold()
 
 # ---- one file as an archive keeps it
@@ -101,6 +101,11 @@ def change(path,out,files):
     if kind=="UNITYFS":
         from . import unity
         try:return unity.change(path,out,{rows[n]["path"]:b for n,b in files.items()})
+        except BaseException:
+            out.unlink(missing_ok=True);raise
+    if kind=="RDAR":
+        from . import redarchive
+        try:redarchive.change(path,out,pack,{id(rows[n]):b for n,b in files.items()});return agree(path,out,files)
         except BaseException:
             out.unlink(missing_ok=True);raise
     _extents(pack);used={}
@@ -207,6 +212,11 @@ def make(out,files,form,*,packed=False,mount="../../../"):
     out=Path(out);names={}
     if is_link(out) or out.exists():raise ValueError("The result needs a new name: a file with this name is already there")
     if not files:raise ValueError("An archive needs at least one file")
+    if form=="archive-12":
+        from . import redarchive
+        try:redarchive.make(out,files);return agree(None,out,files)
+        except BaseException:
+            out.unlink(missing_ok=True);raise
     if form[:3]=="pak":return _make_pak(out,files,int(form[4:]),packed,mount)
     for n,b in files.items():
         x=n.replace("/","\\").strip("\\").lower()

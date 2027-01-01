@@ -215,3 +215,26 @@ Não interrompa o desenvolvimento enquanto aguarda meus testes locais no Skyrim 
 Continue implementando, integrando, testando e documentando.
 
 Nossa prioridade é construir um motor de engenharia reversa e modernização gráfica verdadeiramente inteligente, modular, cumulativo e eficiente, e não simplesmente uma coleção de ferramentas externas reunidas em uma interface.
+
+# Pedido do dono de 01/01/2027: retomada
+
+> Retome o desenvolvimento da issue #78 a partir do último checkpoint publicado na branch claude/advanced-engine-a.
+>
+> Leia o HANDOFF.md, ROADMAP.md, DIRETRIZES.md, EXPERIMENTOS.md e os registros da issue antes de continuar. Preserve todos os avanços e não repita pesquisas ou experimentos já concluídos sem justificativa técnica.
+>
+> Continue autonomamente com:
+>
+> 1. Esqueletos, pesos, modelos e animações da Unity e Unreal Engine 4/5.
+> 2. Ampliação das capacidades de leitura, interpretação, modificação e reconstrução da REDengine.
+> 3. Continuidade das integrações previstas para Final Fantasy.
+> 4. Validação independente das modificações, utilizando motores abertos, ferramentas consolidadas e amostras públicas autorizadas sempre que possível.
+> 5. Evolução da memória cumulativa e do reaproveitamento de conhecimento entre jogos.
+> 6. Desenvolvimento do agente especialista, MCP e automação dos fluxos completos.
+>
+> Priorize o motor e sua independência da interface gráfica. Adie novas telas e integrações visuais não essenciais, mantendo apenas correções necessárias e contratos de comunicação estáveis.
+>
+> Não espere pelos testes no meu computador para avançar nas tarefas que podem ser realizadas na VM ou no GitHub. Registre separadamente tudo que depender de jogos instalados ou da minha RTX 5070.
+>
+> Evite ciclos intermináveis de otimização quando já houver resultados satisfatórios. Priorize ganhos concretos de capacidade, qualidade, confiabilidade e autonomia.
+>
+> Publique checkpoints frequentes, atualize a documentação e continue com as próximas tarefas autorizadas, sem merge na main, releases ou gastos adicionais.
