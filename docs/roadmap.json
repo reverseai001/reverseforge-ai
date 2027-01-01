@@ -3327,7 +3327,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Approved by the owner on 2026-12-31. No DRM or encryption is worked around. redarchive.py, cr2w.py, redtex.py and redmesh.py read, change and write archives, resources (also as JSON), textures and models, and redmove.py movements (.anims); eight public mods come back byte for byte, and WolvenKit 9.1.1 finds no difference in what they write (BENCHMARK 33). Models with bones too: 21 public ones. Open: a body of a person, and the game itself, which the owner does not have.",
+      "note": "Approved by the owner on 2026-12-31. No DRM or encryption is worked around. redarchive.py, cr2w.py, redtex.py and redmesh.py read, change and write archives, resources (also as JSON), textures and models, and redmove.py movements (.anims); eight public mods come back byte for byte, and WolvenKit 9.1.1 finds no difference in what they write (BENCHMARK 33). Models with bones too: 8 public ones. Open: a body of a person, and the game itself, which the owner does not have.",
       "proof": "partial"
     },
     {
@@ -3777,7 +3777,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "Skyrim, Fallout 4 (BENCHMARK 21), Unity with bones and packed (28), Unreal 4 and 5 with the same vertices (29, 30, 35) and painted weights, as CUE4Parse reads them (37), REDengine (33) and PhyreEngine with bones and other geometry (34, own files, two readers of others agree) go both ways. Missing: an engine or game that opens a result, and a public model of REDengine with bones.",
+      "note": "Skyrim, Fallout 4 (BENCHMARK 21), Unity with bones and packed (28), Unreal 4 and 5 with the same vertices (29, 30, 35) and painted weights, as CUE4Parse reads them (37), REDengine (33) and PhyreEngine with bones and other geometry (34, own files, two readers of others agree) go both ways. Missing: an engine or game that opens a result, and a public body of a person for REDengine.",
       "accept": "Public samples of each engine open, and a second tool gives the same counts.",
       "proof": "partial"
     },
