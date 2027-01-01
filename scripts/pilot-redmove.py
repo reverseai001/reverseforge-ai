@@ -109,6 +109,10 @@ def main():
                     for (_,v),(_,m) in zip(line[1],means[j][bone,k]):
                         n["keys as they were meant"]+=1
                         if far(v,m,k=="turn")>(.01 if k=="turn" else 1e-6):bad(f.name,c.name,bone,k,"not as it was meant")
+    if not theirs:
+        # Which of its steps does not like what it gets.
+        rig_=o.work/"rigs";rig_.mkdir();[(rig_/Path(p.replace("\\","/")).name).write_bytes(b[0]) for p,b in rigs[:2]]
+        for what,c in (("the archive",["archive",str(content/"own.archive"),"--list"]),("a skeleton",["convert","serialize",str(rig_),"-o",str(to)]),("a set",["convert","serialize",str(source/"set_0_as.anims"),"-o",str(to)]),("a set without a game",["export",str(source/"set_0_as.anims"),"-o",str(to)])):q=subprocess.run([*shlex.split(o.wolvenkit),*c],capture_output=True,text=True,timeout=120);e.setdefault("step_by_step",{})[what]=(q.stdout+q.stderr)[-900:]
     e["wolvenkit"]={**n,"farthest":worst,"says":"" if theirs else said[-1500:],"seconds":round(time.monotonic()-t,1)}
     # ---- Blender
     if o.blender:

@@ -30,5 +30,5 @@ for j in json.load(open(job)):
                 for t in o.animation_data.nla_tracks:
                     for s in t.strips:s.action_frame_end=max(s.action_frame_end,s.action.frame_range[1]);s.frame_end=max(s.frame_end,s.action.frame_range[1])
         bpy.ops.export_scene.gltf(filepath=j["out"],export_format="GLB",export_yup=True,export_attributes=True);r["written"]=True
-    except Exception as e:r["error"]=f"{type(e).__name__}: {e}"[:400]
+    except Exception as e:x=f"{type(e).__name__}: {e}";r["error"]=x if len(x)<400 else x[:100]+" ... "+x[-300:]
 open(job+".out.json","w").write(json.dumps({"blender":bpy.app.version_string,"rows":said},indent=1))
