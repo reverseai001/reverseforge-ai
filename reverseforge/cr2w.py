@@ -19,8 +19,13 @@ def what(b):
     if kind=="CBitmapTexture":
         from . import redtex
         out.update(redtex.what(f));out["what"]="texture"
+    elif kind=="CMesh":
+        # The materials that lie in the model name their textures themselves.
+        from . import redmesh
+        out["what"]="model"
+        try:out["names"]=sorted({*out["names"],*(t for m in redmesh.materials(f.unpacked()).values() for t in m.values() if t)})
+        except ValueError:pass
     elif kind in ("CMaterialInstance","CMaterialTemplate"):out["what"]="material"
-    elif kind=="CMesh":out["what"]="model"
     return out
 class Odd(ValueError):pass
 class Name(str):

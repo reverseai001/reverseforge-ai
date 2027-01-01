@@ -12,7 +12,7 @@ import argparse,base64,collections,hashlib,json,math,os,platform,shlex,struct,su
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
-from reverseforge import assets,cr2w,dds,oodle,redarchive,redtex,repack
+from reverseforge import assets,cr2w,dds,gltf,oodle,redarchive,redmesh,redtex,repack
 from reverseforge.cr2w import Node
 val=lambda j:j["$value"] if isinstance(j,dict) and "$value" in j else j
 class Count:
@@ -91,9 +91,71 @@ def xbm(like,how,image,work,mips=True,gamma=False):
     for node,k,v in ((root,"width",4),(root,"height",4),(head["sizeInfo"],"width",4),(head["sizeInfo"],"height",4),(head["textureInfo"],"mipCount",1),(head["textureInfo"],"textureDataSize",n),(head["textureInfo"],"sliceSize",n)):node.v[k].v=v
     one=head["mipMapInfo"].v[0];head["mipMapInfo"].v=[one];one["layout"].v["rowPitch"].v=row;one["layout"].v["slicePitch"].v=one["placement"].v["size"].v=n;f.buffers[blob.get("textureData")][1:]=[bytes(n),n]
     return bytes(redtex.put(f,b)),b
+def whole(c,j):
+    """A resource with its buffers open. Without ooz they come from the JSON of WolvenKit, where it gives them as bytes; what it opened itself is left empty."""
+    f=cr2w.File(c);have=[]
+    def walk(x):
+        if isinstance(x,dict):
+            if isinstance(x.get("Bytes"),str):have.append(base64.b64decode(x["Bytes"]))
+            for v in x.values():walk(v)
+        elif isinstance(x,list):
+            for v in x:walk(v)
+    walk(j)
+    for k in f.buffers:
+        if len(k[1])!=k[2]:k[1]=next((h for h in have if len(h)==k[2]),b"");k[2]=len(k[1])
+    x=f.objects[0].v.get("localMaterialBuffer")
+    if x is not None and not f.buffers[x.get("rawData")][1]:x.v.pop("rawData")
+    return bytes(f)
+def finer(m):
+    """Every face as four, with the points half way."""
+    at,uv,no,co=([list(x) for x in m[k]] for k in ("at","uv","normals","colors"));half={};faces=[]
+    def mid(a,b):
+        k=(min(a,b),max(a,b))
+        if k not in half:
+            half[k]=len(at)
+            for r in (at,uv,co):r.append([(x+y)/2 for x,y in zip(r[a],r[b])])
+            no.append(gltf._unit([x+y for x,y in zip(no[a],no[b])]))
+        return half[k]
+    for a,b,c in m["faces"]:x,y,z=mid(a,b),mid(b,c),mid(c,a);faces+=[(a,x,z),(x,b,y),(z,y,c),(x,y,z)]
+    return {"at":at,"uv":uv,"normals":no,"colors":co,"faces":faces}
+def made_glb(all_):
+    g=gltf.Glb({})
+    for m in all_:g.d["nodes"].append({"name":m["name"],"mesh":g.mesh(m["name"],**{k:m[k] for k in ("at","uv","normals","faces")},colors=[[round(v*255) for v in x] for x in m["colors"]])})
+    g.d["scenes"][0]["nodes"]=list(range(len(all_)));return bytes(g)
+def models(w,work,mods,ready,can):
+    """Our .glb of public models against the one of WolvenKit, then the same models changed by us and read by it again."""
+    seen=Count();rows=[];game=work/"play";(game/"archive/pc/content").mkdir(parents=True);made={};want={};show=lambda p:{q.relative_to(d).as_posix().casefold():gltf.read(q.read_bytes()) for d in [w("uncook",p,"-w","*.mesh","--mesh-export-type","MeshOnly","-gp",game)] for q in files(d,".glb")}
+    def near(a,b,name):
+        seen(len(a)==len(b),"parts",name,len(a),len(b))
+        for x,y in zip(a,b):
+            seen(len(x["at"])==len(y["at"]) and x["faces"]==y["faces"],"faces",name,len(x["at"]),len(y["at"]))
+            for k,by in (("at",1e-6),("uv",1e-6),("normals",2e-6),("colors",1e-6)):
+                if x[k] or y[k]:far=max((abs(s-t) for p,q in zip(x[k],y[k]) for s,t in zip(p,q)),default=9);seen(len(x[k])==len(y[k]) and far<=by*max(1,*(abs(v) for p in x["at"] for v in p)),k,name,far)
+    for p,(d,js) in zip(mods,ready):
+        own={}
+        for q in files(d,".mesh"):
+            try:c=whole(q.read_bytes(),js[q.as_posix().casefold()]) if not can else cr2w.ready(q.read_bytes());redmesh.Model(c);own[q.relative_to(d).as_posix()]=c
+            except (ValueError,KeyError) as e:rows.append({"mod":p.name,"model":q.name,"not_shown":str(e)[:120]})
+        if not own:continue
+        theirs=show(p)
+        for n,c in own.items():
+            t=theirs.get(n.casefold()[:-5]+".glb");seen(t is not None,"made by both",n)
+            if t is None:continue
+            m=gltf.read(redmesh.to_glb(c)[0]);near(m,t,n);rows.append({"mod":p.name,"model":n,"vertices":sum(len(x["at"]) for x in m),"faces":sum(len(x["faces"]) for x in m)});seen(redmesh.from_glb(c,redmesh.to_glb(c)[0])[0]==c,"unchanged comes back byte for byte",n)
+            moved=[{**x,"at":[[v[0]*1.5,v[1]+.25,v[2]] for v in x["at"]]} for x in m];fine=[{**x,**finer(x)} for x in m]
+            for key,x in (("moved",moved),("finer",fine)):k=f"reverseforge\\pilot\\{key}_{len(made)}.mesh";made[k],said=redmesh.from_glb(c,made_glb(x));want[k]=x;rows[-1][key]=said
+    if made:
+        p=work/"models.archive";repack.make(p,made,"archive-12");theirs=show(p);js=asked(w,w("unbundle",p))
+        for k,b in made.items():
+            t=theirs.get(k.replace("\\","/").casefold()[:-5]+".glb");seen(t is not None,"our changed model made by WolvenKit",k);seen(any(j.endswith(k.replace("\\","/").casefold()) for j in js),"understood",k)
+            if t:
+                near(gltf.read(redmesh.to_glb(b)[0]),t,k)
+                for x,y in zip(want[k],t):
+                    size=max(abs(v) for p in x["at"] for v in p);far=max(abs(s-u) for p,q in zip(x["at"],y["at"]) for s,u in zip(p,q));seen(far<=size*4e-5,"the points that we asked for",k,far)
+    return {**seen.told(),"rows":rows}
 def main():
-    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("samples",type=Path);a.add_argument("work",type=Path);a.add_argument("--wolvenkit",required=True);a.add_argument("--oodle");a.add_argument("--out",type=Path);a=a.parse_args()
-    began=time.monotonic();a.work.mkdir(parents=True,exist_ok=True)
+    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("samples",type=Path);a.add_argument("work",type=Path);a.add_argument("--wolvenkit",required=True);a.add_argument("--oodle");a.add_argument("--models",action="store_true",help="the part with models also without ooz: a model then loses its own materials");a.add_argument("--out",type=Path);a=a.parse_args()
+    began=time.monotonic();a.work=a.work.resolve();a.work.mkdir(parents=True,exist_ok=True)
     if any(a.work.iterdir()):raise SystemExit("WORK has to be empty")
     if a.oodle:os.environ["REVERSEFORGE_OODLE"]=str(Path(a.oodle).resolve())
     w=Wolven(a.wolvenkit,a.work);can=oodle.here() is not None;out={"system":platform.system(),"wolvenkit":w("--version",out=False).strip()[:40],"ooz":can,"archives":[]};note=Count();content=Count();taken={};texture=material=None
@@ -121,6 +183,7 @@ def main():
                 texture=bytes(f)
             if material is None and f.objects[0].type=="CMaterialInstance" and any(x.kind=="file" and x.v is not None for x in (f.objects[0].v.get("(values)") or Node("","class",{})).v.values()):material=c
         out["archives"].append(row)
+    if can or a.models:out["models"]=models(w,a.work,mods,ready,can)
     out["read"]=note.told();out["content"]=content.told()
     # ---- what we write
     made={};pictures={};wrote=Count();small=a.work/"textures";small.mkdir();sizes=((64,32),(256,256),(16,128))
@@ -172,5 +235,5 @@ def main():
     out["seconds"]=round(time.monotonic()-began,1);out["scope"]="WolvenKit is no game. That Cyberpunk 2077 loads these files is not shown here."
     print(json.dumps(out,indent=1,ensure_ascii=False,default=str)[:9000])
     if a.out:a.out.write_text(json.dumps(out,indent=1,ensure_ascii=False,default=str)+"\n",encoding="utf-8",newline="\n")
-    bad=out["read"]["wrong"]+out["content"]["wrong"]+out["written"]["wrong"]+out.get("pictures",{}).get("wrong",0)+sum(not x["written_again_byte_for_byte"] for x in out["archives"]);return bool(bad)
+    bad=out["read"]["wrong"]+out["content"]["wrong"]+out["written"]["wrong"]+out.get("pictures",{}).get("wrong",0)+out.get("models",{}).get("wrong",0)+sum(not x["written_again_byte_for_byte"] for x in out["archives"]);return bool(bad)
 if __name__=="__main__":raise SystemExit(main())

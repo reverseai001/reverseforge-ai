@@ -526,7 +526,7 @@ jobs:
           (git clone -q --recurse-submodules --shallow-submodules https://github.com/zao/ooz "$RUNNER_TEMP/ooz" && cd "$RUNNER_TEMP/ooz" && git checkout -q ff5aeb9e45e362e8d6bb1199aa82406285dd2a18
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOOZ_BUILD_BUN=OFF -DOOZ_BUILD_EXE=OFF > /dev/null && cmake --build build --config Release 2>&1 | tail -1) & ooz=$!
           curl -fsSL -o "$RUNNER_TEMP/wolven.zip" "https://github.com/WolvenKit/WolvenKit/releases/download/9.1.1/${{ matrix.zip }}"
-          (cd "$RUNNER_TEMP" && echo "${{ matrix.sha }}  wolven.zip" | sha256sum -c && mkdir wolven && cd wolven && unzip -q ../wolven.zip)
+          (cd "$RUNNER_TEMP" && echo "${{ matrix.sha }}  wolven.zip" | sha256sum -c && python -m zipfile -e wolven.zip wolven)
           wait $pip; wait $ooz
           for n in jackhumbert LittleDodjo Marco4413 Skip-Main-Menu archive-xl BetterMinimap radiomod; do python scripts/samples.py get "$RUNNER_TEMP/mods" --only "$n"; done
       - run: |

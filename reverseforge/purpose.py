@@ -23,7 +23,7 @@ from .texture_names import ROLES
 
 PURPOSES=("color","normal","roughness","metallic","ao","height","packed","mask","emissive","specular","subsurface")
 TREAT={"color":"color","emissive":"color","normal":"normal"}  # everything else is data: each channel by itself, without a model that knows photographs
-PACKED=(".bsa",".ba2");PICTURES=(".png",".jpg",".jpeg",".tga",".tif",".tiff",".bmp",".dds",".psd",".exr",".hdr",".webp");SEED=Path(__file__).with_name("texture_habits.json");MOST_FILES=200_000;MOST_MODELS=20_000;MOST_TEXT=16*MIB
+PACKED=(".bsa",".ba2",".archive");PICTURES=(".png",".jpg",".jpeg",".tga",".tif",".tiff",".bmp",".dds",".psd",".exr",".hdr",".webp");SEED=Path(__file__).with_name("texture_habits.json");MOST_FILES=200_000;MOST_MODELS=20_000;MOST_TEXT=16*MIB
 # How often a texture of each purpose looks like this: 1,400 textures of 5 public projects whose materials say what they are, each project with the same weight.
 LOOKS={"vectors":{"normal":.93},"gray":{"color":.14,"roughness":.95,"metallic":.71,"ao":.98,"height":.98,"mask":.85,"emissive":.38,"subsurface":.56,"specular":.4},"colored":{"color":.81,"normal":.02,"metallic":.11,"packed":.97,"emissive":.49,"subsurface":.33,"specular":.5},"flat":{"color":.05,"normal":.05,"roughness":.05,"metallic":.17,"height":.02,"mask":.15,"packed":.03,"emissive":.12,"subsurface":.11,"specular":.1}}
 # What a format can hold. Two channels are a normal map (or two masks), one channel is no color, and a mark for sRGB is only set on what the eye sees.
@@ -33,6 +33,8 @@ UNITY={"color":"MainTex BaseMap BaseColorMap BaseColor DetailAlbedoMap Albedo Al
 GLTF={"baseColorTexture":"color","diffuseTexture":"color","normalTexture":"normal","clearcoatNormalTexture":"normal","metallicRoughnessTexture":"packed","occlusionTexture":"ao","emissiveTexture":"emissive","specularGlossinessTexture":"specular","specularColorTexture":"specular","specularTexture":"specular","thicknessTexture":"subsurface","transmissionTexture":"mask"}
 GODOT={"albedo":"color","detail_albedo":"color","normal":"normal","detail_normal":"normal","roughness":"roughness","metallic":"metallic","ao":"ao","emission":"emissive","heightmap":"height","orm":"packed","subsurf_scatter":"subsurface"}
 NIF={"color":"color","normal":"normal","glow":"emissive","height":"height","environment mask":"mask"}
+# The names that materials of REDengine 4 give to their textures: the first of each row stand in public mods, the others are words of the engine that say themselves what they are.
+RED={"color":"DiffuseTexture Diffuse SecondaryDiffuseAlpha BaseColor BaseColorTexture Albedo","normal":"NormalTexture Normal GlobalNormal","mask":"MaskTexture SecondaryMask AlphaMask Strand_Alpha","roughness":"Roughness RoughnessTexture","metallic":"Metalness MetalnessTexture","emissive":"Emissive EmissiveTexture"};RED={w:k for k,v in RED.items() for w in v.split()}
 
 # ---- what materials say
 
@@ -83,17 +85,36 @@ def _nif(files,text):
         try:good,_=nif.shapes(nif.Nif(read()))
         except (ValueError,IndexError,OSError):continue
         for s in good:yield from ((Path(t.replace("\\","/")),NIF[k],"creation") for k,t in s.material().get("textures",{}).items() if k in NIF)
+def _red(files,text):
+    """Materials of REDengine 4, on their own (.mi) or inside a model (.mesh)."""
+    from . import cr2w,inside,redmesh
+    def resources():
+        for p in (*files.get(".mi",()),*files.get(".mesh",())):yield p.read_bytes
+        for p in files.get(".archive",()):
+            try:pack=inside.PACKS[inside.pack_kind(p)](p)
+            except (ValueError,OSError):continue
+            for r in pack.rows:
+                # A row without a name can be a material too. Its own first bytes say that.
+                if r["path"].lower().endswith((".mi",".mesh")) or r["path"].startswith("(no name)/"):
+                    if not r["problem"] and r["size"]<=MOST_TEXT:yield lambda:b"".join(pack.pieces(r))
+    for read in itertools.islice(resources(),MOST_MODELS):
+        try:
+            b=read()
+            if b[:4]!=cr2w.MAGIC:continue
+            f=cr2w.File(b);kind=f.objects[0].type if f.objects else None;all_=[redmesh.textures(f)] if kind=="CMaterialInstance" else list(redmesh.materials(f.unpacked()).values()) if kind=="CMesh" else []
+        except (ValueError,OSError):continue
+        for use in all_:yield from ((Path(t.replace("\\","/")),RED[k],"redengine") for k,t in use.items() if k in RED)
 def slots(folder):
     """{(folder in lower case, name): (purpose, engine)} of the textures that materials in this folder name in one way only, and how many are named in two."""
     folder=Path(folder);files=defaultdict(list)
-    if is_link(folder) or not (folder.is_dir() or folder.is_file() and folder.suffix.lower() in PACKED):raise ValueError("Expected a folder, or a .bsa or .ba2")
+    if is_link(folder) or not (folder.is_dir() or folder.is_file() and folder.suffix.lower() in PACKED):raise ValueError("Expected a folder, or a .bsa, .ba2 or .archive")
     n=0
     for p in folder.rglob("*") if folder.is_dir() else (folder,):
         n+=1
         if n>MOST_FILES:raise ValueError("This folder holds too many files")
-        if p.suffix.lower() in (".meta",".mat",".gltf",".glb",".tres",".tscn",".nif",*PACKED) and not is_link(p) and p.is_file() and (p.suffix.lower() in PACKED or p.stat().st_size<=(256*MIB if p.suffix.lower()==".glb" else MOST_TEXT)):files[p.suffix.lower()].append(p)
+        if p.suffix.lower() in (".meta",".mat",".gltf",".glb",".tres",".tscn",".nif",".mi",".mesh",*PACKED) and not is_link(p) and p.is_file() and (p.suffix.lower() in PACKED or p.stat().st_size<=(256*MIB if p.suffix.lower()==".glb" else MOST_TEXT)):files[p.suffix.lower()].append(p)
     text=lambda p:p.read_text(encoding="utf-8",errors="replace");said=defaultdict(set);engine={}
-    for read in (_unity,_gltf,_godot,_nif):
+    for read in (_unity,_gltf,_godot,_nif,_red):
         for p,k,e in read(files,text):key=(p.parent.as_posix().casefold(),p.name);said[key].add(k);engine[key]=e
     for v in said.values():
         if v=={"ao","packed"}:v.discard("ao")  # one picture for occlusion, roughness and metal

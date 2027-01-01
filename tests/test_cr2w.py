@@ -1,7 +1,7 @@
 import hashlib,json,struct,tempfile,unittest
 from pathlib import Path
 from unittest import mock
-from reverseforge import assets,cr2w,creation,inside,oodle,redarchive,redtex,repack,rework,studies
+from reverseforge import assets,cr2w,creation,gltf,redmesh,purpose,inside,oodle,redarchive,redtex,repack,rework,studies
 from tests import red_files as R
 from tests.test_packs import rdar
 def chain(w,h,block):
@@ -65,6 +65,40 @@ class Textures(Case):
             with self.assertRaisesRegex(ValueError,"way that is not handled"):redtex.find(cr2w.File(x))
             r=assets.one(x,{});self.assertEqual(r["what"],"texture");self.assertIn("not handled",r["note"])
         with self.assertRaisesRegex(ValueError,"no texture"):redtex.find(cr2w.File(R.material({})))
+SQUARE=([(-1,-1,0),(1,-1,0),(1,1,0),(-1,1,0)],[(0,0),(1,0),(1,1),(0,1)],[(0,2,1),(0,3,2)])
+class Models(Case):
+    def setUp(self):super().setUp();self.b=R.mesh([SQUARE,([(x/2,y/2,1) for x,y,_ in SQUARE[0]],*SQUARE[1:])],own=[R.material({"DiffuseTexture":"own\\skin_d.xbm","NormalTexture":"own\\skin_n.xbm"})])
+    def glb(self,**change):
+        g=gltf.Glb({});said=redmesh.to_glb(self.b)[0]
+        for i,m in enumerate(gltf.read(said)):
+            m={k:m[k] for k in ("name","at","faces","uv","normals","colors")};m["colors"]=[tuple(round(v*255) for v in x) for x in m["colors"]];m.update(change.get(f"p{i}",{}));name=m.pop("name");g.d["nodes"].append({"name":name,"mesh":g.mesh(name,**m)})
+        g.d["scenes"][0]["nodes"]=[0,1];return bytes(g)
+    def test_a_model_opens_with_its_axes_materials_and_comes_back_unchanged(self):
+        self.assertEqual(bytes(cr2w.File(self.b)),self.b);g,said=redmesh.to_glb(self.b);a,b=gltf.read(g);self.assertEqual([(x["vertices"],x["faces"],x["material"]) for x in said["shapes"]],[(4,2,"skin"),(4,2,"far")]);self.assertEqual(said["shapes"][0]["textures"],{"":"base\\metal.mt","DiffuseTexture":"own\\skin_d.xbm","NormalTexture":"own\\skin_n.xbm"});self.assertEqual(said["shapes"][1]["textures"],{"":"base\\far.mi"})
+        self.assertEqual([tuple(round(v,3) for v in p) for p in a["at"]],[(1,.5,2),(3,.5,2),(3,.5,-2),(1,.5,-2)]);self.assertEqual((a["uv"][0],a["faces"],b["faces"]),((0,1),[(2,0,1),(3,0,2)],[(2,0,1),(3,0,2)]));self.assertTrue(all(abs(x-y)<.01 for x,y in zip(a["normals"][0],(0,1,0))));self.assertEqual(redmesh.from_glb(self.b,g)[0],self.b)
+        r=assets.one(self.b,{});self.assertEqual((r["what"],r["class"],r["names"]),("model","CMesh",["base\\far.mi","base\\metal.mt","own\\skin_d.xbm","own\\skin_n.xbm"]))
+    def test_a_moved_point_changes_only_itself_and_a_far_one_widens_the_corners(self):
+        at=[list(p) for p in gltf.read(redmesh.to_glb(self.b)[0])[0]["at"]];at[1][1]=.75;n,said=redmesh.from_glb(self.b,self.glb(p0={"at":at}));self.assertEqual((said[0]["state"],said[0]["moved"],said[1]["state"]),("changed in place",1,"the same"));f,g=cr2w.File(self.b),cr2w.File(n);self.assertEqual(sum(f.buffers[1][1][i:i+8]!=g.buffers[1][1][i:i+8] for i in range(0,32,8)),1);self.assertEqual(f.objects[0]["boundingBox"].plain(),g.objects[0]["boundingBox"].plain())
+        at[1][0]=7.;n,said=redmesh.from_glb(self.b,self.glb(p0={"at":at}));a,b=gltf.read(redmesh.to_glb(n)[0]);self.assertLess(max(abs(x-y) for p,q in zip(a["at"],at) for x,y in zip(p,q)),3e-4);old=gltf.read(redmesh.to_glb(self.b)[0])[1]["at"];self.assertLess(max(abs(x-y) for p,q in zip(b["at"],old) for x,y in zip(p,q)),3e-4)
+        box=cr2w.File(n).objects[0]["boundingBox"];self.assertEqual([round(box.get(k,a),2) for k in ("Min","Max") for a in "XYZ"],[1,-2,0,7,2,1])
+    def test_other_vertices_and_faces_lay_the_buffer_out_again(self):
+        at=[(1,.5,2),(3,.5,2),(3,.5,-2),(1,.5,-2),(2,1,0)];faces=[(0,1,4),(1,2,4),(2,3,4),(3,0,4)];m={"at":at,"faces":faces,"uv":[(0,1),(1,1),(1,0),(0,0),(.5,.5)],"normals":[(0,1,0)]*5,"colors":[(9,8,7,255)]*5}
+        for which,other in ((0,1),(1,0)):
+            n,said=redmesh.from_glb(self.b,self.glb(**{f"p{which}":m}));self.assertEqual((said[which]["state"],said[which]["vertices"],said[other]["state"]),("built anew",5,"the same"));x=gltf.read(redmesh.to_glb(n)[0]);old=gltf.read(redmesh.to_glb(self.b)[0]);self.assertEqual((x[which]["faces"],x[other]["at"],x[other]["faces"],x[other]["uv"]),(faces,old[other]["at"],old[other]["faces"],old[other]["uv"]))
+            self.assertLess(max(abs(a-b) for p,q in zip(x[which]["at"],at) for a,b in zip(p,q)),1e-4);self.assertEqual(bytes(cr2w.File(n)),n);self.assertEqual(redmesh.from_glb(n,redmesh.to_glb(n)[0])[0],n);h=cr2w.File(n).objects[2]["header"];self.assertEqual(h.get("indexBufferOffset")+h.get("indexBufferSize"),len(cr2w.File(n).buffers[1][1]))
+    def test_what_hangs_on_old_vertices_is_not_lost_silently(self):
+        m={"at":[(1,.5,2),(3,.5,2),(3,.5,-2)],"faces":[(0,1,2)],"uv":[(0,0)]*3,"normals":[(0,1,0)]*3,"colors":[]}
+        for more in ({"bones":True},{"parameters":True}):
+            self.b=R.mesh([SQUARE,SQUARE],**more)
+            with self.assertRaisesRegex(ValueError,"without bones"):redmesh.from_glb(self.b,self.glb(p0=m))
+            at=[list(p) for p in gltf.read(redmesh.to_glb(self.b)[0])[0]["at"]];at[0][1]=.7;self.assertEqual(redmesh.from_glb(self.b,self.glb(p0={"at":at}))[1][0]["moved"],1)
+        with self.assertRaisesRegex(ValueError,"no model"):redmesh.to_glb(R.material({}))
+        for i in range(160,len(self.b),11):
+            try:redmesh.to_glb(self.b[:i]+bytes([self.b[i]^255])+self.b[i+1:])
+            except (ValueError,struct.error):pass
+    def test_a_model_in_an_archive_shows_its_texture_and_teaches_what_textures_are_for(self):
+        l=chain(8,8,8);tex=R.texture(sheet(l),8,8,l,compression="TCM_DXTNoAlpha");p=self.put(rdar([("own\\a.mesh",redarchive.split(self.b)[0]),("own\\skin_d.xbm",redarchive.split(tex)[0])]),"m.archive");r=rework.picture(p,"own/a.mesh",self.dir,"glb",authorized=True);self.assertEqual((r["pictures"],r["textures_missing"]),(1,[]))
+        self.assertEqual(purpose.slots(p)[0],{("own","skin_d.xbm"):("color","redengine"),("own","skin_n.xbm"):("normal","redengine")});at=[list(x) for x in gltf.read(Path(r["path"]).read_bytes())[0]["at"]];at[1][1]=.8;(self.dir/"b.glb").write_bytes(self.glb(p0={"at":at}));o=self.dir/"n.archive";d=rework.patch(p,o,{"own/a.mesh":self.dir/"b.glb"},authorized=True);self.assertEqual((d["changed"][0]["model"][0]["moved"],rework.again(d["receipt"])["result"]),(1,True))
 class Archives(Case):
     def box(self,**more):
         self.px=sheet(chain(16,16,16));self.tex=R.texture(self.px,16,16,chain(16,16,16),compression="TCM_QualityColor",gamma=True);self.mat=R.material({"BaseColor":"own\\rust_d.xbm"})
