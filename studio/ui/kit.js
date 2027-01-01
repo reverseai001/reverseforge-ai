@@ -75,11 +75,13 @@ function fade(el) {
 function live(el, data, build) {
   if (pressed && el.contains(pressed)) { late.set(el, [data, build]); return; }
   late.delete(el); const now = JSON.stringify(data); if (el._was === now) return; el._was = now;
-  const a = document.activeElement, key = a && el.contains(a) ? a.dataset.key : null;
+  const a = document.activeElement, mine = a && el.contains(a), key = mine ? a.dataset.key : null, at = mine && a.selectionStart != null ? [a.selectionStart, a.selectionEnd, a.selectionDirection] : null;
   const bars = () => $$(".progress>i", el), had = calm() ? [] : bars().map(x => x.style.width);
   el.replaceChildren(...[build(data)].flat(9).filter(Boolean));
   if (had.length) { const fresh = bars(); if (fresh.length === had.length) barsGoOn(fresh, had); }
-  if (key) { const again = $$("[data-key]", el).find(x => x.dataset.key === key); if (again) again.focus({ preventScroll: true }); }
+  // A field that the new content takes over as it is loses the keyboard when it is moved, and what a person types next would be lost.
+  if (mine && el.contains(a)) { if (document.activeElement !== a) { a.focus({ preventScroll: true }); if (at) a.setSelectionRange(...at); } }
+  else if (key) { const again = $$("[data-key]", el).find(x => x.dataset.key === key); if (again) again.focus({ preventScroll: true }); }
 }
 function modal(cls, build) {
   const d = h("dialog", { class: cls }); let done;
