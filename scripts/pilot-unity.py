@@ -17,14 +17,17 @@ def get(folder,part="0/1",of="unity"):
     """part: 1/3 is every third bundle from the second on, by size, so that several machines share the work."""
     out=[];i,n=map(int,part.split("/"))
     for s in sorted(json.loads((ROOT/f"benchmarks/{of}.json").read_text(encoding="utf-8"))["samples"],key=lambda s:-s["size"])[i::n]:
+        p=fetch(folder,s["repo"],s);out.append((s,p))
+        if "poses" in s:fetch(folder,s["repo"],s["poses"])
+    return out
+def fetch(folder,repo,s):
         p=folder/s["git_blob"]
         if not p.is_file():
-            q=urllib.request.Request(f"https://api.github.com/repos/{s['repo']}/git/blobs/{s['git_blob']}",headers={"Accept":"application/vnd.github.raw+json",**({"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"]} if os.environ.get("GITHUB_TOKEN") else {})})
+            q=urllib.request.Request(f"https://api.github.com/repos/{repo}/git/blobs/{s['git_blob']}",headers={"Accept":"application/vnd.github.raw+json",**({"Authorization":"Bearer "+os.environ["GITHUB_TOKEN"]} if os.environ.get("GITHUB_TOKEN") else {})})
             with urllib.request.urlopen(q,timeout=120) as r:b=r.read(s["size"]+1)
-            if len(b)!=s["size"] or hashlib.sha1(b"blob %d\0"%len(b)+b).hexdigest()!=s["git_blob"]:raise SystemExit(s["repo"]+": not the bytes that the list names")
+            if len(b)!=s["size"] or hashlib.sha1(b"blob %d\0"%len(b)+b).hexdigest()!=s["git_blob"]:raise SystemExit(repo+": not the bytes that the list names")
             p.write_bytes(b)
-        out.append((s,p))
-    return out
+        return p
 def raw(env):return {(o.assets_file.name,o.path_id):(o.type.name,hashlib.sha256(o.get_raw_data()).hexdigest()) for o in env.objects}
 def one(s,p):
     import UnityPy
@@ -220,46 +223,50 @@ def k_with(k,p,files):
     from reverseforge import unity
     with tempfile.TemporaryDirectory() as t:q=Path(t)/"x";unity.change(p,q,files);return q.read_bytes()
 def safely(s,p,tool,work,program,blender):
-    try:return one(s,p) if tool else {**ours(s,p,Path(work),program),"models":meshes(s,p,Path(work),program,blender),"skins":skins(s,p,Path(work),program,blender),"movements":moves(s,p,Path(work),program,blender)}
+    try:return one(s,p) if tool else {**ours(s,p,Path(work),program),"models":meshes(s,p,Path(work),program,blender),"skins":skins(s,p,Path(work),program,blender),"movements":moves(s,p,Path(work),program,blender),**({"figure_as_its_author_posed_it":posed(s,p,Path(work),blender)} if "poses" in s and blender else {})}
     except Exception as e:return {"repo":s["repo"],"file":s["path"].rsplit("/",1)[-1],"error":f"{type(e).__name__}: {str(e)[:300]}"}
 def _few(v):return [v[round(i*(len(v)-1)/7)] for i in range(8)] if len(v)>8 else v
 def moves(s,p,work,program,blender):
     """Every movement to .glb and back: untouched; with every place 1 up, every turning 20 degrees on and every scale doubled; and through Blender. AssetStudio then opens the bundle with the changed clips."""
     import subprocess
     from reverseforge import gltf,nifmove,repack,unity,unity_move as u
-    k=unity.Pack(p);rows=[r for r in k.rows if r["path"].startswith(u.NAME)];out=[];new={};jobs=[];w=work/(s["git_blob"][:10]+"-a");w.mkdir();turn=nifmove._about(2,.3490658504);f=lambda q,v:(v[0],v[1]+1,v[2]) if q=="at" else nifmove._mul(v,turn) if q=="turn" else tuple(2*x for x in v)
+    k=unity.Pack(p);rows=[r for r in k.rows if r["path"].startswith(u.NAME)];out=[];new={};jobs=[];w=work/(s["git_blob"][:10]+"-a");w.mkdir();turn=nifmove._about(2,.3490658504);
+    # Of a human figure only what its muscles can follow in any direction: where the hips are and how they turn, and the bones of the back and the head.
+    f=lambda m,v,free=():v if m[2] is None and m[1]=="turn" and m[0] not in free else (v[0],v[1]+1,v[2]) if m[1]=="at" else nifmove._mul(v,turn) if m[1]=="turn" else tuple(2*x for x in v)
+    def follows(c):return {m for m,b in c.bone.items() if b in ("Spine","Chest","UpperChest","Neck","Head")}|{c.figure.ids[c.figure.hips]} if hasattr(c,"figure") else ()
     def far(c,old,change):
         """The farthest that the curves of c are from the old lines with a change: units (for each 1 of size), degrees, scale."""
         worst={"at":0,"turn":0,"scale":0}
         for m,(_,keys) in old.items():
             line=c.line(m)
-            for t,v in keys:v=change(m[1],v);a=nifmove.value(line,t,m[1]=="turn");worst[m[1]]=max(worst[m[1]],nifmove._angle(a,v) if m[1]=="turn" else max(abs(x-y)/max(1,abs(x)) for x,y in zip(a,v)))
+            for t,v in keys:v=change(m,v);a=nifmove.value(line,t,m[1]=="turn");worst[m[1]]=max(worst[m[1]],nifmove._angle(a,v) if m[1]=="turn" else max(abs(x-y)/max(1,abs(x)) for x,y in zip(a,v)))
         return {q:round(x,6) for q,x in worst.items()}
     for i,r in enumerate(rows):
         e={"name":r["path"],"size":r["size"]};out.append(e);t=time.monotonic()
         try:g,d=u.to_glb(k,r)
         except ValueError as x:e["refused"]=str(x);continue
-        o,c=u._of(k,r);e.update({q:d[q] for q in ("seconds","objects","curves","keys","also_changes","not_found_in_the_bundle") if q in d});b,said=u.from_glb(k,r,g);e["untouched_same_bytes"]=said["state"]=="the same" and b==bytes(o.get_raw_data());parts=u.below(u._world(k,o),c);names=u._names(c,parts);old={m:c.line(m) for m in c.moves}
+        o,c=u._of(k,r);e.update({q:d[q] for q in ("seconds","objects","curves","keys","form","figure","muscles","also_changes","not_found_in_the_bundle") if q in d});b,said=u.from_glb(k,r,g);e["untouched_same_bytes"]=said["state"]=="the same" and b==bytes(o.get_raw_data());parts=u.stage(k,o,c);free=follows(c);names=u._names(c,parts);old={m:c.line(m) for m in c.moves}
         G=gltf.Glb({});at={}
         for m in c.moves:
             if m[0] not in at:at[m[0]]=len(G.d["nodes"]);G.d["nodes"].append({"name":names[m[0]]})
-        G.motion("x",[(at[m[0]],u.WAY[m[1]],False,[q for q,_ in keys],[f(m[1],v) for _,v in keys]) for m,(_,keys) in old.items()]);new[r["path"]],said=u.from_glb(k,r,bytes(G));e["changed_lists"]=said["changed_lists"];e["lists"]=len(c.moves);e["seconds_here"]=round(time.monotonic()-t,1)
+        G.motion("x",[(at[m[0]],u.WAY[m[1]],False,[q for q,_ in keys],[f(m,v,free) for _,v in keys]) for m,(_,keys) in old.items()]);new[r["path"]],said=u.from_glb(k,r,bytes(G));e["changed_lists"]=said.get("changed_lists",0);e.update({q:said[q] for q in ("no_muscle_does_this",) if q in said});e["lists"]=len(c.moves);e["seconds_here"]=round(time.monotonic()-t,1)
         if blender and len(g)<1_500_000:
             (w/f"{i}.glb").write_bytes(g)
             for do in ("nothing","shift"):jobs.append((i,old,{"in":str(w/f"{i}.glb"),"out":str(w/f"{i}-{do}.glb"),"do":do,"rate":round(c.rate)}))
     if new:
         dest=w/"moved.bundle";repack.change(p,dest,new);q=unity.Pack(dest);seen={r["path"]:r for r in q.rows}
         for e,r in zip(out,rows):
-            if r["path"] in new:old=u._of(k,r)[1];e["far_from_what_was_asked"]=far(u._of(q,seen[r["path"]])[1],{m:old.line(m) for m in old.moves},f)
+            if r["path"] in new:old=u._of(k,r)[1];e["far_from_what_was_asked"]=far(u._of(q,seen[r["path"]])[1],{m:old.line(m) for m in old.moves},lambda m,v,free=follows(old):f(m,v,free))
         if program:
             # AssetStudio reads the curves of the bundle of the author by itself, and Blender says where each object stands in its .fbx. It keeps the values at
             # the keys and not the way between them, and leaves out the value before the first key. So both are held against each other at up to eight keys of each line.
             subprocess.run([program,str(p),"-m","animator","--fbx-animation","all","-g","none","-o",str(w/"fbx"),"--log-level","warning"],capture_output=True,text=True,timeout=600)
             for x in sorted((w/"fbx").rglob("*.fbx"))[:4] if blender else ():
-                clips={r["path"][len(u.NAME):].rsplit(".",1)[0]:u._of(k,r)[1] for r in rows if r["path"] in new};spots={n:{m:_few(sorted({q for j in range(m[2],m[2]+m[3]) if j<c.streamed for q,_ in c.curves[j] if q>=c.start})) for m in c.moves} for n,c in clips.items()};when={n:sorted({q for v in x_.values() for q in v}) for n,x_ in spots.items()};(w/"fbx-job.json").write_text(json.dumps({"in":str(x),"out":str(w/"fbx.json"),"clips":when}))
+                clips={r["path"][len(u.NAME):].rsplit(".",1)[0]:u._of(k,r)[1] for r in rows if r["path"] in new};spots={n:{m:_few(sorted({q for j in range(m[2],m[2]+m[3]) if j<c.streamed for q,_ in c.curves[j] if q>=c.start})) for m in c.moves} for n,c in clips.items() if not hasattr(c,"figure")};when={n:sorted({q for v in x_.values() for q in v}) for n,x_ in spots.items()};(w/"fbx-job.json").write_text(json.dumps({"in":str(x),"out":str(w/"fbx.json"),"clips":when}))
                 subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-fbx.py"),"--",str(w/"fbx-job.json")],capture_output=True,timeout=900);z=json.loads((w/"fbx.json").read_text());e={"fbx":x.name,"error":z.get("error"),"lines":0,"the_same":0,"never_keyed":0,"degrees":0,"degrees_the_same":0,"not_in_the_fbx":0,"apart":[]};out.append(e)
                 for n,c in clips.items():
-                    parts=u.below(u._world(k,k.objects[u.NAME+n+".object"]),c);many=Counter(v[0] for v in parts.values())
+                    if n not in spots:continue
+                    parts=u.stage(k,k.objects[u.NAME+n+".object"],c);many=Counter(v[0] for v in parts.values())
                     for m in c.moves:
                         name=parts[m[0]][0] if m[0] in parts else None;seen_=dict(zip(when[n],z["clips"].get(n,{}).get(name,())));mine=spots[n][m]
                         if not mine:e["never_keyed"]+=1;continue
@@ -275,12 +282,38 @@ def moves(s,p,work,program,blender):
             except ValueError as y:e["refused"]=str(y)[:300];continue
             e["state"]=d["state"];e["changed"]=[z for z in d.get("changed",())][:6]
             if j["do"]=="nothing" and d["state"]!="the same":
-                come=next(iter(gltf.motions(Path(j["out"]).read_bytes()).values()));names={v:q for q,v in u._names(u._of(k,rows[i])[1],u.below(u._world(k,k.objects[rows[i]["path"]]),u._of(k,rows[i])[1])).items()};e["why"]=[]
+                come=next(iter(gltf.motions(Path(j["out"]).read_bytes()).values()));names={v:q for q,v in u._names(u._of(k,rows[i])[1],u.stage(k,k.objects[rows[i]["path"]],u._of(k,rows[i])[1])).items()};e["why"]=[]
                 for z in d["changed"][:6]:
                     what=next(q for q,v in u.SAYS.items() if v==z["what"]);m=next(m for m in old if m[0]==names[z["object"]] and m[1]==what);apart=lambda a,b:nifmove._angle(a,b) if what=="turn" else max(abs(x-y) for x,y in zip(a,b));e["why"].append([z["object"],sorted(([round(apart(nifmove.value(old[m],t_,what=="turn"),v),4),t_,v,nifmove.value(old[m],t_,what=="turn")] for t_,v in come[z["object"]]["lines"][what][1]),key=lambda x:-x[0])[:4]])
             if j["do"]=="shift":
-                one_=w/f"{i}-{j['do']}.bundle";repack.change(p,one_,{rows[i]["path"]:b});q=unity.Pack(one_);c=u._of(q,next(z for z in q.rows if z["path"]==rows[i]["path"]))[1];e["far"]=far(c,old,lambda q,v:(v[0]+10,*v[1:]) if q=="at" else v);one_.unlink()
+                one_=w/f"{i}-{j['do']}.bundle";repack.change(p,one_,{rows[i]["path"]:b});q=unity.Pack(one_);c=u._of(q,next(z for z in q.rows if z["path"]==rows[i]["path"]))[1];e["far"]=far(c,old,lambda m,v:(v[0]+10,*v[1:]) if m[1]=="at" else v);one_.unlink()
     return out
+def posed(s,p,work,blender):
+    """The bones of a human figure in each clip against the poses that its author made in Blender, before Unity turned them into muscles."""
+    import subprocess
+    to=work/"poses.json";subprocess.run([blender,"-b","--factory-startup","--disable-autoexec",str(p.with_name(s["poses"]["git_blob"])),"-P",str(ROOT/"scripts/blender-poses.py"),"--",str(to)],capture_output=True,timeout=300)
+    from reverseforge import unity
+    k=unity.Pack(p);return against({r["path"]:c for r in k.rows if r["path"].startswith("AnimationClip/") and hasattr(c:=__import__("reverseforge.unity_move",fromlist=["x"])._of(k,r)[1],"figure")},json.loads(to.read_text()))
+def against(clips,poses):
+    """{bone: degrees}: how a bone turns from one clip to the next, in both. What Blender has no key for is left out. Blender counts x to the other side."""
+    import math
+    from reverseforge import nifmove,unity_human as h
+    a=max(poses,key=lambda x:len(x["actions"]));seen={};worst={};ways={};hips=[];n=0
+    for path,c in sorted(clips.items()):
+        act=path.split("|")[-1].split(".object")[0].split("#")[0]
+        if act not in a["actions"] or not c.rooted or len(c.bone)<50:continue
+        f=c.figure;loc,_,mus=c._pose(x:=c._numbers(c.start,False));P,W,*_=f.stand(loc,[x[i] for i in h.ROOT]);own=a["actions"][act][0]["bones"];names={m:v[0] for m,v in f.parts.items()};keyed=set(a["keyed"][act]) if "keyed" in a else {*own};n+=1
+        st=a["stands"];hips.append([act,round(math.dist(P[f.hips],(-st[0][3],st[2][3],-st[1][3])),5),round(nifmove._angle(W[f.hips],f.still[1][f.hips]),3)])
+        for b,c_ in f.child.items():
+            # Where a limb points. How it twists within that Unity decides by itself: it gives a part of the twist to the next bone.
+            if not {b,c_}<=f.where.keys() or not {names[f.ids[f.where[q]]] for q in (b,c_)}<=keyed:continue
+            m,n_=(own[names[f.ids[f.where[q]]]] for q in (b,c_));d=[n_[q][3]-m[q][3] for q in range(3)];e=h.sub(P[f.where[c_]],P[f.where[b]]);d[0]=-d[0];one=lambda v:h.by(v,1/math.hypot(*v));ways.setdefault(b,[]).append(round(math.degrees(2*math.asin(min(1,math.dist(one(d),one(e))/2))),3))
+        for b,i in f.where.items():
+            if names[f.ids[i]] in keyed:
+                m=own[names[f.ids[i]]];x,y,z,w=h._frame(*[[m[r][q]/math.sqrt(sum(m[t][q]**2 for t in range(3))) for r in range(3)] for q in range(3)]);seen.setdefault(b,[]).append((act,(x,-y,-z,w),W[i]))
+    for b,rows in seen.items():
+        for (one,a1,b1),(two,a2,b2) in zip(rows,rows[1:]):worst.setdefault(b,[]).append(round(nifmove._angle(nifmove._mul(a2,h.inv(a1)),nifmove._mul(b2,h.inv(b1))),3))
+    return {"clips":n,"hips_from_their_place_and_turning":hips,"degrees_between_clips":worst,"degrees_between_the_ways_that_limbs_point":ways}
 def main():
     a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("folder",type=Path);a.add_argument("--out",type=Path);a.add_argument("--tool",action="store_true");a.add_argument("--witness");a.add_argument("--blender");a.add_argument("--part",default="0/1");a=a.parse_args();a.folder.mkdir(parents=True,exist_ok=True);import UnityPy,tempfile;sys.path.insert(0,str(ROOT));rows=[];made=tempfile.TemporaryDirectory();os.environ["REVERSEFORGE_HOME"]=made.name
     with ProcessPoolExecutor(os.cpu_count()) as pool:

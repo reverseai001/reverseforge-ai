@@ -116,13 +116,6 @@
    "git_blob": "36a06c53fddead07341cadd45eea9e50c349b78b"
   },
   {
-   "repo": "ceko/valheim-armorstand",
-   "license": "gpl-3.0",
-   "path": "Unity/Assets/AssetBundles/valheim-stands",
-   "size": 191628,
-   "git_blob": "34fae4dfef71ec0adc22644dc85448396b4ad4cd"
-  },
-  {
    "repo": "SubnauticaNitrox/Nitrox",
    "license": "gpl-3.0",
    "path": "Nitrox.Assets.Subnautica/AssetBundles/chatkeyhint",
@@ -286,13 +279,6 @@
   {
    "repo": "piotrulos/MSCModLoader",
    "license": "gpl-3.0",
-   "path": "MSCLoader/MSCLoader/CoreAssets/core_msc.unity3d",
-   "size": 125942,
-   "git_blob": "630da7280ba9b59be94597b51a606fba61cb471e"
-  },
-  {
-   "repo": "piotrulos/MSCModLoader",
-   "license": "gpl-3.0",
    "path": "MSCLoader/MSCLoader/CoreAssets/core_mwc.unity3d",
    "size": 126306,
    "git_blob": "020d8741cd743c7869a617e877611b6f29462f2a"
@@ -415,13 +401,6 @@
    "path": "Distributable/auto-mapped/better-water-management.unity3d",
    "size": 1150307,
    "git_blob": "aec7708ac057959f8663a0b70a91a28b8aa0ae0e"
-  },
-  {
-   "repo": "ds5678/Binoculars",
-   "license": "mit",
-   "path": "Distributable/auto-mapped/binoculars.unity3d",
-   "size": 4078622,
-   "git_blob": "33cb7aae78b256e2c22af94c21e1fca3624c045a"
   },
   {
    "repo": "ds5678/Clothing-Pack",

@@ -40,10 +40,11 @@ class Clip:
                 self.curves[i].append((when,tuple(p)))
             at+=20*k
         if any(q<=p for p,q in zip(self.times,self.times[1:])) or any(not x for x in self.curves):raise ValueError("This movement is damaged")
-        a=d["m_SampleArray"];self.curves+=[a[i::wide] for i in range(wide)]+list(self.still);self.moves=[];self.others=Counter();at=0
+        a=d["m_SampleArray"];self.curves+=[a[i::wide] for i in range(wide)]+list(self.still);self.moves=[];self.others=Counter();self.human={};at=0
         for g in t["m_ClipBindingConstant"]["genericBindings"]:
             kind=g.get("typeID",g.get("classID"));what=KIND.get(g["attribute"]) if kind==4 else None;k=(4 if g["attribute"]==2 else 3) if what else 1
             if what and (g["attribute"]!=4 or g["customType"]==4):self.moves.append((g["path"],what,at,k,g["attribute"]==4))
+            elif kind==95 and g["customType"]==8:self.human[g["attribute"]]=at;self.others["muscles of a human figure"]+=1
             else:self.others[{4:"turnings in another order",1:"switches",23:"materials",199:"materials",114:"scripts"}.get(kind,"other values")]+=1
             at+=k
         if at!=len(self.curves):raise ValueError("This movement holds more, or fewer, curves than it names")
@@ -149,7 +150,8 @@ def _of(pack,row):
     from . import unity
     o=pack.objects[row["path"]]
     if o.type.name!="AnimationClip":raise ValueError("This object is no movement")
-    return o,read(unity._safe(o.read_typetree))
+    from . import unity_human
+    return o,unity_human.of(pack,o,read(unity._safe(o.read_typetree)))
 def _world(pack,o):
     out={}
     for x in pack.objects.values():
@@ -157,10 +159,11 @@ def _world(pack,o):
             try:out[x.path_id]=(x.type.name,x.read_typetree())
             except Exception:continue
     return out
-def facts(c):return {"kind":"movement of Unity",**({"form":"old (legacy)"} if c.tree.get("m_Legacy") else {}),"seconds":round(c.stop-c.start,4),"frames_each_second":c.rate,"objects":len({m[0] for m in c.moves}),"curves":len(c.curves),**({"also_changes":dict(c.others)} if c.others else {})}
+def stage(pack,o,c):"""What stands around a clip: the parts of its figure, or the objects of the bundle.""";return c.parts if hasattr(c,"parts") else below(_world(pack,o),c)
+def facts(c):return {"kind":"movement of Unity",**({"form":"old (legacy)"} if c.tree.get("m_Legacy") else {"form":"human (muscles)","figure":c.figure.name,"muscles":sum(a>=42 for a in c.human)} if hasattr(c,"figure") else {}),"seconds":round(c.stop-c.start,4),"frames_each_second":c.rate,"objects":len({m[0] for m in c.moves}),"curves":len(c.curves),**({"also_changes":dict(c.others)} if c.others else {})}
 def glb(c,name,parts):
     """(.glb, what is in it) of a clip and the objects that it moves."""
-    if not c.moves:raise ValueError("This movement moves no object: it changes only "+(", ".join(c.others) or "nothing")+". That is not shown in an editor")
+    if not c.moves:raise ValueError("This movement moves no object: it changes only "+(", ".join(c.others) or "nothing")+". That is not shown in an editor"+(", because the bundle holds no human figure (Avatar) to show them on" if getattr(c,"human",None) else ""))
     names=_names(c,parts);lines={m:c.line(m) for m in c.moves};g=gltf.Glb({"model":"unity-movement"});n=g.d["nodes"];n.append({"name":"Unity","children":[]});at={};lost=0
     for mark,(_,up,*rest) in parts.items():
         at[mark]=len(n);n[at.get(up,0)].setdefault("children",[]).append(len(n));n.append({"name":names[mark],**dict(zip(("translation","rotation","scale"),map(list,rest)))})
@@ -195,7 +198,7 @@ def back(c,parts,new):
                 if w in to:raise ValueError("The .glb holds several movements of the same object. Export only the one that belongs to this clip")
                 to[w]=line
     if not any(names[m[0]] in by for m in c.moves):raise ValueError("No object of the .glb has the name of one that this clip moves")
-    put={};changed=[];missing=set();sizes={m[0]:c.line(m) for m in c.moves if m[1]=="scale"}
+    put={};asked={};changed=[];missing=set();sizes={m[0]:c.line(m) for m in c.moves if m[1]=="scale"}
     for m in c.moves:
         mark,what,i,n,degrees=m;now=by.get(names[mark],{}).get(what)
         if now is None:missing.add(names[mark]);continue
@@ -209,6 +212,7 @@ def back(c,parts,new):
         if step:keys=[x for j,(t,v) in enumerate(keys) for x in ([(max(keys[j-1][0],t-1e-3),keys[j-1][1])] if j and t-keys[j-1][0]>1e-3 else [])+[(t,v)]]
         if what=="turn":keys=nifmove._fine(keys)
         keys=_jumps(c,m,old,keys);rows=[];last=None
+        if i is None:asked[mark,what]=keys;changed.append({"object":names[mark],"what":SAYS[what],"keys":len(now[1])});continue
         for t,v in keys:
             v=mirror(what,v)
             if degrees:was=[c.value(j,t) for j in range(i,i+3)];v=was if nifmove._angle(_turned(was),v)<.02 else _degrees(v,was if last is None else last)
@@ -220,10 +224,12 @@ def back(c,parts,new):
             if what!="turn" and all(abs(v-c.value(i+j,t))<1e-4+1e-5*size for t,(v,) in line):continue  # an axis that nobody touched keeps its curve
             put[i+j]=[(t,v) for t,(v,) in nifmove._thin(line,False)];own+=1
         if own:changed.append({"object":names[mark],"what":SAYS[what],"keys":len(now[1])})
-    said={"state":"changed" if put else "the same","objects":len({m[0] for m in c.moves}),**({"not_in_the_glb":len(missing)} if missing else {}),**({"changed":changed[:200],"changed_lists":len(changed)} if changed else {})}
+    more={}
+    if asked:new,more=c.take(asked);put.update(new)
+    said={"state":"changed" if put else "the same","objects":len({m[0] for m in c.moves}),**({"not_in_the_glb":len(missing)} if missing else {}),**({"changed":changed[:200],"changed_lists":len(changed)} if changed else {}),**more}
     if put:c.put(put)
     return bool(put),said
-def to_glb(pack,row):o,c=_of(pack,row);return glb(c,row["path"][len(NAME):].rsplit(".",1)[0],below(_world(pack,o),c))
+def to_glb(pack,row):o,c=_of(pack,row);return glb(c,row["path"][len(NAME):].rsplit(".",1)[0],stage(pack,o,c))
 def from_glb(pack,row,new):
     """(the bytes of the object, what changed) with the movement of a .glb that to_glb made and an editor changed."""
     from . import unity
@@ -231,7 +237,7 @@ def from_glb(pack,row,new):
     try:
         unity._safe(lambda:o.save_typetree(c.tree))
         if bytes(o.data)!=raw or not c.intact():raise ValueError("This movement does not come back as it was, so it is not changed")
-        changed,said=back(c,below(_world(pack,o),c),new)
+        changed,said=back(c,stage(pack,o,c),new)
         if not changed:return raw,said
         unity._safe(lambda:o.save_typetree(c.tree));return bytes(o.data),said
     finally:o.data=kept

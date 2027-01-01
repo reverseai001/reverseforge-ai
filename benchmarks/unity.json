@@ -107,6 +107,32 @@
    "path": "LethalPhones/assetBundles/lethalphonesassets",
    "size": 2889896,
    "git_blob": "bf6d82221821716d99d41e1880b13a5b422490d7"
+  },
+  {
+   "repo": "ceko/valheim-armorstand",
+   "license": "GPL-3.0",
+   "path": "Unity/Assets/AssetBundles/valheim-stands",
+   "size": 191628,
+   "git_blob": "34fae4dfef71ec0adc22644dc85448396b4ad4cd",
+   "poses": {
+    "path": "Unity/Assets/Models/stand.blend",
+    "size": 1320152,
+    "git_blob": "b3ae6802a3daab420520dc52a58886a413fad4ce"
+   }
+  },
+  {
+   "repo": "piotrulos/MSCModLoader",
+   "license": "GPL-3.0",
+   "path": "MSCLoader/MSCLoader/CoreAssets/core_msc.unity3d",
+   "size": 125942,
+   "git_blob": "630da7280ba9b59be94597b51a606fba61cb471e"
+  },
+  {
+   "repo": "ds5678/Binoculars",
+   "license": "MIT",
+   "path": "Distributable/auto-mapped/binoculars.unity3d",
+   "size": 4078622,
+   "git_blob": "33cb7aae78b256e2c22af94c21e1fca3624c045a"
   }
  ]
 }
