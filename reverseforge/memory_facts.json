@@ -571,6 +571,52 @@
   },
   {
    "level": "technology",
+   "topic": "human figures of Unity",
+   "text": "A Humanoid clip names no bone: it holds muscles and the middle of the body, and only the Avatar of the figure says which bones they turn. The turn of the body is relative to m_RootX of the avatar. An elbow or knee bends to one side only, and the twist is shared with the part below, so an editor can ask for turns that no muscle does.",
+   "applies": {
+    "format": "UNITYFS",
+    "technology": "unity"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 28, benchmarks/results/unity-7.json",
+     "tool": "Blender 4.0.2, the author's own .blend"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "movements packed with ACL",
+   "text": "ACL 2.1 may leave out pictures that follow from their neighbours, and drops the last picture of a movement that ends where it began. The fourth number of a turning is the root of |1-s|, also where rounding made s larger than 1. A default track can mean the pose at rest of the skeleton and not zero: bit 9 of the flags says which. Projects made from the templates of Unreal 5.4 to 5.8 do not use ACL unless someone chose it.",
+   "applies": {
+    "technology": "unreal"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 37, benchmarks/results/acl-1.json",
+     "tool": "ACL 2.0.6 and 2.1.0"
+    }
+   ]
+  },
+  {
+   "level": "technology",
+   "topic": "movements of Gamebryo in files of their own",
+   "text": "A .kf of Fallout 3 and New Vegas keeps its curves as clamped uniform cubic B-splines in steps of 16 bits: value = bias + step/32767*multiplier. An editor needs as many keys as the curve bends, also where a piece bends twice. An edited curve goes back as plain keys.",
+   "applies": {
+    "technology": "creation"
+   },
+   "evidence": [
+    {
+     "kind": "measured",
+     "ref": "docs/BENCHMARK.md 31, benchmarks/results/kf-1.json",
+     "tool": "PyFFI 2.2.3"
+    }
+   ]
+  },
+  {
+   "level": "technology",
    "topic": "bones at rest in Blender",
    "text": "Blender drops the size of a bone at rest, so a mesh comes back larger when its skeleton had one. The size belongs in the matrix of the skin, which makes the same product. Names that come twice get .001.",
    "applies": {
