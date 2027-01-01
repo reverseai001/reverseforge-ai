@@ -117,6 +117,8 @@ def _split(n,r,k):
         if r.one("B"):r.raw(nv*nw)
         r("BB");r.one("Q");p["faces"]=r.raw(nt*6);d["parts"].append(p)
     return d
+def _newskin(n,r,k):d=dict(zip(("root","bind"),r("2i")));d["partition"]=-1;d["bones"]=r.many("i",r.one("I"));r.raw(12*r.one("I"));return d
+def _newbind(n,r,k):return {"bones":[{"ball":r("4f"),"turn":r("9f"),"at":r("3f"),"scale":r.one("f"),"weights":[]} for _ in range(r.one("I"))]}
 def _textures(n,r,k):return {"textures":[r.raw(r.one("I")).decode("latin-1") for _ in range(r.one("I"))]}
 def _lighting(n,r,k):
     d={"type":r.one("I"),**n._object(r)};d["flags1"],d["flags2"]=r("II");d["uv_at"]=r("2f");d["uv_scale"]=r("2f");d["set"]=r.one("i");d["open"]=True
@@ -126,7 +128,7 @@ def _lighting(n,r,k):
 def _effect(n,r,k):
     d=n._object(r);d["flags1"],d["flags2"]=r("II");r("4f");d["source"]=r.raw(r.one("I")).decode("latin-1");d["open"]=True;return d
 def _alpha(n,r,k):d=n._object(r);d["mode"],d["threshold"]=r("HB");return d
-_READ={"NiTriShape":_oldshape,"BSLODTriShape":_oldshape,"NiTriShapeData":_olddata,"NiSkinInstance":_skin,"BSDismemberSkinInstance":_skin,"NiSkinData":_bind,"NiSkinPartition":_split,"BSShaderTextureSet":_textures,"BSLightingShaderProperty":_lighting,"BSEffectShaderProperty":_effect,"NiAlphaProperty":_alpha}
+_READ={"NiTriShape":_oldshape,"BSLODTriShape":_oldshape,"NiTriShapeData":_olddata,"NiSkinInstance":_skin,"BSDismemberSkinInstance":_skin,"NiSkinData":_bind,"NiSkinPartition":_split,"BSSkin::Instance":_newskin,"BSSkin::BoneData":_newbind,"BSShaderTextureSet":_textures,"BSLightingShaderProperty":_lighting,"BSEffectShaderProperty":_effect,"NiAlphaProperty":_alpha}
 
 # ---- vertices
 
@@ -163,7 +165,7 @@ class Shape:
         c=lambda k:_column(data,self.step,*self.places[k]) if k in self.places else []
         self.at=c("place") or ([x[:3] for x in struct.iter_unpack("<4f",d["moving"])] if d["kind"]=="BSDynamicTriShape" else []);self.uv=c("uv");self.normals=[_signed(x) for x in c("normal")];self.tangents=[_signed(x) for x in c("tangent")];self.colors=c("color");self.weights=c("weights");self.joints=c("joints")
         if d["kind"]=="BSDynamicTriShape":self.at=[x[:3] for x in struct.iter_unpack("<4f",d["moving"])]
-        if self.skin:self.bones=[(n.part(b) or {}).get("name","") for b in self.skin["bones"]]
+        if self.skin and self.bind and len(self.bind["bones"])==len(self.skin["bones"]):self.bones=[(n.part(b) or {}).get("name","") for b in self.skin["bones"]]
     def as_uv(self,v):return struct.unpack("<2e",struct.pack("<2e",*v))
     def put(self,todo,blocks,at):
         """Writes todo, {vertex: what changes}, into the blocks. at: all places, when one of them moved."""
@@ -444,8 +446,8 @@ def _fixed(n,s):
     """Why the vertices, faces or weights of this shape cannot be others, or None."""
     d=s.part;old=isinstance(s,Old)
     if d["kind"]=="BSDynamicTriShape":return "it is a part of a face, and the game moves it by other files (.tri) that count the same vertices"
-    if d["skin"]>=0 and (n.stream>100 or not s.bones or len(s.bones)>256 or not old and not {"weights","normal"}<=s.places.keys()):return "it has a skin that is not built anew here"
-    if not old and (d["kind"]!="BSTriShape" or s.desc>>44&~(1|UV|NORMAL|TANGENT|COLOR|FULL|(SKIN if s.skin else 0)) or n.stream==100 and struct.unpack_from("<I",n.blocks[s.i],d["tail_at"])[0]):return "it keeps more than its geometry"
+    if d["skin"]>=0 and (not s.bones or len(s.bones)>256 or not old and not {"weights","normal"}<=s.places.keys()):return "it has a skin that is not built anew here"
+    if not old and (d["kind"]!="BSTriShape" and not (d["kind"]=="BSSubIndexTriShape" and nifskin.segments(n,s)) or s.desc>>44&~(1|UV|NORMAL|TANGENT|COLOR|FULL|(SKIN if s.skin else 0)) or n.stream==100 and struct.unpack_from("<I",n.blocks[s.i],d["tail_at"])[0]):return "it keeps more than its geometry"
     if s.skin:
         own=lambda x:{x.part["skin"],x.skin["bind"],x.skin["partition"],*([x.part["data"]] if isinstance(x,Old) else [])}-{-1}
         if x:=next((x for x in shapes(n)[0] if x.i!=s.i and x.skin and own(s)&own(x)),None):return f"it shares its skin with {_key(x)}"
@@ -453,13 +455,17 @@ def _fixed(n,s):
 def _anew(n,s,m,blocks):
     d=s.part;nv,nt=len(m["at"]),len(m["faces"]);most=65535;old=isinstance(s,Old)
     if why:=_fixed(n,s):raise ValueError(f"The vertices or faces of the shape {_key(s)} are others now ({len(s.at)} to {nv}), and they have to stay: {why}. Only the places, uv, normals and colors of the same vertices can change")
-    if nv>most or nt>most:raise ValueError(f"The shape {_key(s)} has {nv} vertices and {nt} faces now. The format takes {most} of each")
+    if nv>most or nt>most and n.stream<130:raise ValueError(f"The shape {_key(s)} has {nv} vertices and {nt} faces now. The format takes {most} vertices, and in Skyrim as many faces")
     for what,key in (("uv","uv"),("normals","normal")):
         if key in s.places and not m[what]:raise ValueError(f"The new shape {_key(s)} has no {what}. Export them too")
     normals=[_unit(x) for x in m["normals"]] if m["normals"] else [];kept={tuple(round(v,3) for v in p):tuple(c/255 for c in q) for p,q in zip(_clean(s.at),s.colors)};white=0;paint=m["colors"]
     if "color" in s.places and not paint:paint=[kept.get(tuple(round(v,3) for v in p)) for p in m["at"]];white=paint.count(None);paint=[c or (1.0,1.0,1.0,1.0) for c in paint]
     held=more=write=None;twice=lambda faces:len(faces)-len({tuple(sorted(f)) for f in faces});gone=twice(s.faces)-twice(m["faces"]) if twice(s.faces) else 0  # an editor keeps one of two faces with the same corners
-    if s.skin:held=nifskin.weights(s,m,called(n,shapes(n)[0]));faces,more,write=nifskin.parts(n,s,m,held,blocks);m={**m,"faces":faces}
+    if s.skin:
+        held=nifskin.weights(s,m,called(n,shapes(n)[0]));nifskin.balls(n,s,m,held,blocks)
+        if n.stream<=100:faces,more,write=nifskin.parts(n,s,m,held,blocks);m={**m,"faces":faces}
+    tail=b"" if old else blocks[s.i][d["tail_at"]:]
+    if d["kind"]=="BSSubIndexTriShape":faces,more,tail=nifskin.cut(n,s,m);m={**m,"faces":faces}
     t,bi=tangents(m["at"],m["uv"],normals,m["faces"]) if "tangent" in s.places and "normal" in s.places and "uv" in s.places else (None,None);rows=[]
     built={"state":"built anew","vertices":nv,"before":len(s.at),"faces":nt,**({"white":white,"note":"The .glb has no colors of the vertices. Those at an old place kept theirs, the others are white"} if white else {}),**({"back_sides_gone":gone} if gone>0 else {}),**(more or {})}
     try:
@@ -470,5 +476,5 @@ def _anew(n,s,m,blocks):
     points=b"".join(rows);data=b"".join([points,*(struct.pack("<3H",*f) for f in m["faces"])]);x=blocks[s.i]
     if write:write(points if s.split["data"] else b"")
     if s.in_split:data=b""
-    blocks[s.i]=x[:d["ball_at"]]+_ball(m["at"])+x[d["ball_at"]+16:d["desc_at"]+8]+struct.pack("<H" if n.stream<130 else "<I",nt)+struct.pack("<HI",nv,len(data))+data+x[d["tail_at"]:]
+    blocks[s.i]=x[:d["ball_at"]]+_ball(m["at"])+x[d["ball_at"]+16:d["desc_at"]+8]+struct.pack("<H" if n.stream<130 else "<I",nt)+struct.pack("<HI",nv,len(data))+data+tail
     return built

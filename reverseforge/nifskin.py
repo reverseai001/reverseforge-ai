@@ -1,7 +1,9 @@
-"""The skin of a shape of Skyrim (2011 and Special Edition) for other vertices and faces: which bone holds which vertex, in the three places that keep it.
+"""The skin of a shape of Skyrim (2011 and Special Edition) and of Fallout 4 for other vertices and faces: which bone holds which vertex, in the three places that keep it.
 
 NiSkinData has the vertices of each bone, with a ball around them; NiSkinPartition parts the faces, each part with a table of its own bones and vertices; a BSDismemberSkinInstance says
-what piece of the body each part is, so that a helmet can hide the hair. An editor knows the weights, but not the parts. So every new face goes to the part of the old face that lies nearest."""
+what piece of the body each part is, so that a helmet can hide the hair. An editor knows the weights, but not the parts. So every new face goes to the part of the old face that lies nearest.
+
+Fallout 4 keeps the weights with the vertices alone. Its parts are segments, which the faces follow in order, and a segment may be cut into smaller ones."""
 import math
 import struct
 
@@ -91,8 +93,8 @@ def nearest(at,parts,new,faces):
         out.append((found or best(p,way,old))[2])
     return out
 def parts(n,s,m,held,blocks):
-    """(the faces in the order of their parts, what to say, a writer of the partition that takes the bytes of the vertices). It writes the bones and the piece of the body at once."""
-    i=s.skin["partition"];said={};_bones(s,m,held,blocks)
+    """(the faces in the order of their parts, what to say, a writer of the partition that takes the bytes of the vertices). It writes the piece of the body at once."""
+    i=s.skin["partition"];said={}
     if i<0 and n.stream<100:return m["faces"],said,lambda data:None
     was=read(n,i)
     if not was or not was[1] or any(v>=len(s.at) for p in was[1] for f in p["faces"] for v in f):raise ValueError(f"The parts of the skin of {s.name} are not read here")
@@ -114,6 +116,50 @@ def parts(n,s,m,held,blocks):
         out.append(x)
     def write(data):blocks[i]=struct.pack("<I",len(out))+(struct.pack("<IIQ",len(data),*front)+data if front else b"")+b"".join(out)
     return [f for k in keep for f in groups[k]],said,write
+def segments(n,s):
+    """[[(number of its first face, how many)]] of each segment of a BSSubIndexTriShape, one or its smaller ones, and where each stands in the bytes. None when they do not follow each other without a gap."""
+    from .nif import R
+    r=R(n.blocks[s.i],s.part["tail_at"])
+    try:
+        total,count,all_=r("3I");out=[];next_=0
+        if total!=len(s.faces):return None
+        for _ in range(count):
+            at=r.at;first,many,_,inner=r("4I");small=[]
+            for _ in range(inner):small.append((r.at,*r("4I")[:2]))
+            if first!=3*next_:return None
+            mine=next_
+            for _,f,k in small:
+                if f!=3*mine:return None
+                mine+=k
+            if small and mine!=next_+many:return None
+            next_+=many;out.append((at,[(p,f//3,k) for p,f,k in small] or [(None,first//3,many)]))
+        return out if next_==total and all_==count+sum(len(x) for _,x in out if x[0][0] is not None) else None
+    except (struct.error,IndexError,ValueError):return None
+def cut(n,s,m):
+    """(the faces in the order of the segments, what to say, the bytes behind them)."""
+    old=segments(n,s);start=s.part["tail_at"];tail=bytearray(n.blocks[s.i][start:]);leaves=[x for _,some in old for x in some];groups=[[] for _ in leaves]
+    for f,k in zip(m["faces"],nearest(s.at,[{"faces":s.faces[a:a+k]} for _,a,k in leaves],m["at"],m["faces"])):groups[k].append(f)
+    struct.pack_into("<I",tail,0,len(m["faces"]));at=0;g=iter(groups);said=[]
+    for where,some in old:
+        first=at
+        for p,_,_ in some:
+            k=len(next(g))
+            if p is not None:struct.pack_into("<2I",tail,p-start,3*at,k)
+            at+=k
+        struct.pack_into("<2I",tail,where-start,3*first,at-first);said.append(at-first)
+    return [f for x in groups for f in x],{"segments":said},bytes(tail)
+def balls(n,s,m,held,blocks):
+    """The ball around the vertices of each bone and, for Skyrim, the list of these vertices."""
+    if n.stream<=100:return _bones(s,m,held,blocks)
+    i=s.skin["bind"];b=bytearray(blocks[i]);by=[[] for _ in s.bones]
+    for v,x in enumerate(held):
+        for j,_ in x:by[j].append((v,0))
+    for j,(q,mine) in enumerate(zip(s.bind["bones"],by)):
+        if q["ball"][3]>0 and mine:b[4+68*j:20+68*j]=_ball(q,m,mine)
+    blocks[i]=bytes(b)
+def _ball(q,m,mine):
+    """Around these vertices, in the space of the bone."""
+    t,z,o=q["turn"],q["scale"],q["at"];there=[tuple(sum(t[3*r+c]*m["at"][v][c] for c in range(3))*z+o[r] for r in range(3)) for v,_ in mine];lo=[min(p[r] for p in there) for r in range(3)];hi=[max(p[r] for p in there) for r in range(3)];c=[(x+y)/2 for x,y in zip(lo,hi)];return struct.pack("<4f",*c,max(.01,*(math.dist(p,c) for p in there)))
 def _bones(s,m,held,blocks):
     """NiSkinData: the vertices of every bone, when the old one had them, and the balls."""
     i=s.skin["bind"];b=blocks[i];n,has=struct.unpack_from("<IB",b,52);listed=has and any(q["weights"] for q in s.bind["bones"]);by=[[] for _ in range(n)];out=[b[:57]];at=57
@@ -121,7 +167,6 @@ def _bones(s,m,held,blocks):
         for j,w in x:by[j].append((v,w))
     for q,mine in zip(s.bind["bones"],by):
         count,=struct.unpack_from("<H",b,at+68);ball=b[at+52:at+68]
-        if q["ball"][3]>0 and mine:
-            t,z,o=q["turn"],q["scale"],q["at"];there=[tuple(sum(t[3*r+c]*m["at"][v][c] for c in range(3))*z+o[r] for r in range(3)) for v,_ in mine];lo=[min(p[r] for p in there) for r in range(3)];hi=[max(p[r] for p in there) for r in range(3)];c=[(x+y)/2 for x,y in zip(lo,hi)];ball=struct.pack("<4f",*c,max(.01,*(math.dist(p,c) for p in there)))
+        if q["ball"][3]>0 and mine:ball=_ball(q,m,mine)
         out.append(b[at:at+52]+ball+struct.pack("<H",len(mine) if listed or count and not has else 0)+(b"".join(struct.pack("<Hf",*x) for x in mine) if listed else b""));at+=70+(6*count if has else 0)
     blocks[i]=b"".join(out)

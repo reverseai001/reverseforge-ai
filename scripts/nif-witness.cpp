@@ -29,6 +29,10 @@ int main(int count, char** words) {
 		nifly::NiVector<nifly::BSDismemberSkinInstance::PartitionInfo> body;
 		std::vector<int> faces;
 		file.GetShapePartitions(shape, body, faces);
+		if (faces.empty()) {
+			nifly::NifSegmentationInfo segments;
+			nifly::NifFile::GetShapeSegments(shape, segments, faces);
+		}
 		std::printf("},\"body\":[");
 		for (uint32_t i = 0; i < body.size(); i++) std::printf("%s%u", i ? "," : "", unsigned(body[i].partID));
 		std::printf("],\"face_parts\":[");
