@@ -8,13 +8,13 @@
 It makes nothing anew: each step is a part of the engine that also works alone (STEPS names it). The game is only read. What a person does is not believed but looked at: a file changed in an
 editor has another hash, and an installed package has the hash of the result. The case is a file, so another agent, or another day, goes on from it. What the engine cannot do is said with the
 reason and with what people use instead. The sentences for the person are in Portuguese; no model is asked."""
-import hashlib,json,re,shutil,time
+import hashlib,json,re,shutil,struct,time
 from pathlib import Path
-from . import gamefind,graphics,inside,integrations,memory,repack,rework,survey
+from . import assets,gamefind,graphics,inside,integrations,memory,repack,rework,survey
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB,stream_hash
 
-CASE="case.json";MOST_TAKEN=8;MOST_SHOWN=30;MOST_PACKAGES=3000;MOST_BESIDE=12
+CASE="case.json";MOST_TAKEN=8;MOST_SHOWN=30;MOST_PACKAGES=3000;MOST_BESIDE=12;MOST_OPENED=4000;LOOKING=20
 SUFFIX=(".bsa",".ba2",".vbf",".bundle",".unity3d",".assetbundle",".archive",".utoc",".pak")
 STEPS={"larger":("look","know","find","plan","keep","make","install","see","learn"),"edit":("look","know","find","take","change","plan","keep","make","install","see","learn"),"no":("look","know","advise")}
 BY={"look":"survey.folder, gamefind.versions","know":"memory.look, memory.expect","find":"inside.PACKS","take":"rework.picture","plan":"graphics.plan","keep":"specialist.go","make":"graphics.run, rework.patch","learn":"memory.ran","advise":"integrations.look"}
@@ -23,7 +23,8 @@ TITLE={"look":"Conhecer o jogo","know":"Consultar o que já se sabe","find":"Ach
 TECHNOLOGY={"creation":"creation","unity":"unity","unreal":"unreal","redengine":"redengine","phyreengine":"jrpg","godot":"godot","rage":"rage"};OF={"BSA":"creation","BA2":"creation","UNITYFS":"unity","UTOC":"unreal","PAK":"unreal","RDAR":"redengine","VBF":"phyreengine"}
 _NO={n:re.compile(p) for n,p,_,_ in graphics.UNABLE};_MODEL=re.compile(_NO["models"].pattern+r"|\bmodelos?\b|\bmodels?\b|\bmesh\b|\bmalhas?\b");_MOVE=re.compile(_NO["animations"].pattern+r"|\bmoviment\w*|\bmovements?\b");_PICTURE=re.compile(r"textur\w*|imag\w+|\bícones?\b|\bicones?\b|pictures?|\bicons?\b");_PAINT=re.compile(r"\b(?:troc\w+|edit\w*|pint\w+|substitu\w+|redesenh\w+|replace\w*|paint\w*|redraw\w*|swap\w*)\b")
 # How a file of each kind is called in the lists of the packages. What it really is, is seen when it is opened.
-ENDS={"model":(".nif",".mesh",".uasset"),"movement":(".hkx",".nif"),"texture":(".dds",".dds.phyre",".xbm",".uasset")};STARTS={"model":("mesh/",),"movement":("animationclip/",),"texture":("texture2d/",)}
+ENDS={"model":(".nif",".mesh",".uasset"),"movement":(".hkx",".nif"),"texture":(".dds",".dds.phyre",".xbm",".uasset")};CLASS={"texture":("Texture2D",),"model":("StaticMesh","SkeletalMesh")}
+OODLE={"why":"These files are packed with Oodle, a compression. Its reader is not on this computer","instead":["Install ooz, which is free: docs/PACOTES.md says how. Then ask for the next step again"]};STARTS={"model":("mesh/",),"movement":("animationclip/",),"texture":("texture2d/",)}
 
 def _save(folder,d):
     d={k:v for k,v in d.items() if k!="sha256"};t=folder/(CASE+".new");t.write_text(json.dumps({**d,"sha256":digest_object(d)},indent=1,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");t.replace(folder/CASE)
@@ -56,7 +57,7 @@ def advice(root,rows,goal,*,guard=(),seconds=5):
     end=time.monotonic()+seconds;root=Path(root);d={"wish":goal,"way":way,"what":what,"not_possible":[],"steps":[{"step":"find"}]};packs=_packages(root,rows,40)
     # A bundle of Unity has to be unpacked to be listed, which takes too long for an answer.
     d["packages"]=[x for x in packs if x["kind"]!="UNITYFS"]
-    if not _find(d,root,(),end):return {**out,"packages":[{k:x[k] for k in ("path","kind","size")} for x in packs[:8]],"note":"Which package holds it was not seen from the lists"}
+    if not _find(d,root,(),end):return {**out,**({"not_possible":no+d["not_possible"]} if d["steps"][0]["found"].get("packed_with_oodle") else {}),"packages":[{k:x[k] for k in ("path","kind","size")} for x in packs[:8]],"note":"Which package holds it was not seen from the lists"}
     f=d["steps"][0]["found"];kind=f["kind"];job={"type":"package-graphics","params":{"wish":goal}} if way=="larger" and kind in repack.WRITES else {"type":"package-graphics","params":{"wish":goal,"put":{"PATH":"id of the changed file"}}} if kind in repack.WRITES else {"type":"package-change"}
     return {**out,"package":f["package"],"kind":kind,"bytes":d["package"]["size"],"files":f["files"],"such_as":f["such_as"],"ask_with":"game_take","job":job,**({"not_looked_into":f["left"]} if f.get("left") else {})}
 def _packages(root,rows,most=MOST_PACKAGES):
@@ -110,34 +111,58 @@ def _advise(d):
     for t in dict.fromkeys(x for x in (TECHNOLOGY.get(d["engine"]),"graphics" if any(x["what"] in ("light","shaders","upscaler") for x in d["not_possible"]) else None) if x):
         for p in ("optional","manual"):got+=[{"name":r["name"],"does":r["does"],"license":r["license"]} for r in integrations.look(technology=t,plan=p,limit=20)["rows"]]
     _step(d,"advise","done",tools=got[:12])
+def _classed(pack,path,what,names,end):
+    """(files of an Unreal package that are what was asked for, how many of them only by their names). Every file there ends in .uasset, so each is opened for its class. What is packed with Oodle, and the older form, is told by its name."""
+    known=assets.classes(path) if pack.__class__.__module__.endswith("uestore") else None;rows={r["path"].replace("\\","/"):r for r in pack.rows};out=[];guessed=0;end=min(end or 1e18,time.monotonic()+LOOKING)
+    for i,n in enumerate(names):
+        r=rows[n];c=None
+        if known is not None and not r["problem"] and r["size"]<=assets.MOST_ONE and i<MOST_OPENED and time.monotonic()<end:
+            try:c=(assets.zen(b"".join(pack.pieces(r)),known) or {}).get("class")
+            except (ValueError,OSError,struct.error,IndexError):pass
+        if c:
+            if c in CLASS[what]:out.append(n)
+        elif assets.called(n)[0]==what:out.append(n);guessed+=1
+    return out,guessed
 def _find(d,root,pick,end=None):
     """The package that holds most of what was asked for, by the names in its index. Nothing is unpacked."""
+    d["not_possible"]=[x for x in d["not_possible"] if x["what"]!=d["what"]]
     what=d["what"];best=None;closed=[];left=0;want={p.replace("\\","/").casefold() for p in pick};writes=set(repack.WRITES)|(set() if d["way"]=="larger" else {"PAK","UTOC"})
     for x in d["packages"]:
         if end and time.monotonic()>end:left+=1;continue
         try:pack=inside.PACKS[x["kind"]](root/x["path"])
         except (ValueError,OSError) as e:closed.append({"package":x["path"],"why":str(e)[:300]});continue
-        rows=[{"path":r["path"].replace("\\","/")} for r in pack.rows if not r["problem"] and _fits(what,r["path"])];x["files"]=len(rows)
+        unreal=x["kind"] in ("PAK","UTOC");shut={r["path"].replace("\\","/") for r in pack.rows if r["problem"]=="unsupported"} if unreal else ()
+        rows=[{"path":r["path"].replace("\\","/")} for r in pack.rows if (not r["problem"] or unreal and r["problem"]=="unsupported") and _fits(what,r["path"]) and (not unreal or assets.called(r["path"])[0] in (what,None) or r["path"].replace("\\","/").casefold() in want)];x["files"]=len(rows)
         if not rows:continue
-        _,_,subjects,mine,chosen,_=graphics._wish(d["wish"],rows);named=[r["path"] for r in rows if r["path"].casefold() in want];mine=named if want else [r["path"] for r in mine]
+        _,_,subjects,mine,chosen,_=graphics._wish(d["wish"],rows);named=[r["path"] for r in rows if r["path"].casefold() in want];mine=named if want else sorted(r["path"] for r in mine);guessed=0
+        if unreal and mine and not want:
+            mine,guessed=_classed(pack,root/x["path"],what,mine,end)
+            # Words that fit only other things are no words for this: all files of the kind are shown.
+            if not mine and chosen and not end:mine,guessed=_classed(pack,root/x["path"],what,sorted(r["path"] for r in rows),end);chosen=False
+        sealed=[n for n in mine if n in shut];mine=[n for n in mine if n not in shut] or mine
         # What can be written goes before what can only be read, then the words of the wish, then the number of files.
-        if mine and (best is None or (x["kind"] in writes,len(mine))>best[0]):best=((x["kind"] in writes,len(mine)),x,mine,chosen or bool(want),subjects)
+        rank=(x["kind"] in writes,chosen or bool(want),len(sealed)<len(mine) or not sealed,len(mine))
+        if mine and (best is None or rank>best[0]):best=(rank,x,mine,chosen or bool(want),subjects,sealed,guessed)
     if best is None:
-        why="None of the packages holds a file with a name that fits";d["not_possible"].append({"what":d["what"],"why":why,"instead":["Use other words, or none for all files"]+([closed[0]["why"]] if closed else [])});_step(d,"find","no",why=why,closed=closed[:10]);return False
-    _,x,mine,chosen,subjects=best;_step(d,"find","done",package=x["path"],kind=x["kind"],files=len(mine),by_words=chosen,subjects=subjects,such_as=mine[:5],**({"left":left} if left else {}),**({"closed":closed[:10]} if closed else {}));d["package"]=x;d["files"]=mine if len(mine)<=MOST_TAKEN else [];d["shown"]=mine[:MOST_SHOWN];return True
+        why="None of the packages holds a file with a name that fits"
+        if what=="movement" and any(x["kind"] in ("PAK","UTOC") for x in d["packages"]):why="Movements of Unreal are not put back here"
+        d["not_possible"].append({"what":d["what"],"why":why,"instead":["Change a texture or a model of this game instead"] if "Unreal" in why else ["Use other words, or none for all files"]+([closed[0]["why"]] if closed else [])});_step(d,"find","no",why=why,closed=closed[:10]);return False
+    _,x,mine,chosen,subjects,sealed,guessed=best;found={"package":x["path"],"kind":x["kind"],"files":len(mine),"by_words":chosen,"subjects":subjects,"such_as":mine[:5],**({"only_by_name":guessed} if guessed else {}),**({"packed_with_oodle":len(sealed)} if sealed else {})}
+    if sealed and len(sealed)==len(mine):d["not_possible"].append({"what":what,**OODLE});_step(d,"find","no",**found,why=OODLE["why"]);d["package"]=x;return False
+    _step(d,"find","done",**found,**({"left":left} if left else {}),**({"closed":closed[:10]} if closed else {}));d["package"]=x;d["files"]=mine if len(mine)<=MOST_TAKEN else [];d["shown"]=mine[:MOST_SHOWN];return True
 def _beside(d,root):
     """Packages of the same kind that hold the other half: pictures for models, models for pictures."""
     return [root/x["path"] for x in d["packages"] if x["kind"]==d["package"]["kind"] and x["path"]!=d["package"]["path"]][:MOST_BESIDE]
 def _take(d,root,folder):
-    edit=folder/"edit";edit.mkdir(exist_ok=True);d["taken"]=[];bad=[];form="png" if d["what"]=="texture" else "glb"
+    d["not_possible"]=[x for x in d["not_possible"] if x["what"]!=d["what"]];edit=folder/"edit";edit.mkdir(exist_ok=True);d["taken"]=[];bad=[];form="png" if d["what"]=="texture" else "glb"
     for i,n in enumerate(d["files"],1):
         to=edit/f"{i:02}";to.mkdir(exist_ok=True)
         for old in to.iterdir():old.unlink()  # of a run that was cut off: nobody was asked to work on it yet
-        try:r=rework.picture(root/d["package"]["path"],n,to,form,authorized=True,beside=[] if form=="png" else _beside(d,root))
+        try:r=rework.picture(root/d["package"]["path"],n,to,form,authorized=True,beside=[] if form=="png" else _beside(d,root),**(d.get("told",{}) if form=="glb" and _small(d) else {}))
         except (ValueError,OSError) as e:bad.append({"path":n,"why":str(e)[:300]});continue
         d["taken"].append({"path":n,"file":Path(r["path"]).relative_to(folder).as_posix(),"sha256":r["sha256"]})
     _step(d,"take","done" if d["taken"] and not bad else "part" if d["taken"] else "no",files=[{k:t[k] for k in ("path","file")} for t in d["taken"]],**({"failed":bad} if bad else {}))
-    if not d["taken"]:d["not_possible"].append({"what":d["what"],"why":bad[0]["why"],"instead":["Choose another file with --pick"]})
+    if not d["taken"]:d["not_possible"].append({"what":d["what"],"why":bad[0]["why"],"instead":["Choose another file with --pick"]+(["Say the version of Unreal with --engine, such as 5.1"] if "Which version" in bad[0]["why"] else [])})
     return bool(d["taken"])
 def _changed(d,folder):
     out={}
@@ -166,16 +191,17 @@ def _there(d,root):
 def _place(d,root):
     """Where the result belongs in the game. A small package of Unreal stands beside the one that it goes before."""
     p=root/d["package"]["path"];return p.with_name(Path(d["result"]["package"]).name) if _small(d) else p
-def go(folder,*,pick=(),authorized=False,device="auto"):
+def go(folder,*,pick=(),authorized=False,device="auto",engine=None,names=None):
     """Goes on until a person is needed, the case is done, or it cannot be done."""
     if not authorized:raise ValueError("Explicit authorization required")
     folder=Path(folder).absolute();d=load(folder);root=Path(d["game"]);state=lambda n:next((s["state"] for s in d["steps"] if s["step"]==n),"done")
+    if engine or names:d["told"]={**d.get("told",{}),**({"engine":engine} if engine else {}),**({"names":str(Path(names).absolute())} if names else {})}
     if pick and state("find") not in ("waiting","no") and state("take") in ("waiting","no"):_step(d,"find","waiting");_step(d,"take","waiting");d["not_possible"]=[x for x in d["not_possible"] if x["what"]!=d["what"]]
     elif pick and state("take") not in ("waiting","no"):raise ValueError("The files of this case were already taken out. Start a new case for other files")
     for s in d["steps"]:
         n=s["step"]
         if s["state"] in ("done","part"):continue
-        if s["state"]=="no" and not (n=="find" and pick):break
+        if s["state"]=="no" and n not in ("find","take"):break  # what stopped these two may be there by now: a program, or another file
         try:
             if n=="find" and not _find(d,root,pick):break
             if n=="take" and (not d["files"] or not _take(d,root,folder)):break

@@ -7,6 +7,7 @@
 A step names the function behind it. What the engine cannot do is said with the reason and with what can be done instead; it is never planned as if it could.
 Two things are carried out from end to end in the packages that are written here: larger textures, and files that the person changed in an editor (put): models, movements, pictures. Both land in one new package. The wish is read by fixed words, without a model and without tokens."""
 import hashlib,importlib.util,json,re,time
+from collections import Counter
 from pathlib import Path
 from . import inside,memory,nif,phyre,purpose,repack,rework,studies,upscale
 from .evidence import digest_object,is_link,load_object
@@ -69,10 +70,23 @@ def _head(pack,row):
         b+=c
         if len(b)>=148 and b[:4] not in (b"CR2W",b"RYHP"):break
     return rework._dds(b)
+_COMMON=set("""para pelo pela como mais menos muito todo toda todos todas este esta esse essa isso dele dela jogo jogos game games this that with from into than them they their make makes more less very every some want would like please change changes mudar mude muda trocar troque alterar altere melhorar melhore
+    aumentar aumente ampliar amplie quero queria gostaria fazer faça deixar deixe tudo nova novo novas novos outro outra other better best good great high higher quality qualidade resolution resolução resolucao definição detail details detalhe detalhes larger bigger large small size tamanho alta alto maior maiores melhor
+    textura texturas texture textures imagem imagens image images picture pictures material materials material modelo modelos model models mesh meshes malha malhas static skeletal asset assets file files arquivo arquivos folder pasta pastas pacote package animação animações animacao animacoes animation animations movimento
+    movimentos movement movements edit editar edite replace paint pintar double twice dobro times vezes without except exceto upscale real esrgan only apenas somente""".split())
+def _own(text,rows):
+    """(words, paths) of a wish that names a thing of this very game: words that are in few of the names, and the files that hold most of them."""
+    from .texture_sets import _NOT,_words
+    low=text.lower();cut=_NOT.search(low);want=[w for w in dict.fromkeys(re.findall(r"[^\W\d_]{4,}",low[:cut.start()] if cut else low)) if w not in _COMMON]
+    if not want or not rows:return [],set()
+    # In Unreal the folder before Content has the name of the game, which says nothing.
+    names={r["path"]:_words(re.sub(r"(?i)^.*?/content/","",r["path"])) for r in rows};has={w:{p for p,x in names.items() if x&{w,w+"s",w.removesuffix("s")}} for w in want};has={w:v for w,v in has.items() if v and (len(v)<=len(rows)/2 or len(rows)<4)}
+    score=Counter(p for v in has.values() for p in v);most=max(score.values(),default=0);return list(has),{p for p,n in score.items() if n==most}
 def _wish(text,rows):
     """(settings, what was understood, rows that belong, what cannot be done)"""
     from .texture_sets import _wish as words
     settings,said,subjects,take,chosen=words(None,rows,text);low=text.lower();no=[{"what":n,"words":m[0],"why":why,"instead":alt} for n,p,why,alt in UNABLE if (m:=re.search(p,low))]
+    if not chosen and (own:=_own(text,rows))[0]:subjects={**subjects,"only":own[0]};take=[r["path"] in own[1] for r in rows];chosen=True
     return settings,said,subjects,[r for r,t in zip(rows,take) if t],chosen,no
 def _given(path,put,use):
     """What the person changed in an editor, tried now as it will be written later: a file that does not fit is said before any work."""

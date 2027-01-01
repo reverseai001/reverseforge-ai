@@ -1,7 +1,7 @@
 """The guided specialist, from an installed game to what the person saw. The games are folders written by the tests; no game was started."""
-import contextlib,io,json,shutil,unittest
+import contextlib,io,json,shutil,unittest,unittest.mock
 from pathlib import Path
-from reverseforge import cli,engine_profile,inside,memory,nif,phyre_mesh,repack,specialist
+from reverseforge import assets,cli,engine_profile,inside,memory,nif,phyre_mesh,repack,specialist
 from tests.phyre_files import model
 from tests.test_creation import bsa
 from tests.test_graphics import files
@@ -58,6 +58,25 @@ class Cases(Base):
         p=self.game/"Data"/"many.bsa";p.write_bytes(bsa([(f"meshes\\own\\m{i}.nif",plain()) for i in range(12)],105));self.start("mudar um modelo 3D");r=self.go();self.assertEqual((r["next"]["step"],len(r["next"]["choose_from"])),("take",12));self.assertEqual(self.go()["next"]["step"],"take")
         r=self.go(pick=["meshes/own/none.nif"]);self.assertEqual(r["next"]["step"],"find");r=self.go(pick=["Meshes\\own\\m7.nif"]);self.assertEqual((r["next"]["step"],r["steps"][3]["found"]["files"]),("change",[{"path":"meshes/own/m7.nif","file":"edit/01/m7.glb"}]))
         with self.assertRaisesRegex(ValueError,"already taken out"):self.go(pick=["meshes/own/m1.nif"])
+    def test_in_unreal_the_class_or_the_name_says_what_a_file_is(self):
+        """Every file there ends in .uasset. Found with a published game: materials were offered as models, and what is packed with Oodle was not seen at all."""
+        for n,want in (("G/Content/Props/SM_Crane.uasset","model"),("G/Content/T_Wall_N.uasset","texture"),("G/Content/Textures/wall.uasset","texture"),("G/Content/Geometries/Boom-2_Mesh.uasset","model"),("G/Content/MI_Wall.uasset","material"),("G/Content/Cliff_LayerInfo.uasset","other"),("G/Content/AS_Walk.uasset","movement"),("G/Content/thing.uasset",None)):self.assertEqual(assets.called(n)[0],want,n)
+        g=self.dir/"Irreal";(g/"Own/Content/Paks").mkdir(parents=True);p=g/"Own/Content/Paks/pakchunk0-Windows.pak";all={f"Own/Content/{n}.uasset":b"x" for n in ("Props/SM_Crane_01","Props/SM_Crane_02","Props/SM_Wall","Props/MI_Crane","Textures/T_Crane","Maps/Crane_LayerInfo","Stairs/SM_Step")};repack.make(p,all,"pak-11")
+        def found(wish,name):self.start(wish,g,name);r=self.go(name);return r,next(s for s in r["steps"] if s["step"]=="find")
+        # The name of the game lies in every path, so it is no word for anything.
+        _,f=found("change the 3D model of the crane","a");self.assertEqual((f["found"]["files"],f["found"]["subjects"]["only"],f["found"]["such_as"],f["found"]["only_by_name"]),(2,["crane"],["Own/Content/Props/SM_Crane_01.uasset","Own/Content/Props/SM_Crane_02.uasset"],2))
+        _,f=found("change the 3D model of the teapot","b");self.assertEqual((f["found"]["files"],f["found"]["by_words"]),(4,False));_,f=found("trocar a textura crane","c");self.assertEqual(f["found"]["such_as"],["Own/Content/Textures/T_Crane.uasset"])
+        r,f=found("change an animation","d");self.assertEqual(f["state"],"no");self.assertIn("Movements of Unreal",r["not_possible"][0]["why"])
+        whole=inside.PACKS["PAK"]
+        class Shut(whole):
+            def __init__(self,path):
+                super().__init__(path)
+                for r in self.rows:r["problem"]="unsupported"
+        with unittest.mock.patch.dict(inside.PACKS,{"PAK":Shut}):
+            r,f=found("change the 3D model of the crane","e");self.assertEqual((f["state"],f["found"]["packed_with_oodle"]),("no",2));self.assertIn("ooz",r["not_possible"][0]["instead"][0]);self.assertEqual(len(self.go("e")["not_possible"]),1)
+            self.assertIn("Oodle",specialist.advice(g,[("Own/Content/Paks/pakchunk0-Windows.pak",1)],"change the 3D model of the crane")["not_possible"][0]["why"])
+        # With its reader there, the same case goes on.
+        self.assertEqual(next(s for s in self.go("e")["steps"] if s["step"]=="find")["state"],"done")
     def test_a_game_with_phyreengine(self):
         g=self.dir/"Doze";g.mkdir();p=g/"FFXII.vbf";b=model();p.write_bytes(vbf([("gamedata/own/pole.dae.phyre",b),("gamedata/own/x.txt",b"x")]));r=self.start("mudar o modelo 3D",g);self.assertEqual(r["engine"],"phyreengine");r=self.go();self.assertEqual(r["next"]["step"],"change",r);f=self.case/r["next"]["files"][0];f.write_bytes(remade(f.read_bytes(),{"Pole#1":taller}));r=self.go();self.assertEqual(r["next"]["step"],"install",r)
         pack=inside.PACKS["VBF"](Path(r["result"]["package"]));got=b"".join(pack.pieces(next(x for x in pack.rows if x["path"].endswith(".phyre"))));self.assertEqual([x.count for x in phyre_mesh.Model(got).parts],[4,16])

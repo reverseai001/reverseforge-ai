@@ -133,6 +133,19 @@ def zen(b,known):
     out["what"]="texture" if re.match(r"(Volume)?Texture|CurveLinearColorAtlas|LightMapTexture|ShadowMapTexture",c) and "Collection" not in c else "material" if c.startswith(("Material","SubsurfaceProfile")) else "model" if c in ("StaticMesh","SkeletalMesh","GeometryCollection","DynamicMesh","GeometryCache") else "map" if c=="World" else "sound" if c.startswith(("Sound","MetaSound")) else "asset"
     if out["what"]=="texture":out|=pixels(b,size) or {}
     return out
+# How makers of Unreal name their files. Only for what is not opened: the class is the answer, a name is a guess.
+_CALLED={"texture":"t tx tex","model":"sm sk skm","movement":"as anim","material":"m mi mat mf mpc mx","other":"bp wbp abp am bs s sfx cue sc mus ns p fx phat pa phys pm c crv cv dt da e f st ga ge lvl map skel rig controlrig"};_CALLED={x:k for k,v in _CALLED.items() for x in v.split()}
+_ENDED={"mesh":"model","staticmesh":"model","skeletalmesh":"model","texture":"texture","tex":"texture","normal":"texture","normalmap":"texture","basecolor":"texture","albedo":"texture","diffuse":"texture","roughness":"texture","anim":"movement","animation":"movement","mat":"material","material":"material","inst":"material","skeleton":"other","physicsasset":"other","layerinfo":"other"}
+_FOLDER=(("texture",r"textures?|texs?"),("model",r"(?:static|skeletal)?mesh(?:es)?|geometr(?:y|ies)|models?"),("movement",r"anim(?:s|ations?)?"),("material",r"materials?|materialfunctions?"),("other",r"blueprints?|sounds?|audio|maps?|levels?|effects|fx|physical|niagara|functions?"))
+def called(path):
+    """What the name of a .uasset makes it: (texture, model, movement, material or other, by what), or (None, None)."""
+    *folders,leaf=path.replace("\\","/").lower().split("/");parts=leaf.rsplit(".",1)[0].split("_")
+    if len(parts)>1 and parts[0] in _CALLED:return _CALLED[parts[0]],"the beginning of its name"
+    if len(parts)>1 and parts[-1] in _ENDED:return _ENDED[parts[-1]],"the end of its name"
+    for f in reversed(folders):
+        for k,p in _FOLDER:
+            if re.fullmatch(p,f):return k,"its folder"
+    return None,None
 def pixels(b,at=0):
     """Format, size and levels of a texture of Unreal Engine: the numbers that lie around the name of its format."""
     for m in re.finditer(rb"PF_\w{1,40}\0",b[at:]):
