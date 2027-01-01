@@ -1,0 +1,2747 @@
+{
+ "schema_version": 1,
+ "kind": "phyre-bones",
+ "witness": "ed8pkg2glb c076d638 (MIT)",
+ "witness_sha256": "456940c0819cfcb2fc9ef3a09a5899dede87ce6b4b4e0fd93d291e19084d4fa3",
+ "ran": "apart, on the computer of the project: Landlock and seccomp, no network, no rights, no variables",
+ "walls_that_held": [
+  "a second process",
+  "files outside of the folder",
+  "no variables",
+  "other processes",
+  "signals",
+  "sockets of this computer",
+  "starting a program",
+  "the home folder",
+  "the network",
+  "the settings of the system",
+  "writing outside of the folder"
+ ],
+ "files": 192,
+ "checked": 115794,
+ "wrong": 0,
+ "by_kind": {
+  "read by the other program": 192,
+  "nodes and what hangs on what": 2352,
+  "places of nodes": 2352,
+  "parts": 192,
+  "bones of a skeleton, in order": 3216,
+  "matrices that bind bones": 3216,
+  "triangles": 11080,
+  "points": 10680,
+  "normals": 10680,
+  "uv": 10680,
+  "points held by the same bones with the same weight": 9920,
+  "curves of bones that are not in the file": 24,
+  "curves: of which bone, and what they move": 3864,
+  "curves: glide or jump": 3864,
+  "moments": 21709,
+  "values of keys": 21709,
+  "a change is noticed": 64
+ },
+ "largest_difference": {
+  "places of nodes": 0,
+  "matrices that bind bones": 1.887379141862766e-15,
+  "points": 0,
+  "normals": 0,
+  "uv": 0,
+  "moments": 0,
+  "values of keys": 3.203959164643777e-08
+ },
+ "first_wrong": [],
+ "not_compared": [
+  "the pose at rest of a skeleton (m_defaultPose): the other program does not read it",
+  "textures and colors: see the other pilot"
+ ],
+ "rows": [
+  {
+   "file": "0.apart.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.apart.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.apart.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.wide.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.wide.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.wide.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.strip.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.strip.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.strip.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.plain.own",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.plain.changed",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.plain.anew",
+   "nodes": 3,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.beside.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.beside.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.beside.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "0.rig0.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 310
+  },
+  {
+   "file": "0.rig0.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 310
+  },
+  {
+   "file": "0.rig0.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 311
+  },
+  {
+   "file": "0.rig1.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 332
+  },
+  {
+   "file": "0.rig1.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 332
+  },
+  {
+   "file": "0.rig1.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 330
+  },
+  {
+   "file": "0.rig2.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 278
+  },
+  {
+   "file": "0.rig2.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 278
+  },
+  {
+   "file": "0.rig2.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 273
+  },
+  {
+   "file": "1.apart.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.apart.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.apart.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.wide.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.wide.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.wide.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.strip.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.strip.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.strip.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.plain.own",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.plain.changed",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.plain.anew",
+   "nodes": 3,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.beside.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.beside.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.beside.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1.rig0.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 272
+  },
+  {
+   "file": "1.rig0.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 272
+  },
+  {
+   "file": "1.rig0.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 272
+  },
+  {
+   "file": "1.rig1.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 313
+  },
+  {
+   "file": "1.rig1.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 313
+  },
+  {
+   "file": "1.rig1.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 307
+  },
+  {
+   "file": "1.rig2.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 288
+  },
+  {
+   "file": "1.rig2.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 288
+  },
+  {
+   "file": "1.rig2.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 292
+  },
+  {
+   "file": "2.apart.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.apart.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.apart.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.wide.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.wide.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.wide.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.strip.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.strip.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.strip.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.plain.own",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.plain.changed",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.plain.anew",
+   "nodes": 3,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.beside.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.beside.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.beside.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "2.rig0.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 291
+  },
+  {
+   "file": "2.rig0.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 291
+  },
+  {
+   "file": "2.rig0.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 292
+  },
+  {
+   "file": "2.rig1.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 293
+  },
+  {
+   "file": "2.rig1.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 293
+  },
+  {
+   "file": "2.rig1.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 297
+  },
+  {
+   "file": "2.rig2.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 298
+  },
+  {
+   "file": "2.rig2.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 298
+  },
+  {
+   "file": "2.rig2.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 293
+  },
+  {
+   "file": "3.apart.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.apart.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.apart.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.wide.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.wide.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.wide.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.strip.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.strip.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.strip.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.plain.own",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.plain.changed",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.plain.anew",
+   "nodes": 3,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.beside.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.beside.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.beside.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "3.rig0.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 285
+  },
+  {
+   "file": "3.rig0.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 285
+  },
+  {
+   "file": "3.rig0.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 286
+  },
+  {
+   "file": "3.rig1.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 268
+  },
+  {
+   "file": "3.rig1.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 268
+  },
+  {
+   "file": "3.rig1.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 264
+  },
+  {
+   "file": "3.rig2.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 316
+  },
+  {
+   "file": "3.rig2.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 316
+  },
+  {
+   "file": "3.rig2.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 311
+  },
+  {
+   "file": "4.apart.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.apart.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.apart.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.wide.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.wide.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.wide.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.strip.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.strip.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.strip.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.plain.own",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.plain.changed",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.plain.anew",
+   "nodes": 3,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.beside.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.beside.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.beside.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "4.rig0.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 228
+  },
+  {
+   "file": "4.rig0.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 228
+  },
+  {
+   "file": "4.rig0.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 227
+  },
+  {
+   "file": "4.rig1.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 266
+  },
+  {
+   "file": "4.rig1.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 266
+  },
+  {
+   "file": "4.rig1.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 261
+  },
+  {
+   "file": "4.rig2.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 296
+  },
+  {
+   "file": "4.rig2.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 296
+  },
+  {
+   "file": "4.rig2.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 295
+  },
+  {
+   "file": "5.apart.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.apart.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.apart.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.wide.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.wide.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.wide.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.strip.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.strip.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.strip.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.plain.own",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.plain.changed",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.plain.anew",
+   "nodes": 3,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.beside.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.beside.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.beside.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "5.rig0.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 248
+  },
+  {
+   "file": "5.rig0.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 248
+  },
+  {
+   "file": "5.rig0.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 248
+  },
+  {
+   "file": "5.rig1.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 276
+  },
+  {
+   "file": "5.rig1.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 276
+  },
+  {
+   "file": "5.rig1.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 271
+  },
+  {
+   "file": "5.rig2.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 275
+  },
+  {
+   "file": "5.rig2.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 275
+  },
+  {
+   "file": "5.rig2.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 279
+  },
+  {
+   "file": "6.apart.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.apart.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.apart.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.wide.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.wide.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.wide.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.strip.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.strip.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.strip.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.plain.own",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.plain.changed",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.plain.anew",
+   "nodes": 3,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.beside.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.beside.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.beside.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "6.rig0.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 271
+  },
+  {
+   "file": "6.rig0.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 271
+  },
+  {
+   "file": "6.rig0.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 270
+  },
+  {
+   "file": "6.rig1.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 357
+  },
+  {
+   "file": "6.rig1.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 357
+  },
+  {
+   "file": "6.rig1.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 358
+  },
+  {
+   "file": "6.rig2.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 323
+  },
+  {
+   "file": "6.rig2.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 323
+  },
+  {
+   "file": "6.rig2.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 325
+  },
+  {
+   "file": "1-4-2-6-3.apart.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.apart.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.apart.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.wide.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.wide.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.wide.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.strip.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.strip.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.strip.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.plain.own",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.plain.changed",
+   "nodes": 3,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.plain.anew",
+   "nodes": 3,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    0
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.beside.own",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.beside.changed",
+   "nodes": 5,
+   "points": [
+    4,
+    12
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.beside.anew",
+   "nodes": 5,
+   "points": [
+    3,
+    16
+   ],
+   "bones": [
+    0,
+    2
+   ],
+   "curves": 3,
+   "keys": 8
+  },
+  {
+   "file": "1-4-2-6-3.rig0.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 283
+  },
+  {
+   "file": "1-4-2-6-3.rig0.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 283
+  },
+  {
+   "file": "1-4-2-6-3.rig0.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 282
+  },
+  {
+   "file": "1-4-2-6-3.rig1.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 284
+  },
+  {
+   "file": "1-4-2-6-3.rig1.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 284
+  },
+  {
+   "file": "1-4-2-6-3.rig1.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 278
+  },
+  {
+   "file": "1-4-2-6-3.rig2.own",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 309
+  },
+  {
+   "file": "1-4-2-6-3.rig2.changed",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 309
+  },
+  {
+   "file": "1-4-2-6-3.rig2.anew",
+   "nodes": 25,
+   "points": [
+    60,
+    60
+   ],
+   "bones": [
+    21,
+    21
+   ],
+   "curves": 49,
+   "keys": 303
+  }
+ ],
+ "scope": "Files of the tests. No file of a game was opened."
+}

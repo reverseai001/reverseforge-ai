@@ -3777,7 +3777,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "Skyrim, Fallout 4 (BENCHMARK 21), Unity with bones and packed (28), Unreal 4 and 5 with the same vertices (29, 30, 35) and painted weights, as CUE4Parse reads them (37), REDengine (33) and PhyreEngine with bones and other geometry (34, own files only) go both ways. Missing: an engine or game that opens a result, and a public model of REDengine with bones.",
+      "note": "Skyrim, Fallout 4 (BENCHMARK 21), Unity with bones and packed (28), Unreal 4 and 5 with the same vertices (29, 30, 35) and painted weights, as CUE4Parse reads them (37), REDengine (33) and PhyreEngine with bones and other geometry (34, own files, two readers of others agree) go both ways. Missing: an engine or game that opens a result, and a public model of REDengine with bones.",
       "accept": "Public samples of each engine open, and a second tool gives the same counts.",
       "proof": "partial"
     },
@@ -3807,7 +3807,7 @@
       "status": "in_progress",
       "owner": "claude",
       "target": "engine",
-      "note": "In .nif: 85 public models through Blender (BENCHMARK 31). Skyrim .hkx: 139 public ones (32). Unity: 7 public clips (28). Unreal: 6 public ones of 5.0 through Blender, as CUE4Parse reads them, not ACL (37). PhyreEngine: own files only (34). Fallout 4: three public samples of one bone. Missing: more of them, .kf, colors and visibility that change with time, legacy and humanoid clips of Unity; no game has shown a changed one.",
+      "note": "In .nif: 85 public models through Blender (BENCHMARK 31). Skyrim .hkx: 139 public ones (32). Unity: 7 public clips (28). Unreal: 6 public ones of 5.0 through Blender, as CUE4Parse reads them, not ACL (37). PhyreEngine: own files, as ed8pkg2glb reads them (34). Fallout 4: three public samples of one bone. Missing: more of them, .kf, colors and visibility that change with time, legacy and humanoid clips of Unity; no game has shown a changed one.",
       "accept": "One public animation goes to an editor and back, or the reason why not is written down.",
       "proof": "partial"
     },

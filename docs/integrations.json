@@ -469,10 +469,10 @@
    "id": "ed8pkg2glb",
    "name": "ed8pkg2glb",
    "technology": "jrpg",
-   "does": "Converte modelos do PhyreEngine em GLB; serviu só como descrição do formato",
+   "does": "Converte modelos do PhyreEngine em GLB; confere ossos, pesos e movimentos dos que gravamos",
    "mode": "reference",
    "plan": "reference",
-   "level": "researched",
+   "level": "installed",
    "license": "MIT",
    "source": "https://github.com/uyjulian/ed8pkg2glb",
    "version": "c076d63",
@@ -480,9 +480,10 @@
    "reads": [
     "PHYRE"
    ],
-   "risk": "Não foi executado: rodar depende de autorização do dono",
+   "risk": "Autorizado pelo dono só nesta versão e só para a conferência: roda isolado, pelo hash, e nada dele entra no motor",
    "criterion": "Os mesmos ossos, pesos e movimentos nos arquivos dos testes",
-   "limits": "Nenhuma medida feita com ele",
+   "evidence": "benchmarks/results/phyre-bones-1.json: 115.794 conferências sem diferença, só com arquivos nossos",
+   "limits": "Não lê a pose de repouso do esqueleto",
    "stage": "C"
   },
   {

@@ -260,3 +260,26 @@ Nossa prioridade é construir um motor de engenharia reversa e modernização gr
 > Continue registrando resultados, limitações, evidências e checkpoints no GitHub.
 >
 > Sem merge na main, releases, serviços pagos ou publicação de arquivos proprietários dos jogos.
+
+# Pedido do dono de 01/01/2027: ed8pkg2glb e as tarefas seguintes
+
+> Autorizo a execução do ed8pkg2glb na versão fixa c076d638, exclusivamente para validação independente dos esqueletos, pesos e animações da PhyreEngine, utilizando arquivos de teste próprios ou amostras públicas autorizadas.
+>
+> Priorize a execução na VM, em ambiente isolado, sem privilégios elevados, sem acesso a credenciais e com permissões mínimas. Confira a procedência, licença, integridade do código e dependências antes da execução. Utilize os mecanismos oficiais de aprovação e não contorne eventuais bloqueios de segurança.
+>
+> Após concluir essa validação, continue autonomamente com as próximas tarefas da issue #78:
+>
+> - Animações Legacy e Humanoid da Unity.
+> - Formato KF e demais formatos de animação pendentes.
+> - Ampliação das capacidades da Unreal Engine 4/5, REDengine e Final Fantasy.
+> - Integração das novas capacidades ao fluxo de modernização gráfica.
+> - Memória cumulativa, reaproveitamento de conhecimento e aprendizado entre jogos.
+> - Agente especialista, MCP e automação dos fluxos completos.
+>
+> Continue pesquisando ferramentas abertas e integrações legítimas que apresentem benefícios concretos, respeitando as licenças e restrições dos respectivos projetos.
+>
+> Não concentre esforços na interface gráfica neste momento. O motor deve permanecer totalmente independente dela.
+>
+> Não espere pelos testes no meu computador para avançar nas demais tarefas. Registre os testes locais pendentes, publique checkpoints e mantenha a documentação e a issue #78 atualizadas.
+>
+> Preserve todas as restrições anteriores: sem merge na main, releases, gastos adicionais ou publicação de arquivos proprietários.

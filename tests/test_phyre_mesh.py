@@ -2,7 +2,7 @@
 import json,math,struct,unittest
 from pathlib import Path
 from reverseforge import assets,gltf,phyre,phyre_mesh,purpose,rework,studies
-from tests.phyre_files import Cluster,model,movement,texture
+from tests.phyre_files import Cluster,model,movement,texture,rig
 from tests.test_packs import vbf
 from tests.test_phyre import some
 from tests.test_purpose import pillow
@@ -45,6 +45,15 @@ def cornered(m):
     m["at"][2]=(.5,2,0);m["faces"]=[(0,1,2)]
 WAYS=((0,),(1,),(2,),(3,),(4,),(5,),(6,),(1,4,2,6,3))
 class Models(unittest.TestCase):
+    def test_bones_of_a_part_in_each_form_that_files_keep_them(self):
+        # As objects, as numbers behind the part, and with fields bound by number and the head told as classes: the same model.
+        want=phyre_mesh.to_glb(model())[0]
+        for more in ({"inline":True},{"heads":True},{"heads":True,"inline":True}):
+            for ways in ((0,),(1,),(5,),(1,4,2,6,3)):
+                b=model(ways=ways,**more);self.assertEqual(phyre_mesh.to_glb(b)[0],want);self.assertEqual(phyre_mesh.from_glb(b,want)[0],b)
+    def test_a_tree_of_many_bones(self):
+        for heads,form in ((False,(2,0x13)),(True,(3,15)),(True,(3,0x13))):
+            b=rig(7,heads=heads,form=form);g,said=phyre_mesh.to_glb(b);self.assertEqual([x["bones"] for x in said["shapes"]],[21,21]);self.assertEqual(phyre_mesh.from_glb(b,g)[0],b);m=phyre_mesh.Model(b);self.assertNotEqual(m.parts[0].bones,m.parts[1].bones)
     def test_every_way_to_bind_objects_goes_out_and_back_as_it_was(self):
         for ways in WAYS:
             for more in ({},{"together":True,"form":(3,15)},{"strip":True,"bones":False},{"moves":False},{"flagged":True,"wide":True}):

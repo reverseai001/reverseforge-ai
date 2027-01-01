@@ -1045,7 +1045,22 @@ Os clipes de animação (`AnimationClip`) dos mesmos pacotes, em `reverseforge/u
 | Arquivos danificados de propósito | Cerca de 20.000 entre leitura e gravação, sem queda; o mais lento levou 0,07 s |
 
 - **O que ele achou:** os nossos arquivos de teste guardavam um material sozinho, ao lado de listas de materiais, em uma forma que as duas descrições públicas leem de modos diferentes. Agora eles usam a forma que as duas leem igual, e o leitor aceita ambas.
-- **Limites:** pesos e movimentos não têm segunda testemunha, porque o smbedit não os lê. Uma geometria nova não muda as caixas que o jogo usa para esconder o que está fora da tela, e o motor avisa. **Nenhum arquivo de um Final Fantasy foi aberto, e nenhum jogo mostrou o resultado** (TESTES_REAIS 6n).
+
+**Ossos, pesos e movimentos** (`scripts/pilot-phyre-bones.py`, `benchmarks/results/phyre-bones-1.json`). O smbedit não os lê. O juiz é o [ed8pkg2glb](https://github.com/uyjulian/ed8pkg2glb) (MIT, `c076d638`), escrito sobre jogos reais, que o dono autorizou só para isto. São 192 arquivos nossos: os modelos acima e corpos com 24 ossos em árvore, 21 deles com vértices, cada um como é, mudado por um GLB e com outras chaves.
+
+| Medida | Conferências |
+| --- | --- |
+| Diferenças | **0 de 115.794** |
+| Ossos, na ordem do esqueleto, e as matrizes que os prendem | 3.216 |
+| Vértices presos aos mesmos ossos com o mesmo peso | 9.920 |
+| Curvas: de que osso, o que movem, se deslizam ou saltam | 3.864 |
+| Chaves: momento e valor (maior diferença 3e-8) | 21.709 |
+| Controle: uma mudança aparece na comparação | 64 de 64 |
+
+- **Como rodou:** na VM, com `scripts/apart.py`. O programa é aceito pelo hash e só começa depois que onze barreiras são testadas por dentro: sem rede, sem outro processo, sem arquivos fora da pasta dele, sem variáveis. Landlock e seccomp do Linux, sem privilégios.
+- **O que ele achou:** nada errado no leitor. Os nossos arquivos de teste eram mais simples que os de um jogo, e ele os recusou até terem o que os jogos guardam: o cabeçalho descrito como classes, campos ligados pelo número e a lista de ossos de cada parte como objetos. O nosso leitor já aceitava essas formas, e agora há teste para elas.
+- **Não comparado:** a pose de repouso (`m_defaultPose`), que ele não lê.
+- **Limites:** uma geometria nova não muda as caixas que o jogo usa para esconder o que está fora da tela, e o motor avisa. **Nenhum arquivo de um Final Fantasy foi aberto, e nenhum jogo mostrou o resultado** (TESTES_REAIS 6n).
 
 ## 35. O especialista em jogos públicos da Unreal, e a Unreal 4 de verdade
 Três jogos abertos, feitos pela própria Unreal e publicados com licença: `mathworks-robotics/autonomous-excavator` (5.1), `SwiftMJ/FirstGame` (4.7, GPL-3.0) e `menchelab/vrnetzer_old` (4.2x, MIT). Os dois últimos são os primeiros pacotes da Unreal 4 medidos aqui. Trabalho `unreal` do GitHub, Linux e Windows; os números são do Linux.

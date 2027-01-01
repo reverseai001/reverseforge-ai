@@ -10,7 +10,7 @@ def names(CLASSES=CLASSES,TYPES=TYPES):
         if n not in at:at[n]=len(text);text.extend(n.encode()+b"\0")
         return at[n]
     types=b"".join(struct.pack("<I",put(n)) for n in TYPES);index={n:i+1+len(TYPES) for i,(n,*_) in enumerate(CLASSES)};known=lambda n:TYPES.index(n) if n in TYPES else index.get(n,0)
-    rows=b"".join(struct.pack("<9I",up,3<<28|size,put(n),len(m),0,0,0,0,0) for n,up,size,m in CLASSES);fields=b"".join(struct.pack("<6I",put(n),known(t),o,z,0,0) for *_,m in CLASSES for n,t,o,z in m)
+    rows=b"".join(struct.pack("<9I",up,3<<28|size,put(n),len(m),0,0,0,0,0) for n,up,size,m in CLASSES);fields=b"".join(struct.pack("<6I",put(n),known(t),o,z,0,z//4 if t=="float" and z>4 else 0) for *_,m in CLASSES for n,t,o,z in m)
     while len(text)%4:text.append(0)
     return struct.pack("<8I",0x01020304,32+len(types)+len(rows)+len(fields)+len(text),len(TYPES),len(CLASSES),sum(len(m) for *_,m in CLASSES),len(text),0,0)+types+rows+fields+bytes(text),index
 def texture(form,w,h,n,pixels,*,whole=True,path="own/picture.dds",platform=b"11XD",kind="PTexture2D",last=None,more=()):
@@ -66,16 +66,25 @@ def _group(rows,n,way,lead,entry):
     same={}
     for i,e in rows:same.setdefault(entry(e),[]).append(i)
     return 1,lead+b"".join(bytes([4])+e+bits(some) if k%2 else bytes([2])+e+_leb(len(some))+b"".join(map(one,some)) for k,(e,some) in enumerate(same.items()))
+# The head of the file and of a list, told as classes. A game may tell them; ed8pkg2glb (MIT) reads both by these words.
+HEADS=[("PClusterHeader",0,84,[(n,U,4*i,4) for i,n in enumerate(("m_phyreMarker","m_size","m_packedNamespaceSize","m_platformID","m_instanceListCount","m_arrayFixupSize","m_arrayFixupCount","m_pointerFixupSize","m_pointerFixupCount","m_pointerArrayFixupSize","m_pointerArrayFixupCount","m_pointersInArraysCount","m_userFixupCount","m_userFixupDataSize","m_totalDataSize","m_headerClassInstanceCount","m_headerClassChildCount","m_physicsEngineID","m_indexBufferSize","m_vertexBufferSize","m_maxTextureBufferSize"))]),
+    ("PInstanceListHeader",0,36,[(n,U,4*i,4) for i,n in enumerate(("m_classID","m_count","m_size","m_objectsSize","m_arraysSize","m_pointersInArraysCount","m_arrayFixupCount","m_pointerFixupCount","m_pointerArrayFixupCount"))])]
+# What it reads besides: each part of a body in the scene tells how a shader takes its streams.
+FULL=[_row("PMeshInstance",1,("m_mesh","PMesh",1),("m_localToWorldMatrix","PWorldMatrix",1),("m_segmentContext","PArray<PMeshInstanceSegmentContext>",5)) if c[0]=="PMeshInstance" else c for c in MODEL]+HEADS+[_A("PMeshInstanceSegmentContext"),_S("PMeshInstanceSegmentStreamBinding"),_row("PMeshInstanceSegmentContext",1,("m_streamBindings","PSharray<PMeshInstanceSegmentStreamBinding *>",5)),_row("PMeshInstanceSegmentStreamBinding",1,("m_renderDataType","PRenderDataType",1),("m_name","PString",1),("m_nameHash","PUInt16",2),("m_inputSet","PUInt8",1))]
 class Cluster:
     """Objects by class. add() gives (list, object). A field is a number, numbers, a text, ("to", target, how many), ("each", [targets]), ("user", type, text or bytes) or ("list", form, numbers)."""
-    def __init__(self,ways=(0,),classes=MODEL,flagged=False):self.flagged=flagged;self.ways=ways;self.classes=classes;self.rows={};self.order=[]
+    def __init__(self,ways=(0,),classes=MODEL,flagged=False,numbered=False):
+        self.flagged=flagged;self.numbered=numbered  # numbered: words and single objects are bound to the number of a field, not to its place
+        self.ways=ways;self.classes=classes;self.rows={};self.order=[]
     def add(self,cls,tail=b"",**fields):
         if cls not in self.rows:self.rows[cls]=[];self.order.append(cls)
         self.rows[cls].append((fields,tail));return self.order.index(cls),len(self.rows[cls])-1
+    def ahead(self,cls):self.rows[cls]=[];self.order.append(cls)  # names come before what they name
     def make(self,index=b"",vertex=b""):
         types=sorted({t for *_,m in self.classes for _,t,_,_ in m}-{c[0] for c in self.classes});table,number=names(self.classes,types);cls={c[0]:c for c in self.classes};form={"PUInt32":"I","PInt32":"i","PUInt16":"H","PUInt8":"B","float":"f"};place=[];lists=b"";data=b"";streams=[b"",b"",b""];counts=[0,0,0];users=[];text=b"";turn=iter(self.ways*10000)
         for c in self.classes:place+=[(c[0],*m) for m in c[3]]
         def fields(name):up=cls[name][1];return (fields(self.classes[up-1][0]) if up else {})|{n:(t,o,z) for n,t,o,z in cls[name][3]}
+        up=lambda n:[n]+(up(self.classes[cls[n][1]-1][0]) if cls[n][1] else [])
         for name in self.order:
             rows=self.rows[name];name=name.split("#")[0];size=cls[name][2];body=b"";behind=bytearray();found=({},{},{})
             def keep(b,step):
@@ -87,10 +96,11 @@ class Cluster:
                     if path[0]=="@":at,kind,here=int(path[1:]),"",None  # behind what the class tells
                     else:
                         for k in path.split("__"):kind,o,z=fields(here)[k];at+=o;here=kind if kind in cls else None
+                    field=lambda:at if not self.numbered or path[0]=="@" or "__" in path or kind[:3] in ("PAr","PSh") else ~next(i for i,m in enumerate(place) if m[1]==path and m[0] in up(name))
                     if here and kind[:3] in ("PAr","PSh") and isinstance(v,tuple):struct.pack_into("<I",b,at,v[2] if v[0]=="to" else len(v[1]) if v[0]=="each" else len(v[2])//len(v[1]));at+=4
                     elif here=="PMaterialSet":struct.pack_into("<I",b,at,len(v[1]));at+=4
                     if isinstance(v,str):found[2].setdefault((at,True),[]).append((j,(keep(v.encode()+b"\0",2),)))
-                    elif isinstance(v,tuple) and v[0]=="to":found[1].setdefault((at,v[1][0],v[2]!=1 or kind[:3]=="PAr",False),[]).append((j,(v[1][1],v[2])))
+                    elif isinstance(v,tuple) and v[0]=="to":found[1].setdefault((field(),v[1][0],v[2]!=1 or kind[:3]=="PAr",False),[]).append((j,(v[1][1],v[2])))
                     elif isinstance(v,tuple) and v[0]=="each":
                         if len(v[1])==1 and here=="PMaterialSet":
                             # Beside objects with a list in the same field, smbedit expects the step (0) and the other reader goes by the flag: with the step and no flag, both read it.
@@ -98,7 +108,7 @@ class Cluster:
                         found[0].setdefault((at,),[]).append((j,(len(v[1]),keep(bytes(4*len(v[1])),4))))
                         for k,t in enumerate(v[1]):found[1].setdefault((at,t[0],True,k),[]).append((j,(t[1],k)))
                     elif isinstance(v,tuple) and v[0]=="user":
-                        raw=v[2] if isinstance(v[2],bytes) else v[2].encode()+b"\0";users.append((number[v[1]] if v[1] in number else types.index(v[1]),len(raw),len(text)));text+=raw;found[1].setdefault((at,None,False,False),[]).append((j,(len(users),)))
+                        raw=v[2] if isinstance(v[2],bytes) else v[2].encode()+b"\0";users.append((number[v[1]] if v[1] in number else types.index(v[1]),len(raw),len(text)));text+=raw;found[1].setdefault((field(),None,False,False),[]).append((j,(len(users),)))
                     elif isinstance(v,tuple) and v[0]=="list":found[2].setdefault((at,False),[]).append((j,(len(v[2])//len(v[1]),keep(struct.pack("<"+v[1]*(len(v[2])//len(v[1])),*v[2]),4))))
                     elif isinstance(v,bytes):b[at:at+len(v)]=v
                     else:v=v if isinstance(v,(list,tuple)) else [v];f=form.get(kind,"f");struct.pack_into(f"<{len(v)}{f}",b,at,*v)
@@ -106,7 +116,7 @@ class Cluster:
             mine=[0,0,0]
             for s,groups in enumerate(found):
                 for key,some in groups.items():
-                    lead=_leb(key[0]<<1|1);flag=0;entry=lambda e:b"".join(map(_leb,e))
+                    lead=_leb(key[0]<<1|1 if key[0]>=0 else ~key[0]<<1);flag=0;entry=lambda e:b"".join(map(_leb,e))
                     if s==1:
                         flag=0x48 if key[1] is None else 0x10|0x20|0x40|(0 if key[2] else 8);lead+=_leb(key[1]) if key[1] is not None else b""
                         if key[1] is not None and not key[2]:entry=lambda e:_leb(e[0])
@@ -117,9 +127,10 @@ class Cluster:
         return phyre.MAGIC+struct.pack("<20I",*(head[k] for k in phyre.HEAD))+table+lists+data+text+b"".join(struct.pack("<3I",*u) for u in users)+a+p+s+index+vertex
 ONE=[1.0,0,0,0,0,1.0,0,0,0,0,1.0,0,0,0,0,1.0]
 def moved(x,y,z):return ONE[:12]+[x,y,z,1.0]
-def model(*,bones=True,moves=True,ways=(0,),together=False,form=(2,0x13),strip=False,picture="own/skin.dds",paint=4,flagged=False,wide=False,lines=0):
-    """Two bodies under two nodes: a plain square that stands aside, and a pole of three rings on two bones, with a movement. together: the streams of a vertex lie side by side, as others keep them."""
-    c=Cluster(ways,flagged=flagged);index=b"";vertex=b"";path=c.add("PAssetReferenceImport",m_targetAssetType=("user","PClassDescriptor","PTexture2D"),m_id="own/other.dds");c.add("PAssetReferenceImport",m_targetAssetType=("user","PClassDescriptor","PTexture2D"),m_id=picture)
+def model(*,bones=True,moves=True,ways=(0,),together=False,form=(2,0x13),strip=False,picture="own/skin.dds",paint=4,flagged=False,wide=False,lines=0,heads=False,inline=False):
+    """Two bodies under two nodes: a plain square that stands aside, and a pole of three rings on two bones, with a movement. together: the streams of a vertex lie side by side, as others keep them.
+    inline: the bones of a part lie behind it as numbers; else each is an object, as ed8pkg2glb (MIT) finds them in other games."""
+    c=Cluster(ways,FULL if heads else MODEL,flagged=flagged,numbered=heads);index=b"";heads and c.ahead("PAssetReference");vertex=b"";path=c.add("PAssetReferenceImport",m_targetAssetType=("user","PClassDescriptor","PTexture2D"),m_id="own/other.dds");c.add("PAssetReferenceImport",m_targetAssetType=("user","PClassDescriptor","PTexture2D"),m_id=picture)
     w=[c.add("PWorldMatrix") for _ in range(3)];top=c.add("PNode",m_worldMatrix=("to",w[0],1),m_localMatrix=moved(0,1,0),m_name="Root");side=c.add("PNode",m_parent=("to",top,1),m_worldMatrix=("to",w[1],1),m_localMatrix=[0,0,-1.0,0,0,1.0,0,0,1.0,0,0,0,2,0,0,1.0],m_name="Board");pole=c.add("PNode",m_parent=("to",top,1),m_worldMatrix=("to",w[2],1),m_localMatrix=ONE,m_name="Pole")
     if bones:lower=c.add("PNode",m_parent=("to",pole,1),m_worldMatrix=("to",c.add("PWorldMatrix"),1),m_localMatrix=ONE,m_name="Lower");c.add("PNode",m_parent=("to",lower,1),m_worldMatrix=("to",c.add("PWorldMatrix"),1),m_localMatrix=moved(0,1,0),m_name="Upper")
     mats=[]
@@ -144,7 +155,8 @@ def model(*,bones=True,moves=True,ways=(0,),together=False,form=(2,0x13),strip=F
             for use,kind,f,r in rows:
                 s=c.add("PVertexStream",m_offset=0,m_renderDataType=("user","PRenderDataType",use),m_type=kind,m_streamSet=0);b=b"".join(struct.pack("<"+f,*x) for x in r);d=c.add("PDataBlock",m_stride=struct.calcsize("<"+f),m_elementCount=n,m_streams=("to",s,1),m_offsetInVertexBuffer=len(vertex),m_dataSize=len(b));first=first or d;blocks+=1;vertex+=b+bytes(-len(b)%16)
         flat=[i for f in faces for i in f];b=struct.pack(f"<{len(flat)}H",*flat);more={}
-        if remap:more["m_skinBones"]=("list","HH",[x for r in remap for x in r])
+        if remap and inline:more["m_skinBones"]=("list","HH",[x for r in remap for x in r])
+        elif remap:some=[c.add("PSkinBoneRemap",m_skeletonMatrixIndex=x,m_hierarchyMatrixIndex=y) for x,y in remap];more["m_skinBones"]=("to",some[0],len(some))
         s=c.add("PMeshSegment",m_materialIndex=material,m_matrixIndex=-1,m_primitiveType=3 if strip and len(faces)==1 else 2,m_vertexData=("to",first,blocks),m_indexData__m_maximumIndex=n-1,m_indexData__m_elementCount=len(flat),m_indexData__m_type=12,m_indexData__m_offsetInIndexBuffer=len(index),m_indexData__m_dataSize=len(b),**more);index+=b+bytes(-len(b)%4);return s
     square=body([(0,0,0),(1,0,0),(1,1,0),(0,1,0)],[(0,0,1)]*4,[(0,1),(1,1),(1,0),(0,0)],[(0,1,3,2)] if strip else [(0,1,2),(0,2,3)],[(1,1,1,1),(1,.5,0,1),(0,0,1,1),(.2,.4,.6,1)])
     ring=[(x,y,z) for y in (0,1,2) for x,z in ((-.2,-.2),(.2,-.2),(.2,.2),(-.2,.2))];sides=[f for r in (0,4) for k in range(4) for a,b in ((r+k,r+(k+1)%4),) for f in ((a,b,b+4),(a,b+4,a+4))]
@@ -155,10 +167,41 @@ def model(*,bones=True,moves=True,ways=(0,),together=False,form=(2,0x13),strip=F
         # Three places in the skeleton, two of them hold vertices: the first is only there to hang the others on.
         m=[c.add("PMatrix4",m_elements=x) for x in (ONE,moved(0,-1,0))];n=[c.add("PString",m_buffer=x) for x in ("Armature","Lower","Upper")];s=[c.add("PSkeletonJointBounds",m_hierarchyMatrixIndex=i) for i in (1,2)];rest=[c.add("PMatrix4",m_elements=x) for x in (ONE,ONE,moved(0,1,0))]
         more={"m_skeletonMatrices":("to",m[0],2),"m_skeletonBounds":("to",s[0],2),"m_matrixNames":("to",n[0],3),"m_matrixParents":("list","i",[-1,0,1]),"m_defaultPose":("to",rest[0],3)}
-    body_=c.add("PMesh",m_meshSegments=("to",tall,1),m_defaultMaterials=("each",mats[::-1]),**more);a=c.add("PMeshInstance",m_mesh=("to",flat,1),m_localToWorldMatrix=("to",w[1],1));b=c.add("PMeshInstance",m_mesh=("to",body_,1),m_localToWorldMatrix=("to",w[2],1))
-    for t,n in ((flat,"own.dae#BoardShape"),(body_,"own.dae#PoleShape"),(mats[0],"own.dae#Plain"),(mats[1],"own.dae#Skin")):c.add("PAssetReference",m_id=n,m_asset=("to",t,1),m_assetType=("user","PClassDescriptor","PMesh"))
+    body_=c.add("PMesh",m_meshSegments=("to",tall,1),m_defaultMaterials=("each",mats[::-1]),**more);far=lambda:{"m_segmentContext":("to",c.add("PMeshInstanceSegmentContext"),1)} if heads else {}
+    a=c.add("PMeshInstance",m_mesh=("to",flat,1),m_localToWorldMatrix=("to",w[1],1),**far());b=c.add("PMeshInstance",m_mesh=("to",body_,1),m_localToWorldMatrix=("to",w[2],1),**far())
+    for t,n in ((flat,"own.dae#BoardShape"),(body_,"own.dae#PoleShape"),(mats[0],"own.dae#Plain"),(mats[1],"own.dae#Skin")):c.add("PAssetReference",m_id=n,m_asset=("to",t,1),m_assetType=("user","PClassDescriptor","PMaterial" if t in mats else "PMesh"))
     if moves:movement(c,b if bones else None)
     return c.make(index,vertex)
+def rig(seed,*,bones=24,ways=(0,),heads=False,form=(2,0x13),points=60,keys=9):
+    """A body of two parts on a tree of many bones, each bone turned and moved in its own way, each part with its own choice of bones in an order of its own, and a movement of every bone."""
+    import random;r=random.Random(seed);c=Cluster(ways,FULL if heads else MODEL,numbered=heads);heads and c.ahead("PAssetReference");index=b"";vertex=b"";names_=[f"Bone {i}" for i in range(bones)];up=[-1]+[r.randrange(max(0,i-4),i) for i in range(1,bones)]
+    def turned():
+        v=[r.gauss(0,1) for _ in range(4)];n=math.sqrt(sum(x*x for x in v));return [x/n for x in v]
+    def matrix(t,q,k):x,y,z,w=q;return [k*(1-2*(y*y+z*z)),k*2*(x*y+z*w),k*2*(x*z-y*w),0,k*2*(x*y-z*w),k*(1-2*(x*x+z*z)),k*2*(y*z+x*w),0,k*2*(x*z+y*w),k*2*(y*z-x*w),k*(1-2*(x*x+y*y)),0,*t,1.0]
+    from reverseforge import gltf
+    local=[matrix([r.uniform(-1,1) for _ in range(3)],turned(),r.choice((1,1,.5,1.25))) for _ in names_];world=[]
+    for i,m in enumerate(local):world.append(m if up[i]<0 else gltf.times(world[up[i]],m))
+    w=[c.add("PWorldMatrix") for _ in range(bones+1)];body=c.add("PNode",m_worldMatrix=("to",w[bones],1),m_localMatrix=ONE,m_name="Body");nodes=[]
+    for i,n in enumerate(names_):nodes.append(c.add("PNode",m_parent=("to",body if up[i]<0 else nodes[up[i]],1),m_worldMatrix=("to",w[i],1),m_localMatrix=local[i],m_name=n))
+    bound=sorted(r.sample(range(bones),bones-3));parts=[]
+    for k in range(2):
+        own=r.sample(range(len(bound)),len(bound)//2+k);at=[[r.uniform(-2,2) for _ in range(3)] for _ in range(points)];held=[(lambda some:(some,[x/sum(v) for x in v]))(r.sample(range(len(own)),4)) for _ in at for v in ([r.choice((0,1,2,5)) for _ in range(3)]+[1],)];first=None
+        wk,jk=form;rows=[("SkinnableVertex",2,"3f",at),("SkinnableNormal",2,"3f",[(0,1.0,0)]*points),("ST",1,"2f",[(x,y) for x,y,_ in at]),("SkinWeights",3,"4f",[h[1] for h in held]) if wk==2 else ("SkinWeights",0x1b,"4B",[[round(255*x) for x in h[1]] for h in held]),("SkinIndices",jk,"4B" if jk==0x13 else "4H",[h[0] for h in held])]
+        for use,kind,f,v in rows:
+            s=c.add("PVertexStream",m_offset=0,m_renderDataType=("user","PRenderDataType",use),m_type=kind,m_streamSet=0);b=b"".join(struct.pack("<"+f,*x) for x in v);d=c.add("PDataBlock",m_stride=struct.calcsize("<"+f),m_elementCount=points,m_streams=("to",s,1),m_offsetInVertexBuffer=len(vertex),m_dataSize=len(b));first=first or d;vertex+=b+bytes(-len(b)%16)
+        flat=[x for _ in range(points) for x in r.sample(range(points),3)];b=struct.pack(f"<{len(flat)}H",*flat);some=[c.add("PSkinBoneRemap",m_skeletonMatrixIndex=x,m_hierarchyMatrixIndex=bound[x]) for x in own]
+        parts.append(dict(m_materialIndex=0,m_matrixIndex=-1,m_primitiveType=2,m_vertexData=("to",first,len(rows)),m_indexData__m_maximumIndex=points-1,m_indexData__m_elementCount=len(flat),m_indexData__m_type=12,m_indexData__m_offsetInIndexBuffer=len(index),m_indexData__m_dataSize=len(b),m_skinBones=("to",some[0],len(some))));index+=b+bytes(-len(b)%4)
+    seg=[c.add("PMeshSegment",**x) for x in parts];bind=[c.add("PMatrix4",m_elements=gltf.back(world[i])) for i in bound];called=[c.add("PString",m_buffer=n) for n in names_];hold=[c.add("PSkeletonJointBounds",m_hierarchyMatrixIndex=i) for i in bound];rest=[c.add("PMatrix4",m_elements=m) for m in local];wear=c.add("PMaterial",m_parameterBuffer=("to",c.add("PParameterBuffer"),1))
+    mesh=c.add("PMesh",m_meshSegments=("to",seg[0],2),m_defaultMaterials=("each",[wear]),m_skeletonMatrices=("to",bind[0],len(bind)),m_skeletonBounds=("to",hold[0],len(hold)),m_matrixNames=("to",called[0],bones),m_matrixParents=("list","i",up),m_defaultPose=("to",rest[0],bones))
+    if heads:far=[c.add("PMeshInstanceSegmentContext") for _ in parts]
+    b=c.add("PMeshInstance",m_mesh=("to",mesh,1),m_localToWorldMatrix=("to",w[bones],1),**({"m_segmentContext":("to",far[0],2)} if heads else {}))
+    for t,n,k in ((mesh,"own.dae#RigShape","PMesh"),(wear,"own.dae#Plain","PMaterial")):c.add("PAssetReference",m_id=n,m_asset=("to",t,1),m_assetType=("user","PClassDescriptor",k))
+    todo=[]
+    for i in range(bones):
+        t=sorted({0.0,2.0,*(round(r.uniform(0,2),3) for _ in range(r.randrange(keys)))});times=c.add("PAnimationChannelTimes",m_keyCount=len(t),m_timeKeys=("list","f",t))
+        for kind,f in (("Rotation",turned),("Translation",lambda:[r.uniform(-1,1) for _ in range(3)]),("Scale",lambda:[r.choice((.5,1,2)) for _ in range(3)]))[:1+i%3]:todo.append(dict(m_name="m_currentPose",m_index=i,m_instanceObjectType=("user","PClassDescriptor","PMeshInstance"),m_instanceObject=("to",b,1),m_keyType=("user","PAnimationKeyDataType",kind),m_interp=2 if r.random()<.2 else 0,m_keyCount=len(t),m_times=("to",times,1),m_valueKeys=("list","f",[x for _ in t for x in f()])))
+    a=[c.add("PAnimationChannel",**x) for x in todo];still=c.add("PAnimationConstantChannel",m_name="Body",m_keyType=("user","PAnimationKeyDataType","Translation"),m_value=[1,2,3,0])
+    clip=c.add("PAnimationClip",m_channels=("to",a[0],len(a)),m_constantChannels=("to",still,1),m_constantChannelStartTime=0.0,m_constantChannelEndTime=2.0);c.add("PAnimationSet",m_animationClips=("each",[clip]));c.add("PAssetReference",m_id="own.dae#All",m_asset=("to",clip,1),m_assetType=("user","PClassDescriptor","PAnimationClip"));return c.make(index,vertex)
 def movement(c,instance=None,name="own.dae#Wave"):
     times=[c.add("PAnimationChannelTimes",m_keyCount=len(t),m_timeKeys=("list","f",t)) for t in ((0,.5,1.0,2.0),(0,2.0))];turn=lambda d:(0,0,math.sin(math.radians(d)/2),math.cos(math.radians(d)/2));flat=lambda rows:[x for r in rows for x in r]
     far={"m_instanceObjectType":("user","PClassDescriptor","PNode")};bone=far if instance is None else {"m_instanceObjectType":("user","PClassDescriptor","PMeshInstance"),"m_instanceObject":("to",instance,1),"m_index":2};key=lambda k:("user","PAnimationKeyDataType",k)
