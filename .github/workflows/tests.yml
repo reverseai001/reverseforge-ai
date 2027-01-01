@@ -804,7 +804,7 @@ jobs:
           get() { git clone -q --filter=blob:none --no-checkout "https://github.com/$1" "$RUNNER_TEMP/models/${1##*/}"; git -C "$RUNNER_TEMP/models/${1##*/}" sparse-checkout set --no-cone "${@:3}"; git -C "$RUNNER_TEMP/models/${1##*/}" checkout -q "$2"; }
           mkdir "$RUNNER_TEMP/models"
           # Only what its author made: the parts of cars in let_there_be_flight stay out, as nobody says where they come from.
-          (get 0xra0/boogu-dsx-smg ed62e994206f53a4c88657a72c9366d61c76c209 '*.mesh' && get spuddeh/cp2077-juice edd2f6ae5741fa7098bf330476b1736633cd9c4b '*.mesh' && get jackhumbert/let_there_be_flight e7264b34547fbedbbc7384f58be306f377a062e4 '**/pads/*.mesh' '**/meshes/flight_ui*.mesh') & models=$!
+          (get 0xra0/boogu-dsx-smg ed62e994206f53a4c88657a72c9366d61c76c209 '*.mesh' '*.rig' && get spuddeh/cp2077-juice edd2f6ae5741fa7098bf330476b1736633cd9c4b '*.mesh' && get jackhumbert/let_there_be_flight e7264b34547fbedbbc7384f58be306f377a062e4 '**/pads/*.mesh' '**/meshes/flight_ui*.mesh') & models=$!
           python -m pip install -q --only-binary=':all:' numpy==2.3.5 & pip=$!
           curl -fsSL -o "$RUNNER_TEMP/wolven.zip" https://github.com/WolvenKit/WolvenKit/releases/download/9.1.1/WolvenKit.ConsoleLinux-9.1.1.zip
           (cd "$RUNNER_TEMP" && echo "e6b7bcd109318e6762294bbf859bae31ab907c344815afe007b61a0abb80c2cc  wolven.zip" | sha256sum -c && python -m zipfile -e wolven.zip wolven)

@@ -181,13 +181,24 @@ def textures(f):
 def _wears(s):
     """[name of the material of each part], as the first appearance says it."""
     a=s.root.v.get("appearances");o=s.f.objects[a.v[0].v] if a is not None and a.v and a.v[0].v is not None else None;x=o.v.get("chunkMaterials") if o is not None and o.kind=="class" else None;return [str(n.v) for n in x.v] if x is not None else []
-def to_glb(b,picture=lambda name:None):
-    """(.glb, what is in it). picture: gives the PNG of a texture by its path in the game, or None."""
+def bones(b):
+    """The names of the bones that a model stands on, as it writes them."""
+    root=cr2w.File(b).objects[0];return [str(x.v) for x in root["boneNames"].v] if "boneNames" in root.v else []
+def hangs(names,rig):
+    """{number of a bone of the model: the one it hangs on}. rig: [(name, number above or -1, ...)] of a skeleton. A bone between two that the model does not have is stepped over."""
+    at={n:i for i,n in enumerate(names) if names.count(n)==1};own={r[0]:i for i,r in enumerate(rig) if sum(x[0]==r[0] for x in rig)==1};out={}
+    for n,j in at.items():
+        i=own.get(n)
+        while i is not None and (i:=rig[i][1])>=0:
+            if rig[i][0] in at and own.get(rig[i][0])==i:out[j]=at[rig[i][0]];break
+    return out
+def to_glb(b,picture=lambda name:None,rig=None):
+    """(.glb, what is in it). picture: gives the PNG of a texture by its path in the game, or None. rig: the bones of the .rig that belongs to it, as redmove.skeleton gives them: then each bone hangs on its own."""
     from .purpose import RED
     s=Model(b);g=gltf.Glb({"model":"redengine","version":s.f.version});names=_wears(s);shown={};said=[]
     try:mats=materials(s.f)
     except ValueError:mats={}
-    if any(p.skin for p in s.parts):g.d["nodes"].append({"name":"Skeleton"});skin=g.bones(s.stands,s.names,{})
+    if any(p.skin for p in s.parts):g.d["nodes"].append({"name":"Skeleton"});skin=g.bones(s.stands,s.names,above:=hangs(bones(b),rig) if rig else {})
     first=len(g.d["nodes"])
     for p in s.parts:
         name=names[p.i] if p.i<len(names) else f"part {p.i+1}";use=mats.get(name,{});mat={"name":name,"pbrMetallicRoughness":{"metallicFactor":0,"roughnessFactor":.8}};path=next((t for k,t in use.items() if RED.get(k)=="color"),None)
@@ -195,7 +206,7 @@ def to_glb(b,picture=lambda name:None):
             if path not in shown:png=picture(path);shown[path]=None if png is None else g.picture(png,path.replace("\\","/").rsplit("/",1)[-1])
             if shown[path] is not None:mat["pbrMetallicRoughness"]["baseColorTexture"]={"index":shown[path]}
         g.d["nodes"].append({"name":p.name,"mesh":g.mesh(p.name,at=nif._clean(p.at),faces=p.faces,uv=nif._clean(p.uv),normals=p.normals,colors=p.colors,material=mat,numbers=True,joints=p.joints,weights=[tuple(w/sum(x) for w in x) if sum(x)>1e-3 else (1.0,0.0,0.0,0.0) for x in p.weights]),**({"skin":skin} if p.skin else {})});said.append({"name":p.name,"vertices":p.count,"faces":len(p.faces),"material":name,"textures":use,**({"bones":len(p.bones),**({"more_than_four_bones":True} if p.most>4 else {})} if p.skin else {"bones":"they stay as they are and are not shown"} if "bone" in p.places or ("PS_SkinIndices",0) in p.more else {})})
-    g.d["scenes"][0]["nodes"]=[*([0] if first else []),*range(first,first+len(s.parts))];return bytes(g),{"shapes":said,"pictures":sum(v is not None for v in shown.values())}
+    g.d["scenes"][0]["nodes"]=[*([0] if first else []),*range(first,first+len(s.parts))];return bytes(g),{"shapes":said,"pictures":sum(v is not None for v in shown.values()),**({"bones_that_hang_on_another":len(above),"bones":len(s.names)} if rig and first else {})}
 def from_glb(b,new):
     """(the resource, [what changed in each part]) with the geometry of a .glb that to_glb made and an editor changed."""
     s=Model(b);old=s.corners();all_=gltf.read(new);said=[];plain=lambda x:gltf.plain(x);used=0

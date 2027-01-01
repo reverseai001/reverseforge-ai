@@ -1,5 +1,5 @@
 """Files of PhyreEngine, the textures of Final Fantasy X/X-2 HD and XII among them. No file of a game was read here."""
-import struct,unittest
+import json,struct,unittest
 from pathlib import Path
 from reverseforge import assets,dds,graphics,inside,phyre,rework,studies
 from tests.phyre_files import texture

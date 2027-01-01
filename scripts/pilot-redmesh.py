@@ -8,7 +8,7 @@ import argparse,json,math,os,random,re,shlex,struct,subprocess,sys,time
 from collections import Counter
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT),str(ROOT/"scripts")]
-from reverseforge import cr2w,gltf,redmesh,repack
+from reverseforge import cr2w,gltf,redmesh,redmove,repack
 from tests import red_files as R
 from tests.test_phyre_mesh import edit,remade
 def place(r):
@@ -48,6 +48,18 @@ def finer(m):
     m["at"].append(mid(m["at"]));m["normals"].append(one(mid(m["normals"])));m["held"].append(four(h))
     for k in ("uv","colors"):m[k]+=[mid(m[k])] if m[k] else []
     m["faces"][0:1]=[(a,b,n),(b,c,n),(c,a,n)];m["numbers"]=[]
+def tree(r,names):
+    """(a skeleton of ours in a .rig's words, {bone: the one above}) with bones in it that the model does not have."""
+    names=list(names);r.shuffle(names);rig=[];want={};under={}
+    for i,n in enumerate(names):
+        up=r.choice(names[:i]) if i and r.random()<.85 else None;at=-1 if up is None else under[up]
+        if r.random()<.3:rig.append((f"between_{i}",at));at=len(rig)-1
+        rig.append((n,at));under[n]=len(rig)-1
+        if up:want[n]=up
+    return rig,want
+def above(g):
+    """{bone: the one it hangs on} as a .glb says it."""
+    nodes=gltf._open(g)[0]["nodes"];joints={j for s in gltf._open(g)[0].get("skins",[]) for j in s["joints"]};return {nodes[c]["name"]:nodes[i]["name"] for i in joints for c in nodes[i].get("children",[]) if c in joints}
 def main():
     a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("work",type=Path);a.add_argument("out",type=Path);a.add_argument("--wolvenkit");a.add_argument("--samples",type=Path);a.add_argument("--oodle",type=Path);a.add_argument("--blender");a.add_argument("--sets",type=int,default=30);a.add_argument("--plain",type=Path,help="keep the public models with their buffers opened here, to look at");o=a.parse_args();began=time.monotonic()
     if o.oodle:os.environ["REVERSEFORGE_OODLE"]=str(o.oodle.resolve())
@@ -114,9 +126,22 @@ def main():
             if "either" not in e["public"][i]["without"]:bad(name,"WolvenKit made no .glb")
         e["wolvenkit"]={"no_glb_from_it":lost[:20],**c,"farthest":worst,"says":[x[:200] for x in said.splitlines() if "rror" in x or "xception" in x][:8],"seconds":round(time.monotonic()-t,1)}
     if o.blender:
-        t=time.monotonic();c=Counter();bl=o.work/"b";bl.mkdir();jobs=[];pick=[k for k in all_ if k.endswith("_as") and (k.startswith("public") or int(k.split("_")[1])<12) and redmesh.Model(all_[k][0]).parts[0].skin];far=0.0
+        t=time.monotonic();c=Counter();bl=o.work/"b";bl.mkdir();jobs=[];pick=[k for k in all_ if k.endswith("_as") and (k.startswith("public") or int(k.split("_")[1])<12) and redmesh.Model(all_[k][0]).parts[0].skin];far=0.0;rigs={};hang={}
+        for p in sorted(o.samples.rglob("*.rig")) if o.samples else ():
+            try:rigs[p]=redmove.skeleton(p.read_bytes())
+            except ValueError as x:c["public skeletons that are not read"]+=1;bad(p.name,str(x)[:160])
         for k in pick:
-            g=redmesh.to_glb(all_[k][0])[0];(bl/f"{k}.glb").write_bytes(g)
+            b=all_[k][0];names=redmesh.bones(b)
+            if k.startswith("own"):hang[k]=tree(r,names)
+            else:
+                # The author's own skeleton: the one above is written out here by stepping over what the model lacks.
+                n,_,rig=max(((len(set(names)&{x[0] for x in q}),str(p),q) for p,q in rigs.items()),key=lambda x:x[:2],default=(0,"",[]));want={}
+                for x in rig:
+                    i=x[1]
+                    while i>=0 and rig[i][0] not in names:i=rig[i][1]
+                    if x[0] in names and i>=0:want[x[0]]=rig[i][0]
+                hang[k]=(rig,want) if n>1 else (None,{})
+            g=redmesh.to_glb(b,rig=hang[k][0])[0];(bl/f"{k}.glb").write_bytes(g)
             for do in ("nothing","paint"):jobs.append({"in":str(bl/f"{k}.glb"),"out":str(bl/f"{k}-{do}.glb"),"do":do,"bone":gltf._open(g)[0]["nodes"][1]["name"]})
         job=o.work/"job.json";job.write_text(json.dumps(jobs));subprocess.run([o.blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-models.py"),"--",str(job)],capture_output=True,timeout=900);said=json.loads(Path(str(job)+".out.json").read_text());why=Counter()
         for k in pick:
@@ -124,7 +149,8 @@ def main():
             for do in ("nothing","paint"):
                 try:z,x=redmesh.from_glb(b,(bl/f"{k}-{do}.glb").read_bytes())
                 except (ValueError,OSError) as w:why[f"{do}: {w}"[:200]]+=1;bad(k,do,str(w)[:200]);continue
-                c[f"{do}: models"]+=1
+                c[f"{do}: models"]+=1;there=above((bl/f"{k}-{do}.glb").read_bytes());want=hang[k][1];c[f"{do}: {'public' if k.startswith('public') else 'own'} bones that hang on the one asked for"]+=sum(there.get(x)==y for x,y in want.items())
+                if there!=want:bad(k,do,"another tree",{x:(y,there.get(x)) for x,y in want.items() if there.get(x)!=y},[x for x in there if x not in want])
                 if do=="nothing":
                     c["nothing: the same bytes"]+=z==b
                     if z!=b:

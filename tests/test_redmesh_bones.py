@@ -29,6 +29,12 @@ class Bones(unittest.TestCase):
         near(n["Root"]["translation"],(2,.5,0));near(n["Arm"]["translation"],(1,0,0));near([abs(x) for x in n["Arm"]["rotation"]],(0,.5**.5,0,.5**.5));self.assertGreater(n["Arm"]["rotation"][1]*n["Arm"]["rotation"][3],0)  # a quarter about the axis that is up
         for where in a["where"].values():near(where,gltf.SAME)
         for p,q in zip(a["at"],((1,.5,2),(3,.5,2),(3,.5,-2),(1,.5,-2))):near(p,q)
+    def test_a_skeleton_hangs_each_bone_on_its_own(self):
+        b=body();alone,_=redmesh.to_glb(b);rig=[("Root",-1),("Between",0),("Arm",1),("Extra",2),("Hand",3)];g,said=redmesh.to_glb(b,rig=rig);self.assertEqual((said["bones"],said["bones_that_hang_on_another"]),(3,2));up=dict(gltf.nodes(g));self.assertEqual((up["Arm"],up["Hand"],up["Root"]),("Root","Arm","Skeleton"))
+        self.assertEqual(redmesh.from_glb(b,g)[0],b);p,q=(gltf.read(x)[0] for x in (alone,g));self.assertEqual(p["held"],q["held"])  # the same model on the same places, only the tree is another
+        for x,y in zip(p["at"],q["at"]):self.assertEqual(x,y)
+        for k in p["where"]:self.assertTrue(all(abs(x-y)<1e-6 for x,y in zip(p["where"][k],q["where"][k])))
+        z,said=redmesh.from_glb(b,edit(g,paint({1:[(0,.25),(2,.75)]})));self.assertEqual(said[0]["state"],"changed in place");self.assertEqual(redmesh.hangs(["a","a","b"],[("a",-1),("b",0)]),{})
     def test_painted_weights_change_only_their_vertices(self):
         b=body();g,_=redmesh.to_glb(b);z,said=redmesh.from_glb(b,edit(g,paint({1:[(0,.25),(2,.75)]})));self.assertEqual([(x["state"],x.get("weights")) for x in said],[("changed in place",1),("the same",None)])
         old,new=cr2w.File(b).buffers[1][1],cr2w.File(z).buffers[1][1];self.assertEqual([i for i in range(len(old)) if old[i]!=new[i]],[24,28,29]);self.assertEqual(new[24:32],bytes([2,0,0,0,191,64,0,0]))
@@ -55,6 +61,12 @@ class Bones(unittest.TestCase):
             b=body(held,bones=bones);g,said=redmesh.to_glb(b);self.assertIn("not shown",str(said["shapes"][0]["bones"]));self.assertEqual(gltf.read(g)[0]["held"],[]);self.assertEqual(redmesh.from_glb(b,g)[0],b)
         b=body(bones=(ROOT,("Root",ARM[1]),HAND));g,_=redmesh.to_glb(b);self.assertEqual(sorted(gltf.read(g)[0]["held"][2]),["Root#0","Root#1"]);self.assertEqual(redmesh.from_glb(b,g)[0],b)
 class Flow(Case):
+    def test_the_skeleton_is_looked_for_by_the_bones_of_the_model(self):
+        rig=lambda *r:R.rig([(n,u,(0,0,0),(0,0,0,1),(1,1,1)) for n,u in r]);own=rig(("Root",-1),("Arm",0),("Hand",1));bent=rig(("Root",-1),("Hand",0),("Arm",1));few=rig(("Root",-1),("Other",0))
+        def ask(**rigs):
+            p=self.put(rdar([("my\\body.mesh",redarchive.split(body())[0]),*((f"my\\{k}.rig",[v]) for k,v in rigs.items())]),f"{len(list(self.dir.iterdir()))}.archive");to=self.dir/f"o{p.stem}";to.mkdir();return rework.picture(p,"my/body.mesh",to,"glb",authorized=True)
+        r=ask(other=few,own=own);self.assertEqual((r["skeleton"],r["bones_found_in_it"],r["bones_that_hang_on_another"]),("my/own.rig",3,2));self.assertEqual(ask(d=own,c=own)["skeleton"],"my/c.rig")
+        for rigs in ({},{"few":few},{"own":own,"bent":bent}):r=ask(**rigs);self.assertIsNone(r["skeleton"]);self.assertIn("side by side",r["note"])
     def test_one_wish_takes_a_larger_texture_a_painted_model_and_another_movement_into_one_new_package(self):
         l=chain(16,16,8);files={"own\\skin_d.xbm":R.texture(b"".join(struct.pack("<2HI",0xf800-(i%4<<11),0x1f,0) for i in range(sum(n for _,n in l)//8)),16,16,l,compression="TCM_DXTNoAlpha"),"own\\body.mesh":body(own=[R.material({"DiffuseTexture":"own\\skin_d.xbm"})]),"own\\walk.anims":R.anims([walk(),walk("run",1.0)],"own\\body.rig"),"own\\body.rig":R.rig(BODY),"own\\other.mi":R.material({"DiffuseTexture":"own\\skin_d.xbm"})}
         p=self.put(rdar([(k,redarchive.split(v)[0]) for k,v in files.items()]),"own.archive");before=p.read_bytes();put={}

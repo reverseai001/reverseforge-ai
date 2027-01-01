@@ -13,6 +13,7 @@ A finished archive is right as an archive. That the game shows it is another que
 import hashlib
 import io
 import json
+import os
 import re
 import struct
 import tempfile
@@ -110,7 +111,27 @@ def _model(path,name,folder,beside,**unreal):
                 try:t=b"".join(pack.pieces(r));return _png(_dds(t),_turned(r,t))
                 except ValueError:break
         missing.append(texture);return None
-    out,facts=(redmesh if red else phyre_mesh if own else nif).to_glb(b,look);return row,out,{**facts,"textures_missing":missing}
+    if red:
+        rig,told=_hung(b,packs,row["path"]);out,facts=redmesh.to_glb(b,look,rig);return row,out,{**facts,**told,"textures_missing":missing}
+    out,facts=(phyre_mesh if own else nif).to_glb(b,look);return row,out,{**facts,"textures_missing":missing}
+def _hung(b,packs,name,most=400):
+    """The skeleton for a model of REDengine, which does not name it: the .rig that has the most of its bones. Two that fit as well but hang them in other ways say nothing."""
+    names=set(redmesh.bones(b));best=(0,);ways=[];looked=0
+    if len(names)<2:return None,{}
+    for pack,rows,_ in packs:
+        # Those that lie nearer to the model come first, for a game has hundreds of them.
+        for p in sorted((p for p in rows if p.endswith(".rig") and rows[p]["size"]<=4*MIB),key=lambda p:(-len(os.path.commonprefix((p,studies.plain(name)))),p))[:most-looked]:
+            looked+=1
+            try:rig=redmove.skeleton(b"".join(pack.pieces(rows[p])))
+            except ValueError:continue
+            n=len(names&{x[0] for x in rig})
+            if n>1 and n>=best[0]:
+                way=redmesh.hangs(sorted(names),rig)
+                if n>best[0]:best=(n,p,rig);ways=[way]
+                elif way not in ways:ways.append(way)
+    if not ways:return None,{"skeleton":None,"note":"No .rig in these packages has its bones, so they stand side by side. Name the package with the .rig as beside"}
+    if len(ways)>1:return None,{"skeleton":None,"note":f"{len(ways)} skeletons have {best[0]} of its bones and hang them in other ways, so they stand side by side"}
+    return best[2],{"skeleton":best[1],"bones_found_in_it":best[0]}
 def _skeleton(path,name,beside):
     """The skeleton of the character whose folder an animation lies in, out of this package or one beside it, or None."""
     plain=lambda p:p.replace("\\","/").lower();m=re.search(r"(?:^|/)(actors/[^/]+/)",plain(name))
