@@ -33,7 +33,7 @@ def main():
                     span=max(max(c)-min(c) for c in zip(*got))
                     for s,(a,w) in enumerate(zip(got if len(got)==pictures else got*pictures,line(k,i))):
                         f,g=far(k,a,w,span);worst["read"]=max(worst["read"],f);worst["fourth"]=max(worst["fourth"],g)
-                        if f>1e-6 or g>2e-3:wrong.append([p.name,k,i,f,g,{"picture":s,"here":a,"there":w,"around":got[max(0,s-3):s+4],"kept":c.keep if c.flags>>10&1 else None}]);break
+                        if f>(3e-5 if c.flags>>10&1 else 1e-6) or g>2e-3:wrong.append([p.name,k,i,f,g,{"picture":s,"here":a,"there":w,"around":got[max(0,s-3):s+4],"kept":c.keep if c.flags>>10&1 else None}]);break
             ask={}
             for k in PART:
                 for i in r.sample(range(bones),min(bones,3)):

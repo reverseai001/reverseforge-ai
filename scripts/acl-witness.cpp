@@ -7,6 +7,7 @@
 #include "acl/decompression/decompress.h"
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -30,10 +31,13 @@ static bool open(const acl::compressed_tracks& t, const fs::path& to)
 	if (!c.initialize(t)) return false;
 	const uint32_t bones = t.get_num_tracks(), pictures = t.get_num_samples_per_track();
 	std::vector<float> all(size_t(10) * bones * pictures);
+	// Where pictures were left out, the nearest one is a neighbour. A game asks for what lies between them, and so does this.
+	uint32_t flags; std::memcpy(&flags, reinterpret_cast<const char*>(&t) + 28, 4);
+	const auto round = flags >> 10 & 1 ? acl::sample_rounding_policy::none : acl::sample_rounding_policy::nearest;
 	writer w;
 	for (uint32_t i = 0; i < pictures; ++i)
 	{
-		c.seek(float(i) / t.get_sample_rate(), acl::sample_rounding_policy::nearest);
+		c.seek(float(i) / t.get_sample_rate(), round);
 		w.out = all.data() + size_t(10) * bones * i;
 		c.decompress_tracks(w);
 	}
