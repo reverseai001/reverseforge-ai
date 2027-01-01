@@ -10,7 +10,7 @@ fn main() {
         let name = p.file_name().unwrap().to_string_lossy().to_string();
         if name.contains("model") {
             let data = std::fs::read(&p).unwrap();
-            let c = Cluster::parse(&data).expect("cluster");
+            let mut c = Cluster::parse(&data).expect("cluster");
             let same = c.to_bytes().map(|b| b == data).unwrap_or(false);
             let m = match Model::parse(&c) { Ok(m) => m, Err(e) => { println!("{name}\tno\t{e}"); continue } };
             println!("{name}\tok\t{same}\t{}", m.parts.len());

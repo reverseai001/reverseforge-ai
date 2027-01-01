@@ -445,7 +445,7 @@ jobs:
       - run: |
           set -o pipefail
           git clone -q https://github.com/AxBolduc/smbedit "$RUNNER_TEMP/smbedit"; cd "$RUNNER_TEMP/smbedit"; git checkout -q 4f201cf08f6a5055a38f3a55126a5cce87625e08
-          cp "$GITHUB_WORKSPACE/scripts/phyre-witness.rs" core/examples/witness.rs; cargo build --locked --release -p smbedit-core --example witness 2>&1 | tail -5
+          cp "$GITHUB_WORKSPACE/scripts/phyre-witness.rs" core/examples/witness.rs; cargo build --locked --release -p smbedit-core --example witness 2>&1 | tail -30
       - run: python scripts/pilot-phyre.py "$RUNNER_TEMP/phyre" --witness "$RUNNER_TEMP/smbedit/target/release/examples/witness" --out pilot-phyre.json
       - if: always()
         uses: actions/upload-artifact@v4
