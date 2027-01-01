@@ -9,6 +9,9 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT));sys.path.insert(0,str(ROOT/"scripts"))
 from reverseforge import acl,inside,ueanim,uetex
 from tests.test_acl import smooth
+def front(path,b):
+    """What stands in front of an asset that cannot grow: numbers only."""
+    return {"path":path,"size":len(b),"first":b[:96].hex(),**({k:z[k] for k in ("front","off","levels")} if (z:=uetex._zen(b)) else {}),"objects":[struct.unpack_from("<qq",b,at) for at in range(z["off"][2],z["off"][3]-71,72)][:12] if z else None}
 def main():
     a=argparse.ArgumentParser();a.add_argument("box",type=Path);a.add_argument("witness");a.add_argument("out",type=Path);a.add_argument("--oodle",type=Path);a.add_argument("--minutes",type=float,default=4);o=a.parse_args();start=time.monotonic()
     if o.oodle:os.environ["REVERSEFORGE_OODLE"]=str(o.oodle.resolve())
@@ -35,7 +38,7 @@ def main():
             for bone in r.sample(f["bones"],min(3,len(f["bones"]))):
                 for k in ("rotation","translation"):line=smooth(r,m["frames"],k);new[bone,k]=[(float(j),v) for j,v in enumerate(line[:-1]+line[:1] if c.loops else line)]
             try:now=ueanim.put(b,new,grow=ueanim.longer)
-            except ValueError as e:why["changed: "+re.sub(r"\d+ bytes","some bytes",str(e))[:160]]+=1;now=None;fronts.append({"path":x["path"],"size":len(b),"first":b[:96].hex(),**({k:z[k] for k in ("front","off","levels")} if (z:=uetex._zen(b)) else {}),"objects":[struct.unpack_from("<qq",b,at) for at in range(z["off"][2],z["off"][3]-71,72)][:12] if z else None})
+            except ValueError as e:why["changed: "+re.sub(r"\d+ bytes","some bytes",str(e))[:160]]+=1;now=None;fronts.append(front(x["path"],b))
             if now:g=ueanim.find(now);(after/name).write_bytes(now[g["start"]:g["start"]+len(g["acl"].b)]);n["changed"]+=1
             kept[name]=(x["path"],b,f,new if now else None)
         n["seconds to read, change and write"]=round(time.monotonic()-start,1);says=[subprocess.run([o.witness,"read",d],capture_output=True,text=True,timeout=600).stderr[:1500] for d in (before,after)]

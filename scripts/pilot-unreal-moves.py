@@ -4,7 +4,7 @@
 
 Every movement is read twice, by the engine without any list of names and by CUE4Parse with one, and compared key by key. Then each bone that moves is turned further by a rule, every
 third movement gets a key for each frame, and one small container carries all of them. With Blender each one also goes there as a .glb and back. No Unreal Engine has shown one: that is no part of this."""
-import argparse,json,math,os,sys,time
+import argparse,importlib,json,math,os,sys,time
 from collections import Counter
 from pathlib import Path
 import numpy as np
@@ -75,7 +75,7 @@ def main():
         new=changed(r,i%3==0)
         if not new:continue
         try:now=ueanim.put(b,new,grow=ueanim.longer)
-        except ValueError as w:e["change"]=str(w);continue
+        except ValueError as w:e["change"]=str(w);e["front"]=importlib.import_module("pilot-unreal-acl").front(name,b);continue
         e["bytes_after"]=len(now);files[name.removeprefix(root)]=now;want[name]=ueanim.read(now);e["kept_to"]=kept(new,want[name])
     if o.blender and glbs:
         (o.work/"b").mkdir(exist_ok=True);jobs=[]
