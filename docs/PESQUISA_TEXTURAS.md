@@ -43,6 +43,19 @@ Resposta à seção 1 do pedido de 01/01/2027 ([DIRETRIZES.md](DIRETRIZES.md), n
 
 OpenGameArt e ModDB têm imagens e mods prontos, não catálogos de texturas de jogos. Servem como fonte de peças livres, uma licença por vez.
 
+## Nomes de texturas por engine (01/01/2027, segunda rodada)
+Lidos na página do autor, só os fatos. **Não pesquise de novo.**
+
+| Engine ou acervo | Finais | Observação |
+| --- | --- | --- |
+| [Hedgehog Engine 2](https://hedgedocs.com/index.php/Hedgehog_Engine_2_-_Textures) | `_abd`, `_alp`, `_ems`, `_prm`, `_nrm`, `_fal`, `_flw` | `_prm` = especular, lisura, metal, AO; no Sonic Forces e no Rio 2016, os dois últimos trocados. Pacote `hedgehog2` |
+| [Source 2, s&box](https://sbox.game/dev/doc/assets/naming-conventions.md) | `_color`, `_normal`, `_rough`, `_metal`, `_ao`, `_trans`, `_selfillum`, `_mask`, `_blend`, `_height` | Cada shader pode pedir outros. Pacote `source2` |
+| Unreal ([guia de Allar](https://github.com/Allar/ue5-style-guide), MIT; [Spyro Reignited](https://franklygd.github.io/Spyro-Reignited-Trilogy-Asset-Replacement/Resources/Unreal-Reignited-Glossary)) | `_D`, `_N`, `_R`, `_A`, `_O`, `_B`, `_E`, `_S`, `_ORM`, `_ARM` | Hábito, não regra. `_M` é máscara **e** metal no mesmo guia: fica em aberto. Pacote `unreal` |
+| [Poly Haven](https://polyhaven.com), [ambientCG](https://docs.ambientcg.com/updates/) | `_diffuse_1k`, `_nor_gl_1k`, `_arm_1k`; `_1K-JPG_Color`, `_NormalGL` | O tamanho fica no meio do nome; o motor o separa |
+| [Metal Gear Solid V](https://mgsvmoddingwiki.github.io/Textures) | `_bsm` = cor | O único confirmado na página |
+
+Elden Ring, The Witcher 3 e Source 1 só apareceram em buscas, sem página lida: não viraram pacote.
+
 ## Ferramentas para classificar
 | Ferramenta | Licença | O que faz | Decisão |
 | --- | --- | --- | --- |

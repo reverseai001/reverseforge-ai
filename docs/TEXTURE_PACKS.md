@@ -19,10 +19,12 @@ $rf texture-packs check C:\ff12\mods\*.zip                                      
 ```
 
 ## O que cada textura é
-Três respostas por textura, cada uma com valor, confiança (`sure`, `likely`, `unknown`), quem disse e por quê:
-- **object:** ground, sky, architecture, vegetation, water, characters, skin, clothes, weapons, creatures, objects, interface, effects, other.
-- **map:** color, normal, roughness, metallic, ao, height, specular, emissive, opacity, subsurface, packed, mask, other.
+Três respostas que não dependem uma da outra (conteúdo, finalidade e material), cada uma com valor, confiança (`sure`, `likely`, `unknown`), quem disse e por quê:
+- **object:** ground, walls, sky, architecture, vegetation, water, characters, skin, clothes, weapons, creatures, objects, interface, effects, other.
+- **map:** color, normal, roughness, metallic, ao, height, specular, emissive, opacity, subsurface, packed, mask, other. O campo `as` guarda o nome exato (albedo ou diffuse, metalness, gloss, normal OpenGL ou DirectX), e `channels` o que há em cada canal de um mapa empacotado, como ORM. Uma letra que cada autor usa de um jeito (`_m`, `_s`, `_b`) fica em aberto.
 - **stuff:** stone, wood, fabric, metal, skin, hair, leather, glass, sand, earth, water, plant, other.
+
+Rugosidade, metal, oclusão e altura são quatro respostas diferentes, mesmo que as quatro sejam **tratadas** do mesmo jeito (`data`). Os mapas de um material ficam juntos: `parede_albedo`, `parede_normal` e `parede_ao` são um material só, e uma correção em um vale para os outros.
 
 Quem fala, do mais forte ao mais fraco: você; os mesmos bytes, já respondidos; o pacote de conhecimento do jogo; materiais do projeto, pastas iguais do mesmo jogo e os modelos que usam a textura; palavras do caminho e pixels; a mesma imagem em outro tamanho; outras texturas do mesmo material; o modelo que olha a imagem. Duas fontes da mesma força que discordam deixam a resposta **em aberto**, com as duas à vista.
 
@@ -40,9 +42,11 @@ Uma correção vale como certeza para a **mesma imagem** em qualquer projeto. Pa
 **Um agente de IA conectado** vê o que ficou em aberto, por pasta, e pode sugerir (ferramenta `textures`, [MCP.md](MCP.md)). A sugestão entra como dica, com o nome de quem disse. O plano que ele propõe só vale depois de `texture-set settle C:\projeto T-... --proposed`.
 
 ## Pacotes de conhecimento
-`texture-kinds packs` mostra os que há: `ffxii`, `skyrim`, `redengine`, `reengine`. Um pacote é um JSON com fontes e licenças, padrões de pasta, finais de nome, nomes de coisas e o lugar de um mod. Não tem código: nos padrões, `*` vale dentro de um nome, `**` vale qualquer pasta e `#` um algarismo. O seu entra com `texture-kinds packs --file meu.json --authorized`. O modelo a seguir é `reverseforge/texture_packs/skyrim.json`.
+`texture-kinds packs` mostra os que há: `ffxii`, `skyrim`, `redengine`, `reengine`, `hedgehog2`, `source2` e `unreal`. Um pacote é um JSON com fontes e licenças, padrões de pasta, finais de nome, nomes de coisas e o lugar de um mod. Não tem código: nos padrões, `*` vale dentro de um nome, `**` vale qualquer pasta e `#` um algarismo. O seu entra com `texture-kinds packs --file meu.json --authorized`. O modelo a seguir é `reverseforge/texture_packs/skyrim.json`.
 
 ## Regras por categoria
+Para valer em toda pasta nova, guarde a regra em um perfil ([TEXTURE_UPSCALE.md](TEXTURE_UPSCALE.md#your-own-profiles)). Para uma pasta só, use um arquivo.
+
 `regras.json`, a última que serve decide:
 ```json
 [{"where": {"object": "characters"}, "scale": 4, "model": "ultrasharp-v2"},
@@ -54,13 +58,13 @@ Uma correção vale como certeza para a **mesma imagem** em qualquer projeto. Pa
 
 | `--goal` | O que `auto` procura |
 | --- | --- |
-| `remaster` | UltraSharpV2, PBRify V4, PBRify SPAN V4, nesta ordem: a preferência do dono, a olho. Nas medidas com texturas públicas o PBRify V4 fica na frente ([BENCHMARK.md](BENCHMARK.md), 38) |
+| `remaster` | UltraSharpV2, PBRify V4, PBRify SPAN V4, RealisticRescaler, nesta ordem: a preferência do dono, a olho. Nas medidas com texturas públicas o PBRify V4 fica na frente ([BENCHMARK.md](BENCHMARK.md), 38) |
 | `faithful` | O modelo que menos muda os valores |
 | `detailed` | O mais parecido com uma superfície real |
 | `fast` | O mais barato que ainda ganha com folga |
 | `creative` | O que mais cria detalhe, também o que não existia |
 
-O Lanczos é só o controle das medidas e o método para dados, interface e mapas normais. Para cores só sobra quando não há modelo no computador.
+O Lanczos é só o controle das medidas (`--control`). Sem um modelo do plano no computador, a textura de cor **fica no original** e o plano diz isso. Normais, dados e interface ficam no original até você pedir `--maps exact`, que os amplia por cálculo.
 
 ## Os mods
 | Opção | Resultado |
@@ -81,4 +85,5 @@ Cada ZIP tem os arquivos nas pastas do jogo e, em `reverseforge/<pacote>/`, o ma
 ## Limites
 - Os mapas do FFXII ficam sem categoria de objeto: a pasta diz o lugar, não o que a textura mostra. Use `group=map`, palavras, correções, ou o modelo que olha.
 - Um ZIP tem até 1,5 GB ou 9.000 arquivos; acima disso sai em partes.
+- Resultados que já estão em um ZIP podem ser apagados com `texture-set clean --kinds packed --zips ...`: primeiro a lista com um código, depois a exclusão. Os originais nunca entram.
 - Nada é publicado, e o pacote não dá direito de publicar as imagens do jogo.

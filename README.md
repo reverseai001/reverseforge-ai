@@ -193,7 +193,7 @@ See [Fabric metadata](docs/FABRIC_METADATA.md) for turning the dependency ranges
 [Workers on several computers](docs/WORKERS.md): one setup script for Windows, Linux and containers, and a job queue in the connected Google Drive that cloud and local workers share without opening a port. Tested against a local stand-in for Google; nothing was created on Google Cloud.
 
 ### v2.9 — Textures with AI on the GPU or CPU
-[Enlarging textures](docs/TEXTURE_UPSCALE.md) 2 or 4 times with Real-ESRGAN for colors and exact rules for normal maps, masks and alpha: tiles that fit the free GPU memory, recovery after memory errors and jobs that continue after an interruption. Real models tested on a CPU; the test on the owner's graphics card is open.
+[Enlarging textures](docs/TEXTURE_UPSCALE.md) 2 or 4 times with the models you choose for colors (UltraSharp V2, PBRify V4, PBRify SPAN V4, RealisticRescaler and others), and exact rules for normal maps, masks and alpha: tiles that fit the free GPU memory, recovery after memory errors and jobs that continue after an interruption. PBRify V4 and SPAN V4 ran on the owner's RTX 5070; no game has shown a result yet.
 
 [DDS](docs/DDS.md): BC1 to BC5 and BC7 with embedded mipmaps, made with the right rule for colors, holes, normal maps and data, and checked after writing.
 

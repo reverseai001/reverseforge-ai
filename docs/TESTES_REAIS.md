@@ -554,6 +554,22 @@ $t = (& $py -m reverseforge.cli texture-set add $p C:\ff12-tex --authorized | Co
 **Passa se** o `sort` chamar as texturas de `characters`, o Vaan aparecer com a textura nova e voltar ao normal depois de apagar.
 **Não passa se** `take` não achar texturas, `build` disser que um arquivo não serve, ou o jogo travar ou mostrar a textura preta ou embaralhada. Mande a saída do comando que parou.
 
+## 6s. Texturas: um comando confere tudo (branch `claude/advanced-engine-a`, sem instalador ainda)
+Use este antes da 6p e da 6r. Ele faz as próprias imagens: nenhum jogo é aberto e nenhuma textura sua é lida.
+1. No PowerShell, trocando o caminho da primeira linha:
+```powershell
+cd C:\caminho\reverseforge-ai
+git fetch origin claude/advanced-engine-a; git switch claude/advanced-engine-a; git pull --ff-only; & "$HOME\ReverseForge\venv-texturas\Scripts\python.exe" scripts\verify-textures-local.py --device gpu --download --authorized
+```
+   Baixa só os modelos que faltarem (até 410 MB nos quatro) e mostra a licença de cada um. O UltraSharp V2 é **só para uso não comercial**. Se você já tem o arquivo, acrescente `--import "C:\caminho\modelo.pth"`.
+2. Ele diz `OK`, `FALHOU` ou `PENDENTE` em cada ponto: as cinco falhas, os quatro modelos em 2x e 4x, DDS, normais e dados, parada e continuação, ZIPs, exclusão e SHA-256. Termina com o caminho de um ZIP.
+3. Abra `compare\preview.html`, dentro da pasta de mesmo nome do ZIP, e diga qual resultado prefere com os nomes escondidos.
+
+**Mande** o ZIP inteiro: só tem imagens feitas pelo script, os números e o nome da placa.
+**Passa se** a última linha for `TEXTURES_LOCAL_OK` com 0 pendentes.
+**Não passa se** houver `FALHOU`, ou `PENDENTE` em um dos quatro modelos.
+**Para desfazer:** apague a pasta `ReverseForge\validation` do seu usuário.
+
 ## 6o. O especialista guiado no Skyrim (branch `claude/advanced-engine-a`, sem instalador ainda)
 **Antes:** a 6n feita, e o Skyrim instalado pela Steam. O motor não escreve na pasta do jogo: quem copia é você.
 1. No PowerShell, na pasta do ReverseForge, trocando o caminho pelo do seu Skyrim:
@@ -612,6 +628,35 @@ Teste também uma queda: comece um envio grande com `transfer-run`, desligue a r
 ## 7. RTX 5070
 **Validado em 28/12/2026 no computador do dono.** `scripts/verify-upscale.py --device gpu` terminou com `UPSCALE_OK (gpu)`: os dois modelos, 2x e 4x, `fp16`, recuperação quando falta memória de vídeo e um job completo. Tempos e memória estão em [STATUS.md](STATUS.md). As imagens desse teste são geradas por cálculo. Em 01/01/2027 o dono ampliou também uma textura real do FFXII na mesma placa: Lanczos 1,14 s, `x2plus` 7,22 s e `x4plus` 10,85 s. Isso prova que os modelos rodam ali; não diz qual fica mais bonito. Para isso, veja a 6p.
 
+**Validação independente em 01/01/2027.** O dono rodou a 5.2.0 na RTX 5070, e o GPT analisou os arquivos do pacote `integration-20270101-190001.zip`. O pacote não está no repositório; os números abaixo são os do relatório.
+
+| | 2x | 4x | Memória reservada na placa |
+| --- | --- | --- | --- |
+| PBRify Upscaler V4 (DAT) | 1,03 s | 1,20 s | cerca de 3.310 MiB |
+| PBRify SPAN V4 | 0,11 s | 0,27 s | cerca de 470 MiB |
+
+- **Confirmado:** CUDA na placa; quatro execuções de IA sem falha; seis DDS BC3 com cabeçalho, dimensões e tamanho dos mipmaps certos (512×512 com 10 níveis, 1024×1024 com 11); SHA-256 das seis texturas originais igual; visualizador 3D funcionando; banco SQLite íntegro.
+- **Achado:** cinco falhas. Estão corrigidas na branch, cada uma com um teste em `tests/test_texture_profiles.py`, e **a correção ainda não rodou no computador do dono** (6s).
+- **Não prova:** nada dentro de um jogo.
+
+### Em que pé está cada parte
+| Parte | Implementado | Testes automáticos | RTX 5070 | Conferido por outro (GPT) | Dentro do jogo | Situação |
+| --- | --- | --- | --- | --- | --- | --- |
+| PBRify V4 DAT e SPAN V4, 2x e 4x | sim | sim | **sim** | **sim** | não | pronto |
+| UltraSharp V2 e RealisticRescaler no mesmo fluxo | sim | sim, e modelos reais no processador | não | não | não | falta a placa |
+| DDS BC3, mipmaps e cabeçalho | sim | sim | **sim** | **sim**, seis arquivos | uma textura, feita por fora do pacote | pronto |
+| DDS BC1, BC4, BC5, BC7 e cabeçalho DX10 como os do original | sim | sim | não | não | não | falta a placa |
+| Originais intactos, por SHA-256 | sim | sim | **sim** | **sim**, seis arquivos | – | pronto |
+| Finalidade, material e conteúdo separados (falha 1) | sim | sim | não | a falha, sim; a correção, não | – | falta o dono |
+| Mapas do mesmo material juntos (falha 2) | sim | sim | não | a falha, sim; a correção, não | – | falta o dono |
+| Plano sem `x4plus`, perfis editáveis (falha 3) | sim | sim | não | a falha, sim; a correção, não | – | falta o dono |
+| Comparação sem Lanczos (falha 5) | sim | sim | não | a falha, sim; a correção, não | – | falta o dono |
+| Sem modelo, o original fica e o plano diz por quê | sim | sim | não | não | – | falta o dono |
+| Lote que para e continua | sim | sim | não | não | – | falta o dono |
+| Mods separados, conflitos e exclusão dos temporários | sim | sim | não | não | não | falta um jogo |
+| Telas do Studio para perfis e regras | parte: modelo, normais e dados | no navegador do GitHub | não | não | – | parcial; regras só por comando |
+| Escolha por categoria a partir das notas do laboratório do dono | o lugar existe (perfis) | sim | – | – | – | **pendente**: as notas não estão no projeto |
+
 Não é preciso instalar mais nada nem repetir o teste. O ambiente `venv-texturas` fica como está, e o CUDA Toolkit não é necessário. Para repetir depois de uma atualização de driver:
 ```powershell
 & "$HOME\ReverseForge\venv-texturas\Scripts\python.exe" scripts\verify-upscale.py --device gpu --authorized
@@ -667,6 +712,7 @@ Copie esta tabela no chat, preenchida, com as linhas finais dos pilotos:
 | 5e. Oficina de mods | | |
 | 5i. Do pedido ao mod | | |
 | 6. Google Drive | | |
+| 6s. Texturas, um comando (mande o ZIP) | | |
 | 7. Uma textura sua | | |
 | GB livres no início e no fim | | |
 

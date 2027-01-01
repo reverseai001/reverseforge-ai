@@ -2,22 +2,37 @@
 
 Works on own or authorized textures, on Windows and Linux. Colors can use one of 16 AI models and normal maps one of three, on an NVIDIA card or on the CPU; everything else uses exact resampling.
 
-**State:** the real models were tested on a CPU. Memory control was tested with a stand-in that has a memory limit. On the owner's RTX 5070 the whole check passed on 2026-12-28 (`UPSCALE_OK (gpu)`): both models, `fp16`, recovery from a lack of memory and a job; times and memory are in [STATUS.md](STATUS.md). On 2027-01-01 the owner enlarged a real texture of FINAL FANTASY XII there too: Lanczos 1.14 s, `x2plus` 7.22 s, `x4plus` 10.85 s. **Still open:** the other models on that card, and which result people prefer.
+**State.** What ran where, part by part: [TESTES_REAIS.md, section 7](TESTES_REAIS.md#em-que-pé-está-cada-parte).
+- **On the owner's RTX 5070, and checked by somebody else (2027-01-01):** PBRify V4 and PBRify SPAN V4 at 2x and 4x, and six BC3 files. DAT took 1.03 s and 1.20 s with about 3,310 MiB reserved, SPAN 0.11 s and 0.27 s with about 470 MiB.
+- **On that card before:** both models of Real-ESRGAN, `fp16`, recovery from a lack of memory and a job (2026-12-28).
+- **Not yet on that card:** UltraSharp V2 and RealisticRescaler. They ran on a processor only.
+- **Not in a game:** no enlarged texture of this engine was seen in one.
 
 ## Set up
 ```bash
-pip install -e ".[textures]"                                       # without the model
-python scripts/setup-worker.py --no-ghidra --upscale gpu           # shows PyTorch for RTX cards and both models, about 7 GB
+pip install -e ".[textures]"                                       # without a model
+python scripts/setup-worker.py --no-ghidra --upscale gpu           # shows what it would fetch: PyTorch for RTX cards, PBRify V4 and SPAN V4, about 7 GB
 python scripts/setup-worker.py --no-ghidra --upscale gpu --authorized
-rf texture-models                                                  # where the models are, with hashes and license
+rf texture-models                                                  # every model: author, license, hash, and whether it is here
+rf texture-models --download --only ultrasharp-v2 realistic-rescaler --authorized
+rf texture-models --import "C:\models\my-model.pth" --license "..." --name "My model" --scale 4 --authorized
 ```
-The models come from the [Real-ESRGAN releases](https://github.com/xinntao/Real-ESRGAN/releases) (BSD-3-Clause) with pinned SHA-256. Another file is refused. `REVERSEFORGE_MODELS` changes the folder.
+Each file has a pinned SHA-256, and another file is refused. A model that you bring is copied to your own models folder and goes nowhere else: it is in no ZIP, no repository and no download. If the list knows its bytes, its license is known too; otherwise you name it. `REVERSEFORGE_MODELS` changes the folder.
+
+| Model | License | Own scale |
+| --- | --- | --- |
+| UltraSharp V2 | CC-BY-NC-SA-4.0: **not for commercial use** | 4x |
+| PBRify Upscaler V4 (DAT) | CC0 | 4x |
+| PBRify SPAN V4 | CC0 | 4x |
+| RealisticRescaler | WTFPL | 4x |
+
+PBRify Normal V3 enlarges nothing. It makes a normal map from a color and stands apart in the list (`maps_from_color`, command `texture-map`).
 
 ## Use
 ```bash
 $rf texture-classify inputs/textures --authorized                  # suggests a class for each file
-$rf texture-upscale stone_albedo.png --out runs/stone --class color --scale 4 --backend realesrgan --edges wrap --authorized
-$rf job-start $P texture-upscale --id A-... --id A-... --param class=color --param scale=2 --param backend=realesrgan --param device=gpu --authorized
+$rf texture-upscale stone_albedo.png --out runs/stone --class color --scale 4 --backend model --model pbrify-v4 --edges wrap --authorized
+$rf job-start $P texture-upscale --id A-... --id A-... --param class=color --param scale=2 --param backend=model --param model=pbrify-v4 --param device=gpu --authorized
 $rf work-here $P --probe-gpu --authorized                          # --probe-gpu is needed for device=gpu
 ```
 Use the job for many files: it can be cancelled and continued, and with a store its result goes to Google Drive before the local cache is reduced ([WORKERS.md](WORKERS.md)). Each image gets a folder with `image.png` and `receipt.json`.
@@ -35,8 +50,8 @@ A model is only taken for what it was made for: one for colors is refused for no
 | Parameter | Values |
 | --- | --- |
 | `scale` | `2` (default), `4` |
-| `backend` | `lanczos` (default), `realesrgan` (`x4plus`, `x2plus`), `model` (any other of `texture-models`) |
-| `model` | `x4plus` (default; halved for scale 2), `x2plus` (faster, only scale 2), or an id of `texture-models` |
+| `backend` | `model` (any of `texture-models`), `realesrgan` (`x4plus`, `x2plus`), or `lanczos`: the old name of everything without a model, and what a single task takes when nothing is named |
+| `model` | an id of `texture-models`. Name it: a single task with `realesrgan` and no name takes `x4plus` |
 | `tones` | `source` (default) brings back the original colors over areas of 8 pixels; `model` leaves them |
 | `edges` | `mirror` (default), `wrap` for textures that repeat |
 | `device`, `precision` | `auto`, `cpu`, `gpu`; `fp32`, or `fp16` with `gpu` for less memory |
@@ -50,26 +65,55 @@ $rf texture-advice wall.dds --goal detailed --authorized           # the method 
 $rf texture-trial wall.png NEW-FOLDER --scale 2 --format bc3 --authorized   # all methods that are here, as the game stores them, on one lit surface
 $rf normal-convention GAME/normals --authorized                    # does the green point up (OpenGL) or down (DirectX)?
 ```
-- **Goals:** `remaster` takes the owner's order, chosen by eye: UltraSharpV2, PBRify V4, PBRify SPAN V4. `faithful` is the model that changes the values least, `detailed` looks like a real surface of that size, `fast` is the cheapest that is clearly better than an exact method, `creative` adds the most detail, also detail that was not there.
-- **Exact methods (Lanczos) are no remaster.** They are the control of the measurements, and the method for data, interface and normal maps. For colors they are left only when no model is here.
+- **Goals:** `remaster` takes the owner's order, chosen by eye: UltraSharpV2, PBRify V4, PBRify SPAN V4, RealisticRescaler. `faithful` is the model that changes the values least, `detailed` looks like a real surface of that size, `fast` is the cheapest that is clearly better than an exact method, `creative` adds the most detail, also detail that was not there.
+- **Exact methods (Lanczos) are no remaster.** They are the control of the measurements (`--control`) and the method for data and normal maps when you ask for it. A color without a model keeps its original, and the plan says so. Neither Lanczos nor Real-ESRGAN takes its place.
 - **UltraSharpV2 and V2 Lite** are CC-BY-NC-SA-4.0: not for commercial use, with credit, and the result keeps those terms in the texts of a mod.
 - **How sure:** `confirmed` was measured on this computer, `inferred` on public textures of the same kind, `hypothesis` in the nearest case that was measured. After four comparisons of a kind here, your own numbers are taken. The public textures are stone, brick, concrete, ground, wood and fabric; for metal the advice is a `hypothesis`.
 - **In short, from 27 public textures:** `detailed` is HDcube 3 at 2x (PBRify V4 is close behind and CC0), PBRify V4 at 4x from BC1, and UltraSharpV2 Lite at 4x from files without compression. `faithful` is UltraSharpV2 for BC1. `fast` is HDcube Compact at 2x and a PBRify SPAN at 4x. Wood and fabric have their own order. Normal maps: an exact method for true directions, Normal RG0 for fine bumps.
 - **You decide the looks.** `preview.html` of `texture-trial` shows every result with the same light and zoom, and can hide the names. Numbers: [BENCHMARK.md](BENCHMARK.md), 38 and 39.
 
 ## A whole folder
+A new folder gets the profile `remaster`. Colors go to the first model of the profile that is on this computer. Normal maps, data and writing stay as they are (`--maps keep`) until you say `--maps exact`. Every texture that stays has its reason in the plan:
+
+| Reason | Meaning |
+| --- | --- |
+| `no_ai` | PyTorch or every model is missing |
+| `no_model` | none of the models that the plan names is here |
+| `map_kept` | a map that no model was made for |
+| `kept_original`, `left_out` | you said so |
+
+**2x from a 4x model:** all four calculate 4x. For 2x the engine reduces that by the mean of 2 x 2 pixels, and the plan says it: `native_scale` is 4, `scale` is 2, and `by` tells it in words. So 2x needs the same memory as 4x and nearly the same time.
+
+**The file before decides:** with `--format same` a DDS keeps its compression, its kind of header, its sRGB or linear mark, and its habit of mipmaps (none, some, or all).
 ```bash
 $rf texture-set add $P /path/to/textures --authorized              # the folder is only read; prints the ID
 $rf texture-set scan $P T-... --authorized                         # classes with their certainty; goes on after a stop
 $rf texture-set plan $P T-...                                      # groups, and what stays out
 $rf texture-set run $P T-... --sample --device gpu --authorized    # a few of each group; then the same without --sample
 $rf texture-set files $P T-... --only ready --find wall             # one row for each texture, with its results
-$rf texture-set methods $P T-...                                   # what a test of the methods would make
+$rf texture-set methods $P T-...                                   # what a test of the models would make; --control adds the exact method
+$rf texture-set run $P T-... --compare --models pbrify-v4 ultrasharp-v2 --device gpu --authorized
+$rf texture-set clean $P T-... --kinds old comparisons              # lists what is only in the way, with a code; --approve CODE --authorized removes it
+$rf texture-set clean $P T-... --kinds packed --zips PACK.zip       # results that lie in a finished ZIP, after the ZIP was checked
 $rf texture-versions $P                                            # every result, with its original, method and time
 $rf file-remove $P --texture J-.../files/... --authorized          # one result; the original and the others stay
 $rf texture-set status $P T-...                                    # what is ready, failed or missing, and the time as a range
 ```
 The page Texturas IA does the same, and there you settle what was not recognized, change the plan, compare and copy the results. Results keep the relative places of the textures. The plan file in `inputs/texture-plans/` names only a folder that you chose; the job refuses another one, and a texture that changed since the plan.
+
+## Your own profiles
+```bash
+$rf texture-profile list
+$rf texture-profile edit remaster --where object=walls stuff=stone --models realistic-rescaler pbrify-v4 --note "looked best on stone" --authorized
+$rf texture-profile edit remaster --where object=ground --scale 4 --authorized
+$rf texture-profile edit remaster --where object=skin --keep --authorized
+$rf texture-profile remove remaster --rule 2 --authorized          # one rule; without --rule the profile of the engine is back
+$rf texture-set settle $P T-... --profile remaster
+```
+- `--where` takes content (`object`), material (`stuff`), purpose (`map`, also `albedo`, `diffuse`, `metalness`), `group` and `path`.
+- The order of `--models` is yours. The first one that is here is used, and **no other model takes the place** when none of them is.
+- What your eyes said stands above every measurement: no number changes a profile.
+- A folder keeps a copy of the profile. A later change reaches it only when you settle it again.
 
 ## Is the result better?
 Look at it before you use it. The model draws plausible details, not recovered ones. Four original materials were halved and enlarged again on a CPU; higher is closer to the original (PSNR in dB):
@@ -81,7 +125,7 @@ Look at it before you use it. The model draws plausible details, not recovered o
 | Brushed metal | 46.8 | 12.9 | 10.7 |
 | Shapes with noise | 27.3 | 23.9 | 20.7 |
 
-So `x4plus` stayed the default for scale 2 as well. **Newer and wider measurements say otherwise:** on 27 public materials stored as BC1, other models of `texture-models` look much more like a real surface ([BENCHMARK.md](BENCHMARK.md), section 38); `texture-advice` names them. The default stays until they ran on the owner's card and somebody looked at the results. These four are smooth, computed textures, where exact resampling has an advantage; photographs and compressed game textures were not compared. Fine regular stripes, as in the metal, are a bad case for the model.
+That was before the other models were in the list. **Newer and wider measurements say otherwise:** on 27 public materials stored as BC1, other models of `texture-models` look much more like a real surface ([BENCHMARK.md](BENCHMARK.md), section 38); `texture-advice` names them. Since 2027-01-01 no plan takes `x4plus` unless you name it. These four are smooth, computed textures, where exact resampling has an advantage; photographs and compressed game textures were not compared. Fine regular stripes, as in the metal, are a bad case for the model.
 
 On 16 public materials, also stored as BC1 first as games do, no model came closer to the original on average than Lanczos ([BENCHMARK.md](BENCHMARK.md), section 26). A model is worth it only when your eyes prefer the result.
 

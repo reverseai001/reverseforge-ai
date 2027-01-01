@@ -96,6 +96,16 @@ class Work(unittest.TestCase):
         dds.write(a,f/"a_albedo.dds",kind="color",format="bc1",header="legacy",mips=False);dds.write(a,f/"b_albedo.dds",kind="color",format="bc3",header="dx10",srgb=False);dds.write(a,f/"c_albedo.dds",kind="color",format="bc3",header="dx10",mips=4);dds.write(n,f/"d_n.dds",kind="normal",format="bc5",header="legacy")
         self.assertEqual(("legacy","bc5"),tuple(dds.read(f/"d_n.dds")[k] for k in ("header","format")));i=self.take(f);sets.settle(self.root,i,method="classic");j=runs.begin(self.root,i,authorized=True,device="cpu",ai=False)["jobs"][0];worker.work(self.root,location="local",authorized=True,max_jobs=5,keep_free=1);self.assertEqual("done",jobs.Queue(self.root).show(j)["state"],jobs.Queue(self.root).show(j)["error"]);rows=runs.results(self.root,j);self.assertFalse([r for r in rows if r.get("problem")],rows)
         got={p.stem:(d["format"],d["header"],d["srgb"],len(d["levels"])) for p in (self.root/"runs/jobs"/j/"out/files").iterdir() for d in [dds.read(p)]};self.assertEqual({"a_albedo":("bc1","legacy",None,1),"b_albedo":("bc3","dx10",False,7),"c_albedo":("bc3","dx10",True,5),"d_n":("bc5","legacy",None,7)},got)
+    def test_a_solid_leaf_stays_solid(self):
+        from PIL import Image
+        from reverseforge import dds
+        y,x=np.mgrid[:256,:256]*2*np.pi/256;leaf=np.hypot((x-np.pi)/2.6,(y-np.pi)/1.5)+.12*np.sin(x*9)<1;a=np.dstack([np.full((256,256,3),90,np.uint8),np.where(leaf,255,0).astype(np.uint8)])
+        for k in (2,4):
+            with self.subTest(k):
+                big,f=upscale.enlarge(Image.fromarray(a),kind="cutout",scale=k);b=np.asarray(big)[...,3];far=leaf
+                for _ in range(4):far=far&np.roll(far,1,0)&np.roll(far,-1,0)&np.roll(far,1,1)&np.roll(far,-1,1)
+                solid=np.kron(far,np.ones((k,k),bool));self.assertGreater(int(b[solid].min()),250);self.assertAlmostEqual(f["covered_area"]["before"],f["covered_area"]["after"],delta=.002)
+        for level in dds.mipmaps(Image.fromarray(a),"cutout")[1:4]:self.assertGreater(int(np.asarray(level)[...,3].max()),250)
     def test_two_programs_open_a_new_list_at_once(self):
         from concurrent.futures import ThreadPoolExecutor
         for n in range(8):

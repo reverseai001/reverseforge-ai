@@ -269,12 +269,15 @@ def _tones(out,source,k,edges):
     return _bytes(out+np.stack(low,2))
 
 def _cover(alpha,share):
-    """Scale alpha so that about the same share of pixels reaches 128 as before."""
+    """Move the edge of alpha so that about the same share of pixels reaches 128 as before. What is solid stays solid, and what is empty stays empty."""
     import numpy as np
     if not 0<share<1:return alpha
     edge=float(np.quantile(alpha,1-share,method="higher"));above=alpha[alpha>edge];options=[edge]+([float(above.min())] if above.size else [])
     # With few different values an exact share is impossible; take the nearer one.
-    return alpha*(128/max(1,min(options,key=lambda e:abs(float((alpha>=e).mean())-share))))
+    edge=max(1,min(options,key=lambda e:abs(float((alpha>=e).mean())-share)))
+    if edge<=128:return alpha*(128/edge)
+    if edge>=250:return alpha  # nothing but solid pixels is left above it
+    return np.where(alpha<edge,alpha*(128/edge),128+(alpha-edge)*(127/(255-edge)))  # one factor for all would make solid pixels translucent
 
 def _vectors(a,xy):
     """Unit vectors from bytes. Pixels without a direction become straight up."""

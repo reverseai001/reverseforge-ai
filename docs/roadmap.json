@@ -805,10 +805,11 @@
       "status": "done",
       "owner": "claude",
       "target": "2.9",
-      "note": "Real on the owner's RTX 5070 (2026-12-28): UPSCALE_OK (gpu) with x2plus and x4plus, fp16, recovery after memory errors and a whole job. On 2027-01-01 a real texture of FINAL FANTASY XII too, with CUDA and Spandrel: Lanczos 1.14 s, x2plus 7.22 s, x4plus 10.85 s. The other models of the list were not run on that card yet. A GPU in the cloud is gpu-remote.",
+      "note": "Real on the owner's RTX 5070: x2plus and x4plus, fp16, recovery and a whole job (2026-12-28); a texture of FINAL FANTASY XII with x2plus 7.22 s and x4plus 10.85 s; PBRify V4 1.03 s at 2x and 1.20 s at 4x with about 3,310 MiB, and SPAN V4 0.11 s and 0.27 s with about 470 MiB, files checked by GPT (2027-01-01). UltraSharp V2 and RealisticRescaler were not run there yet. A GPU in the cloud is gpu-remote.",
       "evidence": [
         "implemented",
         "own_files",
+        "independent_tool",
         "real_part"
       ]
     },
@@ -3998,7 +3999,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "texture_models.json, command texture-models: 22 models (UltraSharpV2, PBRify, HDcube, RealisticRescaler, LSDIRplusC, NomosUni, Real-ESRGAN) with architecture, scale, license, training data as its maker states it, and SHA-256. Weights are loaded as data only, after the person agrees. Every model works in jobs, plans and packages. Open: run them on the owner's card.",
+      "note": "texture_models.json, command texture-models: 22 models with architecture, scale, license, training data as the maker states it, and SHA-256. The four that the owner puts first stand on top, and a model from the person's own disk joins with the license that they name (--import). Weights are loaded as data only, after the person agrees. Every model works in jobs, plans and packages. Open: run all four on the owner's card.",
       "proof": "partial",
       "evidence": [
         "implemented",
@@ -4052,7 +4053,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "texture_kinds.py and texture_packs/. Knowledge packs for FFXII (names of ffxii-tza-tools, MIT) and Skyrim, endings of REDengine and RE Engine. The same bytes keep an answer across projects, a folder of the same game gives a hint. The same picture in another size shares its answer (texture_same.py, BENCHMARK 42). Agents suggest kinds and a plan by the MCP tool textures, and the person decides. Open: the real folders of the owner's two games, and packs for more games.",
+      "note": "Purpose, material and content are three answers that do not depend on each other; roughness, metalness, AO and height stay apart, and the maps of one material stand together (texture_names.py). Seven knowledge packs: FFXII, Skyrim, REDengine, RE Engine, Hedgehog 2, Source 2, Unreal. Same bytes, or the same picture in another size, keep their answer (BENCHMARK 42); a folder of the same game gives a hint. Agents suggest by the MCP tool textures. Open: a commercial game, screens.",
       "proof": "partial",
       "evidence": [
         "implemented",
@@ -4089,11 +4090,49 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Rules in the plan of a texture folder; model auto with five goals. UltraSharpV2 and its Lite are in the list (not for commercial use). Open: the eyes of the owner, and a screen in the Studio.",
+      "note": "Rules in the plan of a folder, and profiles that a person edits and that hold for every new folder (texture-profile): an order of models, rules by content, material and purpose, goal, notes. A model that is not here is never exchanged. Open: the owner's notes of the FFXII lab as rules, and a screen for rules in the Studio.",
       "proof": "partial",
       "evidence": [
         "implemented",
         "own_files"
+      ]
+    },
+    {
+      "id": "texture-external-check",
+      "title": "The five faults that an independent check of the owner's files found",
+      "area": "mods",
+      "priority": 1,
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Found by GPT in integration-20270101-190001.zip of the owner (2027-01-01): maps reduced to data, six maps as six materials, x4plus as the default, two models outside of the flow, Lanczos forced into every comparison. Each is corrected and has a test (tests/test_texture_profiles.py). Open: the corrected engine on the owner's computer.",
+      "accept": "scripts/verify-textures-local.py ends with TEXTURES_LOCAL_OK and nothing left open on the RTX 5070 (TESTES_REAIS 6s).",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ],
+      "depends": [
+        "texture-rules"
+      ]
+    },
+    {
+      "id": "texture-clean",
+      "title": "Temporary results taken away after they were checked",
+      "area": "mods",
+      "priority": 3,
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "texture-set clean: comparisons, results that the plan does not use now, and results that lie in a finished ZIP, which is checked first. A list with a code, then only that list. Originals are never in it. Open: a button in the Studio.",
+      "accept": "A person frees space and every original, the plan and the finished packs are as before.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ],
+      "depends": [
+        "texture-packs"
       ]
     },
     {
