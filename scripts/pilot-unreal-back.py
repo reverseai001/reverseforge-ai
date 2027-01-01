@@ -47,6 +47,12 @@ def tangents(parts):
 def off(old,now):
     """How far the first level of an asset lies from what it was, as a share of its size: the farthest point, and the middle one of those that moved."""
     a,b=(np.array(uemesh.levels(x)[0][1].at) for x in (old,now));d=np.abs(a-b).max(1)/max(float(np.ptp(a,axis=0).max()),1e-9);return {"farthest":float(d.max()),"middle":float(np.median(d[d>0])) if (d>0).any() else 0}
+def stands(b):
+    """How the skeleton of a .glb stands: for the first bones, its own numbers, the matrix that takes a point of the model to the scene, and what box the points fill before it."""
+    d,_=uemesh._doc(b);nodes=d["nodes"];out=[]
+    for x in gltf.read(b):
+        q=np.array(x["at"]);w=list(x["where"].items());out.append({"node":x["node"],"low":q.min(0).round(4).tolist(),"high":q.max(0).round(4).tolist(),"bones":len(w),"where":[[k,[round(v,4) for v in m]] for k,m in w[:3]]})
+    return {"meshes":out,"animations":len(d.get("animations",[])),"skins":len(d.get("skins",[])),"nodes":[{k:n[k] for k in ("name","translation","rotation","scale","matrix","skin","mesh","children") if k in n} for n in nodes[:7]]}
 def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
     """All models of one container there and back."""
     work.mkdir(parents=True,exist_ok=True);t=time.monotonic();row={"models":len(glbs)};no=Counter();files={};want={};old={};said={};side=[0,0,0];pack=inside.PACKS["UTOC"](box);root=pack.about["mount"].removeprefix("../../../");rows={root+r["path"]:r for r in pack.rows};stay=0;odd=[];flags=[0,0]
@@ -112,7 +118,7 @@ def every(tool,box,glbs,game,work,names,shared,oodle,retoc,blender,most=10**9):
                 try:now,r=uemesh.put(old[n],p.read_bytes());c[f"{do}: {r['state']}"]+=1
                 except ValueError as e:c[do+": refused"]+=1;why[str(e)[:160]]+=1
                 else:
-                    if do=="nothing" and r["state"]!="the same" and len(odd)<8:odd.append({"path":n,**r,"off":off(old[n],now),"bones":[len(x["where"]) for x in gltf.read(p.read_bytes())]})
+                    if do=="nothing" and r["state"]!="the same" and len(odd)<8:odd.append({"path":n,**r,"off":off(old[n],now),"bones":[len(x["where"]) for x in gltf.read(p.read_bytes())],**({"stood":stands((work/f"b/{i}.glb").read_bytes()),"stands":stands(p.read_bytes())} if off(old[n],now)["farthest"]>1e-3 else {})})
         row["blender"]={"models":len(pick),**c,"why":dict(why),"odd":odd}
     for p in uesmall.beside(out):p.unlink()
     row["_can"]=[*want];return row
