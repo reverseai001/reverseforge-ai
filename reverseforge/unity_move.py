@@ -176,11 +176,13 @@ def back(c,parts,new):
                 if w in to:raise ValueError("The .glb holds several movements of the same object. Export only the one that belongs to this clip")
                 to[w]=line
     if not any(names[m[0]] in by for m in c.moves):raise ValueError("No object of the .glb has the name of one that this clip moves")
-    put={};changed=[];missing=set()
+    put={};changed=[];missing=set();sizes={m[0]:c.line(m) for m in c.moves if m[1]=="scale"}
     for m in c.moves:
         mark,what,i,n,degrees=m;now=by.get(names[mark],{}).get(what)
         if now is None:missing.add(names[mark]);continue
         old=c.line(m)
+        # An object that is shrunk to nothing has no turning that an editor could give back.
+        if what=="turn" and mark in sizes:now=(now[0],[(t,nifmove.value(old,t,True) if min(map(abs,nifmove.value(sizes[mark],t,False)))<1e-5 else v) for t,v in now[1]])
         if nifmove._same(old,now,what=="turn"):continue
         if now[1][-1][0]>c.stop+1.5/c.rate:raise ValueError("The new movement is longer. Only a change within the same time can go back")
         step,keys=now;keys=[(max(c.start,min(c.stop,t)),v) for t,v in keys];keys=[k for j,k in enumerate(keys) if not j or k[0]>keys[j-1][0]]

@@ -17,7 +17,7 @@ def clip(curves,dense,still,binds,*,stop=1.0,rate=30.0,**more):
 def own():
     """box goes from x 0 to 2 in a curve and its y jumps at .5; box/lid goes round twice in degrees; box/foot has a place for every picture; box/hand stands still; and a light is switched."""
     flat=lambda v:[(FIRST,(0,0,0,v)),(0.0,(0,0,0,v))];x=[(FIRST,(0,0,0,0)),(0.0,(-4.0,6.0,0,0)),(1.0,(0,0,0,2))];y=[(FIRST,(0,0,0,1)),(0.5,(0,0,0,3))];turn=[(FIRST,(0,0,0,0)),(0.0,(0,0,720.0,0)),(1.0,(0,0,0,720))]
-    return clip([x,y,flat(5),flat(0),turn,flat(0),[(FIRST,(0,0,0,1)),(.5,(0,0,0,0))]],[[i/30 for i in range(31)],[0.0]*31,[0.0]*31],[7.0,8.0,9.0,1.0,1.0,1.0],[("box",1,4,0),("box/lid",4,4,4),("lamp",5,1,0),("box/foot",1,4,0),("box/hand",1,4,0),("box/hand",3,4,0)])
+    return clip([x,y,flat(5),flat(0),turn,flat(0),[(FIRST,(0,0,0,1)),(.5,(0,0,0,0))]],[[i/32 for i in range(31)],[0.0]*31,[0.0]*31],[7.0,8.0,9.0,1.0,1.0,1.0],[("box",1,4,0),("box/lid",4,4,4),("lamp",5,1,0),("box/foot",1,4,0),("box/hand",1,4,0),("box/hand",3,4,0)])
 def world():
     """The object that plays the clip, with box (lid, foot, hand) and a second lid beside it."""
     ref=lambda i:{"m_FileID":0,"m_PathID":i};v=lambda *a:dict(zip("xyzw",a));out={};tree={1:("player",0,(2,6)),2:("box",1,(3,4,5)),3:("lid",2,()),4:("foot",2,()),5:("hand",2,()),6:("lid",1,())}
@@ -46,6 +46,12 @@ class Move(unittest.TestCase):
         a=c.tree["m_MuscleClip"]["m_ValueArrayDelta"][1];self.assertAlmostEqual(a["m_Start"],1,4);self.assertAlmostEqual(a["m_Stop"],5,4)
     def test_degrees_keep_going_round(self):
         c,p,g,_=made();q=nifmove._about(0,math.radians(10));unity_move.back(c,p,moved(g,{("lid","turn"):lambda t,v:nifmove._mul(v,q)}));z=unity_move.Clip(c.tree);self.assertAlmostEqual(z.value(4,1.0),720,2);self.assertAlmostEqual(z.value(3,.3),10,2);self.assertAlmostEqual(z.value(5,.6),0,2)
+    def test_an_object_without_size_has_no_turning(self):
+        """It is nothing until .5. Whatever turning an editor writes there says nothing, and a real one later counts."""
+        flat=lambda v:[(FIRST,(0,0,0,v))];size=[(FIRST,(0,0,0,0)),(.5,(0,0,0,1))];t=clip([flat(0),flat(0),[(FIRST,(0,0,0,0)),(0.0,(0,0,90.0,0)),(1.0,(0,0,0,90))],size,size,size],[],[],[("box",4,4,4),("box",3,4,0)])
+        for after,yes in (((0.,0.,0.,1.),False),(None,True)):
+            c=unity_move.Clip(copy.deepcopy(t));g,_=unity_move.glb(c,"walk",{});name=next(iter(gltf.motions(g)["walk"]));G=gltf.Glb({});G.d["nodes"].append({"name":name})
+            lines=gltf.motions(g)["walk"][name]["lines"];G.motion("walk",[(0,unity_move.WAY[k],False,[a for a,_ in keys],[((0.,0.,0.,1.) if a<.498 or yes and k=="turn" else v) if k=="turn" else v for a,v in keys]) for k,(_,keys) in lines.items()]);self.assertEqual(unity_move.back(c,{},bytes(G))[0],yes)
     def test_curves_behind_the_stream_move_into_it(self):
         """What a curve moves is told by its number alone, so none may change its number."""
         old=unity_move.Clip(own())

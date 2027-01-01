@@ -175,8 +175,13 @@ def moves(s,p,work,program,blender):
         for e,r in zip(out,rows):
             if r["path"] in new:old=u._of(k,r)[1];e["far_from_what_was_asked"]=far(u._of(q,seen[r["path"]])[1],{m:old.line(m) for m in old.moves},f)
         if program:
-            r=subprocess.run([program,str(dest),"-m","dump","-t","animationClip","-g","none","-f","assetName_pathID","-o",str(w/"seen"),"--log-level","warning"],capture_output=True,text=True,timeout=600);out.append({"assetstudio":"dump","files":sorted([x.name,x.stat().st_size] for x in (w/"seen").rglob("*") if x.is_file())[:20],"said":(r.stdout+r.stderr)[-600:]})
-            r=subprocess.run([program,str(dest),"-m","animator","--fbx-animation","all","-g","none","-o",str(w/"fbx"),"--log-level","warning"],capture_output=True,text=True,timeout=600);out.append({"assetstudio":"animator","files":sorted([x.name,x.stat().st_size] for x in (w/"fbx").rglob("*") if x.is_file())[:20],"said":(r.stdout+r.stderr)[-1500:]})
+            subprocess.run([program,str(dest),"-m","animator","--fbx-animation","all","-g","none","-o",str(w/"fbx"),"--log-level","warning"],capture_output=True,text=True,timeout=600)
+            for x in sorted((w/"fbx").rglob("*.fbx"))[:4] if blender else ():
+                # AssetStudio reads the curves of the new bundle by itself, and Blender says where each object stands in its .fbx.
+                clips={r["path"][len(u.NAME):].rsplit(".",1)[0]:u._of(q,seen[r["path"]])[1] for r in rows if r["path"] in new};job={"in":str(x),"out":str(w/"fbx.json"),"clips":{n:[round(c.start+(c.stop-c.start)*z/40,5) for z in range(41)] for n,c in clips.items()}};(w/"fbx-job.json").write_text(json.dumps(job))
+                subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-fbx.py"),"--",str(w/"fbx-job.json")],capture_output=True,timeout=900);z=json.loads((w/"fbx.json").read_text());ours_={}
+                for n,c in clips.items():parts=u.below(u._world(q,q.objects[u.NAME+n+".object"]),c);ours_[n]=[[parts[m[0]][0] if m[0] in parts else None,m[1],[nifmove.value(c.line(m),a,m[1]=="turn") for a in job["clips"][n]]] for m in c.moves]
+                out.append({"fbx":x.name,"size":x.stat().st_size,"assetstudio":z,"times":job["clips"],"engine":ours_})
     if jobs:
         (w/"job.json").write_text(json.dumps([j for *_,j in jobs]));subprocess.run([blender,"-b","--factory-startup","-P",str(ROOT/"scripts/blender-moves.py"),"--",str(w/"job.json")],capture_output=True,timeout=900);said=json.loads((w/"job.json.out.json").read_text())["rows"]
         for (i,old,j),x in zip(jobs,said):
@@ -185,6 +190,10 @@ def moves(s,p,work,program,blender):
             try:b,d=u.from_glb(k,rows[i],Path(j["out"]).read_bytes())
             except ValueError as y:e["refused"]=str(y)[:300];continue
             e["state"]=d["state"];e["changed"]=[z for z in d.get("changed",())][:6]
+            if j["do"]=="nothing" and d["state"]!="the same":
+                come=next(iter(gltf.motions(Path(j["out"]).read_bytes()).values()));names={v:q for q,v in u._names(u._of(k,rows[i])[1],u.below(u._world(k,k.objects[rows[i]["path"]]),u._of(k,rows[i])[1])).items()};e["why"]=[]
+                for z in d["changed"][:6]:
+                    what=next(q for q,v in u.SAYS.items() if v==z["what"]);m=next(m for m in old if m[0]==names[z["object"]] and m[1]==what);apart=lambda a,b:nifmove._angle(a,b) if what=="turn" else max(abs(x-y) for x,y in zip(a,b));e["why"].append([z["object"],sorted(([round(apart(nifmove.value(old[m],t_,what=="turn"),v),4),t_,v,nifmove.value(old[m],t_,what=="turn")] for t_,v in come[z["object"]]["lines"][what][1]),key=lambda x:-x[0])[:4]])
             if j["do"]=="shift":
                 one_=w/f"{i}-{j['do']}.bundle";repack.change(p,one_,{rows[i]["path"]:b});q=unity.Pack(one_);c=u._of(q,next(z for z in q.rows if z["path"]==rows[i]["path"]))[1];e["far"]=far(c,old,lambda q,v:(v[0]+10,*v[1:]) if q=="at" else v);one_.unlink()
     return out
