@@ -301,8 +301,20 @@ def where(d=None,**which):
         if not x or any(a not in (*ASKS[ask],"unknown") for a in x):raise ValueError(f"Choose {ask} from: "+", ".join((*ASKS[ask],"unknown")))
         s.append("("+" OR ".join(f"{ask} IS ?" for _ in x)+")");v+=[None if a=="unknown" else a for a in x]
     return " AND ".join(s),v
+# The twelve that a player thinks in. Every texture is in exactly one, so packs by theme never hold the same file.
+THEMES={"arquitetura":"Arquitetura","chao-e-terreno":"Chão e terreno","ceu-e-fundos":"Céu e fundos","vegetacao":"Vegetação","objetos":"Objetos","personagens":"Personagens","npcs":"NPCs","monstros":"Monstros","armas-e-equipamentos":"Armas e equipamentos","tesouros":"Tesouros","compartilhadas":"Texturas compartilhadas","outros":"Outros","nao-identificados":"Não identificados"}
+_OF_GROUP={"npc":"npcs","monster":"monstros","esper":"monstros","weapon":"armas-e-equipamentos","treasure":"tesouros","gadget":"objetos","background":"objetos","playable":"personagens","closeup":"personagens","chr":"personagens","shared":"compartilhadas"}
+_OF_OBJECT={"architecture":"arquitetura","walls":"arquitetura","ground":"chao-e-terreno","sky":"ceu-e-fundos","vegetation":"vegetacao","objects":"objetos","characters":"personagens","skin":"personagens","clothes":"armas-e-equipamentos","weapons":"armas-e-equipamentos","creatures":"monstros","water":"outros","interface":"outros","effects":"outros","other":"outros"}
+def theme(path,object,told):
+    """What a person said of the object first, then the group that the pack knows from the folder, then a folder called shared, then the object."""
+    told=told or {};own=(told.get("object") or {}).get("by")=="person"
+    if not own:
+        if (g:=told.get("group")) in _OF_GROUP:return _OF_GROUP[g]
+        if {"shared","common"}&set(path.lower().split("/")[:-1]):return "compartilhadas"
+    return _OF_OBJECT.get(object,"nao-identificados")
 def match(r,w):
-    """Whether a row of the list belongs to a choice {object, map, stuff, path, group}."""
+    """Whether a row of the list belongs to a choice {object, map, stuff, path, group, theme}."""
+    if (x:=w.get("theme")) is not None and theme(r["path"],r["object"],json.loads(r["told"] or "{}")) not in ([x] if isinstance(x,str) else x):return False
     for ask in ASKS:
         if (x:=w.get(ask)) is None:continue
         x=[x] if isinstance(x,str) else x;v=r[ask] or "unknown"
@@ -310,7 +322,8 @@ def match(r,w):
     if (x:=w.get("group")) is not None and (json.loads(r["told"] or "{}").get("group") or "unknown")!=x:return False
     return (x:=w.get("path")) is None or r["path"].lower()==x.lower() or fits(r["path"],x)
 def check_choice(w):
-    if not isinstance(w,dict) or not w or set(w)-{*ASKS,"path","group"}:raise ValueError("A choice of textures names object, map, stuff, group or path")
+    if not isinstance(w,dict) or not w or set(w)-{*ASKS,"path","group","theme"}:raise ValueError("A choice of textures names object, map, stuff, group, theme or path")
+    if "theme" in w and (not (v:=[w["theme"]] if isinstance(w["theme"],str) else w["theme"]) or not isinstance(v,list) or set(map(str,v))-set(THEMES)):raise ValueError("Themes: "+", ".join(THEMES))
     where(**{k:v for k,v in w.items() if k in ASKS})
     for k in ("path","group"):
         if k in w and (not isinstance(w[k],str) or not 0<len(w[k])<=300 or w[k].count("*")>16):raise ValueError("A pattern of this choice cannot be used")
@@ -384,7 +397,7 @@ def _pairs(v):
     for x in v or ():
         k,eq,a=x.partition("=")
         if not eq or k in out:raise ValueError("Write choices as object=ground or path=**/door_*")
-        out[k]=a.split(",") if k in ASKS and "," in a else a
+        out[k]=a.split(",") if (k in ASKS or k=="theme") and "," in a else a
     return out
 def main(args):
     a=args.action

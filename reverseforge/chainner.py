@@ -1,0 +1,463 @@
+"""chaiNNer as the program that enlarges, and this engine for everything around it.
+
+    rf chainner env                                  which chaiNNer is here, its own Python, the card, and the numbers it will use
+    rf chainner inventory FFXII_TZA.vbf --game ffxii what a package holds, by names alone. Nothing is taken out
+    rf chainner inventory PROJECT T-...              the same of a folder that was read, with what a person should look at
+    rf chainner engines --authorized                 TensorRT: each model once, compared with fp32, for all batches
+    rf chainner prepare PROJECT T-... --authorized   the next batch: pictures, a chain and lote.json
+    rf chainner run BATCH --authorized               chaiNNer without its window. Opening chain.chn in the window does the same
+    rf chainner take BATCH --authorized              checks what came back and keeps it as results, ready for texture-packs
+    rf chainner clean BATCH --authorized             takes away only what the three steps above wrote
+
+Only 2x. The models are four times larger and chaiNNer halves their result with its box filter. Models are used where they lie.
+chaiNNer is GPL-3.0 and stays a program of its own: this file only writes its documents. What is known of their format was read in
+the source of 0.26.1 (commit 4c4ca34ae8a2), and scripts/verify-chainner.py runs every template in the real program.
+"""
+import csv
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import time
+import uuid
+from collections import Counter
+from pathlib import Path
+from . import projects,texture_kinds as kinds,texture_runs as runs,texture_sets as sets
+from .evidence import is_link,load_object
+from .largefiles import MIB,stream_hash
+
+VERSION="0.26.1";MIGRATION=45  # the number of changes of the format up to this version
+SCALE=2;RECORD="lote.json";CHAIN="chain.chn";IN="entrada";OUT="saida";MOST=2000
+TILES=(0,128,192,256,384,512,768,1024,2048,4096)  # 0: chaiNNer measures the memory itself
+TEMPLATES={"albedo":"Cor sem transparência","rgba":"Cor com transparência tratada à parte","normal":"Normal map: sem modelo de cor","escalar":"Mapa de valores: sem modelo de cor","personagens":"Personagens, NPCs e monstros"}
+PEOPLE=("personagens","npcs","monstros")
+MOST_OFF=40  # of 255 on the average after shrinking back. The four models stay below 10 on what was measured; another picture, or red and blue exchanged, does not
+MATERIAL={"stone":"Pedra","wood":"Madeira","metal":"Metal","fabric":"Tecido","leather":"Couro","skin":"Pele","hair":"Cabelo","plant":"Vegetação","glass":"Vidro"}
+MAP={"color":"Diffuse/albedo","normal":"Normal","specular":"Specular","roughness":"Roughness","ao":"Ambient occlusion","height":"Height/displacement","metallic":"Metalness","opacity":"Opacity/alpha","emissive":"Emissive","packed":"Mapas combinados"}
+
+# ---- the document of a chain
+
+def _id(*v):return str(uuid.uuid5(uuid.NAMESPACE_URL,"reverseforge/chainner/"+"/".join(v)))
+def _words(v):return json.dumps(v,ensure_ascii=False,separators=(",",":"))
+def chain(template,*,source,out,model=None,engine=None,edges="mirror",tile=0):
+    """The text of a .chn. Values that the window would fill in are all written, because a chain that runs without the window gets nothing filled in."""
+    if template not in TEMPLATES:raise ValueError("Templates: "+", ".join(TEMPLATES))
+    if edges not in ("mirror","wrap") or type(tile) is not int or tile not in TILES:raise ValueError("edges: mirror or wrap. tile: "+", ".join(map(str,TILES)))
+    net=template not in ("normal","escalar")
+    if net!=((model or engine) is not None):raise ValueError("This template needs a model" if net else "No model for colors touches normal maps and maps of values")
+    nodes=[];edges_=[];n=lambda k:_id(template,k)
+    def node(k,schema,at,values,type="regularNode"):nodes.append({"data":{"schemaId":schema,"inputData":{str(a):v for a,v in sorted(values.items())},"id":n(k)},"id":n(k),"position":{"x":int(at[0]*320),"y":int(at[1]*320)},"type":type,"selected":False})
+    def wire(a,i,b,j):edges_.append({"id":_id(template,a,str(i),b,str(j)),"sourceHandle":f"{n(a)}-{i}","targetHandle":f"{n(b)}-{j}","source":n(a),"target":n(b),"type":"main","animated":False,"data":{}})
+    cubic={1:0,2:200,3:1,4:1,5:3,6:0}  # 200 %, Catmull-Rom. Never "Auto", which is Lanczos when it enlarges
+    node("load","chainner:image:load_images",(0,0),{0:str(source),1:0,2:0,3:"**/*",4:0,5:10,6:0},"generator")
+    node("save","chainner:image:save",(4,0),{1:str(out),4:"png",5:95,6:"BC1_UNORM_SRGB",7:0,8:0,9:0,10:0,11:"4:2:2",12:0,13:0,14:0,15:"u8",16:"u8",17:"4:2:0",18:5,1000:1})
+    wire("load",3,"save",3)
+    last="upscale"
+    if engine:
+        # This node knows neither 2x nor borders: its 4x is halved by a box, and the pictures of the batch bring their border along.
+        node("model","chainner:tensorrt:load_engine",(1,1),{0:str(engine)});node("upscale","chainner:tensorrt:upscale_image",(2,0),{2:256,3:256,4:0});node("half","chainner:image:resize",(2.5,.5),{1:0,2:50,3:1,4:1,5:4,6:0});wire("model",0,"upscale",0);wire("upscale",0,"half",0);last="half"
+    elif net:
+        node("model","chainner:pytorch:load_model",(1,1),{0:str(model)});node("upscale","chainner:pytorch:upscale_image",(2,0),{2:tile,3:0,4:1,5:SCALE,6:256,7:2 if edges=="wrap" else 1});wire("model",0,"upscale",0)
+    if template=="albedo":wire("load",0,"upscale",1);wire(last,0,"save",0)
+    elif net:
+        node("split","chainner:image:split_transparency",(1,0),{});node("alpha","chainner:image:resize",(2,1),cubic);node("merge","chainner:image:merge_transparency",(3,0),{})
+        for w in (("load",0,"split",0),("split",0,"upscale",1),("split",1,"alpha",0),(last,0,"merge",0),("alpha",0,"merge",1),("merge",0,"save",0)):wire(*w)
+    else:
+        node("resize","chainner:image:resize",(1,0),{**cubic,6:1});wire("load",0,"resize",0)
+        if template=="normal":node("unit","chainner:image:normalize_normal_map",(2,0),{1:1});wire("resize",0,"unit",0);wire("unit",0,"save",0)
+        else:wire("resize",0,"save",0)
+    return _document(nodes,edges_)
+def _document(nodes,edges):
+    c={"nodes":nodes,"edges":edges,"viewport":{"x":0,"y":0,"zoom":1}};return _words({"version":VERSION,"content":c,"timestamp":time.strftime("%Y-%m-%dT%H:%M:%S.000Z",time.gmtime()),"checksum":hashlib.md5(_words(c).encode()).hexdigest(),"migration":MIGRATION})
+def settings_of(path):
+    """What a chain really says, also after somebody changed it in the window."""
+    out={"model":None,"scale":None,"tile":None,"edges":None,"nodes":0}
+    for x in load_object(Path(path),8*MIB)["content"]["nodes"]:
+        d=x["data"];v=d["inputData"];out["nodes"]+=1
+        if d["schemaId"] in ("chainner:pytorch:load_model","chainner:tensorrt:load_engine"):out["model"]=v.get("0")
+        if d["schemaId"]=="chainner:tensorrt:upscale_image":out.update(scale=SCALE,edges="in the pictures")
+        if d["schemaId"]=="chainner:pytorch:upscale_image":out.update(scale=v.get("5") if v.get("4") else None,tile=v.get("2"),edges={0:"none",1:"mirror",2:"wrap",3:"repeat"}.get(v.get("7")))
+    return out
+def _model(name):
+    from . import upscale as u
+    if name not in u.MODELS or "color" not in u.MODELS[name]["for"]:raise ValueError("No model for colors has this id. texture-models shows them")
+    return u.weights(name)  # held against its hash
+def chains(folder,*,model="pbrify-v4",edges="mirror",tile=0,engine="pytorch",program_at=None):
+    """The five templates in a new folder, each with its own place for the results. They are for the window; prepare writes the chain of a batch."""
+    folder=Path(folder).resolve();at=_model(model);way={"engine":engine_of(model,program_at)["file"]} if engine=="tensorrt" else {"model":at}
+    if folder.exists():raise ValueError("Name a new folder")
+    text={t:chain(t,source=folder/IN/t,out=folder/OUT/t,**(way if t not in ("normal","escalar") else {}),edges=edges,tile=tile) for t in TEMPLATES};made=[]
+    for i,(t,x) in enumerate(text.items(),1):
+        for d in (IN,OUT):(folder/d/t).mkdir(parents=True)
+        p=folder/f"{i}-{t}-2x.chn";p.write_text(x,encoding="utf-8",newline="\n");made.append({"file":str(p),"what":TEMPLATES[t],"pictures":str(folder/IN/t),"results":str(folder/OUT/t),"model":str(at) if t not in ("normal","escalar") else None})
+    return {"kind":"chainner-chains","version":VERSION,"through":engine,"chains":made,**({"note":"The node of TensorRT adds no border of its own, so the outermost pixels have less around them. A batch of prepare brings one along"} if engine=="tensorrt" else {})}
+
+# ---- the program
+
+def program(path=None):
+    """{path, version, settings, python} of the chaiNNer of this computer, or None. The one of the installer lies in a folder with its version."""
+    if path:
+        p=Path(path)
+        if not p.is_file():raise ValueError("chaiNNer is not at this place")
+    else:
+        v=sorted((Path(os.environ["LOCALAPPDATA"])/"chaiNNer").glob("app-*/chaiNNer.exe"),key=lambda p:[int(x) for x in re.findall(r"\d+",p.parent.name)]) if os.environ.get("LOCALAPPDATA") else []
+        if not v:return None
+        p=v[-1]
+    data=p.parent if (p.parent/"portable").exists() else Path(os.environ.get("APPDATA") or os.environ.get("XDG_CONFIG_HOME") or Path.home()/".config")/"chaiNNer"
+    m=re.search(r"\d+\.\d+\.\d+",p.parent.name);s={}
+    try:s=load_object(data/"settings.json",4*MIB)
+    except (OSError,ValueError):pass
+    own=next((x for x in (data/"python/python/python.exe",data/"python/python/bin/python3.11") if x.is_file()),None);python=Path(s["systemPythonLocation"]) if s.get("useSystemPython") and s.get("systemPythonLocation") else own
+    return {"path":str(p),"version":m[0] if m else None,"settings":str(data/"settings.json"),"settings_found":bool(s),"python":str(python) if python else None,"own_python":not s.get("useSystemPython"),"pytorch":s.get("packageSettings",{}).get("chaiNNer_pytorch",{})}
+def precision(model,found):
+    """The numbers that chaiNNer 0.26.1 calculates with. One switch, FP16, for all models; a model that cannot use them gets fp32 without a word; bf16 is not offered. The switch counts only once it is in settings.json."""
+    from .upscale import MODELS
+    if not model:return None
+    if found is None:return "unknown"
+    p=found["pytorch"];return "fp16" if p.get("use_fp16") is True and not p.get("use_cpu") and not MODELS[model]["architecture"].startswith("DAT") else "fp32"
+SIDE=Path(__file__).with_name("chainner_side.py")
+def _side(found,*args,minutes=3):
+    """Ask the Python of chaiNNer. It is the one of the owner, and nothing is installed there."""
+    if not found or not found["python"]:raise ValueError("chaiNNer has no Python yet. It gets its own at the first start")
+    try:x=subprocess.run([found["python"],"-I",str(SIDE),*map(str,args)],stdin=subprocess.DEVNULL,capture_output=True,timeout=minutes*60)
+    except subprocess.TimeoutExpired:return {"problem":f"not ready after {minutes} minutes"}
+    try:return json.loads(x.stdout.decode("utf-8","replace").strip().splitlines()[-1])
+    except (ValueError,IndexError):return {"problem":x.stderr.decode("utf-8","replace")[-500:] or f"ended with {x.returncode}"}
+def env(path=None,*,authorized=False):
+    """What is here. authorized: also ask the Python of chaiNNer itself, which loads PyTorch and tries the card."""
+    from .upscale import MODELS,at,found
+    p=program(path);have=set(found());r={"kind":"chainner-env","program":p,"tested_version":VERSION,"models":[{"id":m,"file":str(at(m)),"chaiNNer_uses":precision(m,p)} for m in ("pbrify-v4","ultrasharp-v2","pbrify-span-v4","realistic-rescaler") if m in have],"missing_models":[m for m in ("pbrify-v4","ultrasharp-v2","pbrify-span-v4","realistic-rescaler") if m not in have],"notes":[]}
+    say=r["notes"].append
+    if p is None:say("chaiNNer was not found where its installer puts it. Say where: --program .../chaiNNer.exe")
+    else:
+        if p["version"] not in (VERSION,None):say(f"The templates were tried with {VERSION}, and this is {p['version']}")
+        if "use_fp16" not in p["pytorch"]:say("FP16 is not written in the settings of chaiNNer, and then it calculates in fp32, whatever the window shows. Opening Settings > PyTorch once writes it")
+        if not p["python"]:say("chaiNNer has no Python yet. It gets its own at the first start")
+        elif authorized:
+            r["inside"]=_side(p,"probe")
+            if r["inside"].get("usable") is False:say("PyTorch of chaiNNer finds no card, so it would calculate on the processor")
+            if r["inside"].get("torch") is None:say("PyTorch is not installed in the Python of chaiNNer: Dependency Manager > PyTorch > Install")
+            for k,n in (("onnx","ONNX"),("tensorrt","TensorRT")):
+                if r["inside"].get(k) is None:say(f"{n} is not ready in the Python of chaiNNer, and engines need it"+(": "+r["inside"]["tensorrt_problem"] if k=="tensorrt" and r["inside"].get("tensorrt_problem") else ""))
+    return r
+
+# ---- what there is
+
+def _level(t):return "alta" if t.get("trust")=="sure" else "média" if t.get("trust")=="likely" else "nenhuma"
+def _row(path,size,object,stuff,map_,told,**more):
+    """One line of the inventory. revisar: why a person should look, never a guess in its place."""
+    t=kinds.theme(path,object,told);why=[]
+    if t=="nao-identificados":why.append("categoria")
+    if map_ is None or map_ not in MAP:why.append("mapa")
+    if stuff is None:why.append("material")
+    why+=[{"object":"categoria","stuff":"material","map":"mapa"}[a]+" em conflito" for a in kinds.ASKS if (told.get(a) or {}).get("against")]
+    return {"caminho":path,"bytes":size,"categoria":kinds.THEMES[t],"material":MATERIAL.get(stuff,"Outros" if stuff else "Revisar"),"mapa":MAP.get(map_,"Desconhecido"),"grupo":told.get("group") or "","confianca_categoria":"nenhuma" if t=="nao-identificados" else _level(told["object"]) if object else "média","confianca_material":_level(told.get("stuff") or {}) if stuff else "nenhuma","confianca_mapa":_level(told.get("map") or {}) if map_ in MAP else "nenhuma","revisar":"; ".join(why),**more}
+def _count(rows):
+    """Numbers, and the folders where a person decides most with one answer."""
+    n={k:dict(Counter(r[k] for r in rows).most_common()) for k in ("categoria","material","mapa")};look=Counter((str(Path(r["caminho"]).parent.as_posix()),r["revisar"]) for r in rows if r["revisar"])
+    return {"textures":len(rows),"bytes":sum(r["bytes"] for r in rows),"categorias":n["categoria"],"materiais":n["material"],"mapas":n["mapa"],"revisar":{"total":sum(bool(r["revisar"]) for r in rows),"motivos":dict(Counter(w for r in rows for w in r["revisar"].split("; ") if w)),"pastas":[{"pasta":p,"motivo":w,"texturas":c} for (p,w),c in look.most_common(15)]}}
+def _write_csv(path,rows):
+    path=Path(path)
+    with path.open("x",encoding="utf-8-sig",newline="") as f:w=csv.DictWriter(f,list(rows[0]),delimiter=";");w.writeheader();w.writerows(rows)
+    return str(path)
+def _package(path,game,find):
+    """By the list of names and sizes alone."""
+    from . import inside,modpacks
+    pack=inside.PACKS[inside.pack_kind(path)](path);rows=[]
+    if game is None:game=kinds.found(Path("/"),[to for _,to in modpacks._textures(pack,find)][:4000])
+    for r,to in modpacks._textures(pack,find):
+        x=kinds.tell(to,game=game);told={**{a:x[a] for a in kinds.ASKS},"group":x["group"]};rows.append(_row(to,r["size"],x["object"]["value"],x["stuff"]["value"],x["map"]["value"],told))
+    if not rows:raise ValueError("No texture of this package fits")
+    folders=Counter("/".join(r["caminho"].split("/")[:-1][:7]) for r in rows)
+    return rows,{"game":game,"from":"names and sizes of the package; nothing was taken out, so equal files and sizes in pixels are not known yet","folders":[{"pasta":k,"texturas":n} for k,n in folders.most_common(40)]}
+def _set(root,ident):
+    d=sets.load(root,ident)
+    with sets.closing(sets._db(root,ident)) as db:v=[dict(r) for r in db.execute("SELECT * FROM files WHERE looked=1 AND problem IS NULL ORDER BY path")]
+    if not v:raise ValueError("This folder was not read yet: texture-set scan")
+    if any(r["told"] is None for r in v):raise ValueError("These textures were not sorted yet: texture-kinds sort")
+    rows=[_row(r["path"],r["size"],r["object"],r["stuff"],r["map"],json.loads(r["told"]),largura=r["width"],altura=r["height"],formato=r["form"] or "",mipmaps=r["mips"],alfa="sim" if r["alpha"] else "nao",conjunto=r["material"] or "",sha256=r["sha"]) for r in v]
+    same={};[same.setdefault(r["sha256"],[]).append(r) for r in rows];twice=[g for g in same.values() if len(g)>1];across=[g for g in twice if len({r["categoria"] for r in g})>1]
+    for g in twice:
+        for r in g:r["copias"]=len(g);r["compartilhada"]="entre categorias" if g in across else "na mesma categoria"
+    rows=[{**r,"copias":r.get("copias",1),"compartilhada":r.get("compartilhada","")} for r in rows];groups=Counter(r["conjunto"] for r in rows)
+    return rows,{"game":d.get("game"),"from":"names, folders, pixels, equal bytes, and what a person said","material_sets":{"total":len(groups),"with_several_maps":sum(n>1 for n in groups.values())},"equal_files":{"groups":len(twice),"bytes_twice":sum(g[0]["bytes"]*(len(g)-1) for g in twice),"across_categories":[[r["caminho"] for r in g][:6] for g in across[:20]]}}
+def inventory(what,ident=None,*,game=None,find=None,to=None):
+    """Three answers that do not depend on each other for every texture, and a list for a person where they are not sure."""
+    what=Path(what);rows,more=_set(what,ident) if ident else _package(what,game,find)
+    return {"kind":"chainner-inventory",**more,**_count(rows),**({"csv":_write_csv(to,rows)} if to else {}),"correct_with":"texture-kinds correct PROJECT SET --where path=FOLDER/** --to object=... stuff=... map=...","scope":"What names, folders and pixels say. 'Revisar' is no class: nobody knows it yet."}
+
+# ---- a batch
+
+def home():
+    from .diagnostics import home as h
+    return h()/"chainner"
+def _safe(path):return re.sub(r"[^0-9A-Za-z_-]+","-",Path(path).stem)[:60].strip("-") or "textura"
+def load(batch):
+    p=Path(batch);p=p.parent if p.name==RECORD else p
+    if is_link(p) or not (p/RECORD).is_file():raise ValueError("This folder holds no batch (lote.json)")
+    d=load_object(p/RECORD,64*MIB)
+    if d.get("schema_version")!=1 or d.get("kind")!="chainner-batch" or not isinstance(d.get("files"),list) or any(not re.fullmatch(r"[0-9A-Za-z_-]{1,100}",str(r.get("name"))) for r in d["files"]):raise ValueError("The record of this batch is damaged")
+    return p.resolve(),d
+def _save(p,d):
+    new=p/(RECORD+".new");new.write_text(json.dumps(d,ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n");os.replace(new,p/RECORD)
+def _note(root,ident,batch,**k):
+    """The project knows its batches: only from these folders does it take pictures."""
+    with projects._lock(root):
+        d=sets.load(root,ident);v=d.setdefault("batches",[]);x=next((b for b in v if b["folder"]==batch),None)
+        if x is None:v.append({"folder":batch,**k})
+        else:x.update(k)
+        sets._save(root,d)
+def listing(root,ident=None):
+    out=[]
+    for i in [ident] if ident else [x["id"] for x in sets.listing(root)["sets"]]:
+        for b in sets.load(root,i).get("batches",[]):
+            p=Path(b["folder"]);out.append({"set":i,**b,"here":(p/RECORD).is_file(),"made":len(list((p/OUT).glob("*.png"))) if (p/OUT).is_dir() else 0})
+    return {"kind":"chainner-batches","batches":out}
+def _open(d):return [b["folder"] for b in d.get("batches",[]) if b["state"]=="prepared" and (Path(b["folder"])/RECORD).is_file()]
+def _template(s,row,alpha):
+    """(template, or None with the reason)"""
+    if s["class"] in ("normal","normal-xy","data"):
+        if s["backend"]!="lanczos":return None,"the engine makes it itself, because its values are held to the original: texture-set run"
+        return (None,"its alpha holds data: texture-set run keeps each channel") if alpha else ("normal" if s["class"]!="data" else "escalar",None)
+    if s["backend"]=="lanczos":return None,"the plan names no model for it"
+    return ("personagens" if kinds.theme(row["path"],row["object"],json.loads(row["told"] or "{}")) in PEOPLE else "rgba" if alpha else "albedo"),None
+def prepare(root,ident,*,out=None,where=None,find=None,template=None,model=None,limit=200,edges="mirror",tile=0,maps=False,engine="pytorch",program_at=None,authorized):
+    """Write the next batch: textures of one template and one model that the plan asks for and that are not ready."""
+    import numpy as np
+    from PIL import Image
+    from . import tiles,upscale as u
+    from .textureforge import _read
+    if not authorized:raise ValueError("Explicit authorization required")
+    if engine not in ("pytorch","tensorrt"):raise ValueError("engine: pytorch or tensorrt")
+    if type(limit) is not int or not 1<=limit<=MOST:raise ValueError(f"limit: 1 to {MOST}")
+    root=Path(root).resolve();d=sets.load(root,ident)
+    if v:=_open(d):raise ValueError(f"One batch at a time. This one waits: {v[0]} (chainner run and take, or clean gives it up)")
+    if where:kinds.check_choice(where)
+    with sets.closing(sets._db(root,ident)) as db:rows={r["path"]:dict(r) for r in db.execute("SELECT * FROM files WHERE looked=1")}
+    if any(r["told"] is None for r in rows.values()):raise ValueError("These textures were not sorted yet: texture-kinds sort")
+    only=[p for p,r in rows.items() if (not where or kinds.match(r,where)) and (not find or any(kinds.fits(p,g) for g in find))]
+    if not only:raise ValueError("No texture fits this choice")
+    that=runs.at_scale(d,SCALE);have=runs.made(root,that);groups={};no=Counter();ready=0
+    for k,r in runs._wanted(root,that,True,only).items():
+        if k in have:ready+=1;continue
+        if r["scale"]!=SCALE:no["the plan only changes its format: texture-set run"]+=1;continue
+        t,why=_template(r,rows[r["path"]],rows[r["path"]]["alpha"])
+        if t is None:no[why]+=1;continue
+        if t in ("normal","escalar") and not maps:no["normal maps and values are not for chaiNNer unless --maps says so; texture-set run makes them"]+=1;continue
+        if template in (None,t) and model in (None,r.get("model")):groups.setdefault((t,r.get("model")),[]).append(r)
+    kept=Counter(why for r,s,why in runs._all(root,that,True) if s is None and r["path"] in set(only))
+    if not groups:raise ValueError("Nothing is left for chaiNNer in this choice. Ready: "+str(ready)+"".join(f". {w}: {n}" for w,n in [*no.items(),*((f"keeps its original ({w})",n) for w,n in kept.items())]))
+    (t,m),take=max(groups.items(),key=lambda x:len(x[1]));rest={f"{a} · {b or 'sem modelo'}":len(v)-(min(len(v),limit) if (a,b)==(t,m) else 0) for (a,b),v in groups.items()};take=take[:limit]
+    weights=_model(m) if m else None;trt=engine_of(m,program_at) if engine=="tensorrt" and m else None;pad=PAD if trt else 0;base=Path(out).resolve() if out else home()/ident
+    if base.is_relative_to(root) or base.is_relative_to(Path(d["folder"]).resolve()):raise ValueError("Choose a folder outside of the project and of the textures")
+    base.mkdir(parents=True,exist_ok=True)
+    if shutil.disk_usage(base).free<sum(r["pixels"] for r in take)*5+1024*MIB:raise ValueError("Not enough free disk space for this batch. A smaller --limit needs less")
+    n=1+max([int(x[1]) for p in base.glob("lote-*") if (x:=re.fullmatch(r"lote-(\d{4,})",p.name))],default=0);p=base/f"lote-{n:04}";p.mkdir();files=[];bad=[]
+    try:
+        (p/IN).mkdir();(p/OUT).mkdir()
+        for i,r in enumerate(take,1):
+            src=Path(d["folder"])/r["path"]
+            try:
+                if sets._linked(Path(d["folder"]),r["path"]):raise ValueError("Links are not followed")
+                if stream_hash(src)["sha256"]!=r["sha"]:raise ValueError("The texture changed since the folder was read")
+                im,meta=_read(src)
+                if meta["embedded_icc"]:raise ValueError("The file has a color profile. Convert it to plain sRGB first")
+                a=np.asarray(im);alpha=a.shape[2]==4 and bool(a[...,3].min()<255)
+                if t in ("normal","escalar") and alpha:raise ValueError("Its alpha holds data: texture-set run keeps each channel")
+                rgb=u._fill(a[...,:3],a[...,3]) if r["class"]=="cutout" and alpha else a[...,:3];a=np.dstack([rgb,a[...,3]]) if alpha else rgb
+            except (ValueError,OSError,SyntaxError,NotImplementedError) as e:bad.append({"path":r["path"],"why":str(e)[:300]});continue
+            name=f"{i:04}-{_safe(r['path'])}";q=p/IN/(name+".png");Image.fromarray(tiles.extend(a,pad,pad,edges) if pad else a).save(q,compress_level=1);files.append({"name":name,**{k:r.get(k) for k in ("path","sha","class","scale","backend","format","model","tones","to","pixels")},"width":a.shape[1],"height":a.shape[0],"alpha":alpha,"in_sha":stream_hash(q)["sha256"]})
+        if not files:raise ValueError("No texture of this batch could be read. The first: "+bad[0]["why"])
+        (p/CHAIN).write_text(chain(t,source=p/IN,out=p/OUT,**({"engine":trt["file"]} if trt else {"model":weights}),edges=edges,tile=tile),encoding="utf-8",newline="\n")
+        x=u.MODELS.get(m,{});record={"schema_version":1,"kind":"chainner-batch","made":int(time.time()),"project":str(root),"set":ident,"template":t,"what":TEMPLATES[t],"settings":{"scale":SCALE,"model":{"id":m,"name":x["name"],"file":str(weights),"sha256":x["sha256"],"architecture":x["architecture"],"license":x["license"],"native_scale":x["scale"]} if m else None,"reduced_by":"chaiNNer, box filter, from 4x" if m else None,"without_model":None if m else "200 %, Catmull-Rom"+(", then unit vectors" if t=="normal" else ""),"alpha":"apart, 200 %, Catmull-Rom" if t in ("rgba","personagens") else None,"edges":edges,"tile":trt["tile"] if trt else tile,"border":pad,"engine":{k:trt[k] for k in ("file","sha256","precision","tile","card","compute","tensorrt")} if trt else None},"chainner":{"made_for":VERSION},"chain_sha":stream_hash(p/CHAIN)["sha256"],"files":files,"left_out":bad,"runs":[]};_save(p,record)
+        _note(root,ident,str(p),state="prepared",at=record["made"],files=len(files),template=t,model=m)
+    except BaseException:shutil.rmtree(p,ignore_errors=True);raise  # made here, a moment ago
+    now=program(program_at) if program_at or program() else None
+    return {"kind":"chainner-prepared","batch":str(p),"chain":str(p/CHAIN),"template":t,"model":m,"files":len(files),"left_out":bad[:20],"through":engine if m else None,"chaiNNer_will_use":trt["precision"] if trt else precision(m,now),**({"note":"No preference was seen by the owner for characters yet: look at a small batch first (--limit 4)"} if t=="personagens" else {}),"waiting_for_other_batches":{k:n for k,n in rest.items() if n},"already_ready":ready,"not_for_chainner":dict(no),"keep_their_original":dict(kept),"next":[f'chainner run "{p}" --authorized',f'chainner take "{p}" --authorized']}
+PAD=16;LIMIT={"mean":1.0,"shift":.5}  # of 255, against fp32 of the same model
+TILE={"DAT2":256}  # the others: 512. One size for each engine; chaiNNer cuts larger pictures with 16 pixels in common and fills smaller ones up
+def _engines():
+    p=home()/"engines"/"engines.json"
+    try:return load_object(p,8*MIB)["engines"] if p.is_file() else []
+    except (ValueError,KeyError):raise ValueError("The list of engines is damaged: "+str(p)) from None
+def _keep(rows):
+    p=home()/"engines"/"engines.json";new=p.with_suffix(".new");new.write_text(json.dumps({"schema_version":1,"kind":"chainner-engines","engines":rows},ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n");os.replace(new,p)
+def engine_of(model,path=None,*,card=True):
+    """The engine of a model that was made and compared on this computer. Nothing else takes its place."""
+    from .upscale import MODELS
+    v=[e for e in _engines() if e["model"]==model and e["weights_sha256"]==MODELS[model]["sha256"] and e["state"]=="ready"]
+    if not v:
+        bad=[e for e in _engines() if e["model"]==model];raise ValueError(f"{model} has no engine that passed"+(f" ({bad[-1]['state']}: {bad[-1].get('why','')})"[:400] if bad else "")+f". chainner engines --models {model} --authorized makes one (--again after a failure), or prepare without --engine tensorrt")
+    e=v[-1]
+    if card:
+        now=_side(program(path),"probe")
+        if (now.get("compute"),now.get("tensorrt"))!=(e["compute"],e["tensorrt"]):raise ValueError(f"The engine of {model} was made for {e['card']} with TensorRT {e['tensorrt']}, and here is {now.get('card')} with {now.get('tensorrt')}. Make it again: chainner engines")
+    if not Path(e["file"]).is_file() or stream_hash(e["file"])["sha256"]!=e["sha256"]:raise ValueError("The engine is not there or was changed: "+e["file"])
+    return e
+def _build(onnx,folder,name,numbers,side):
+    """A chain that makes one engine. Shape "dynamic" with one size three times: the same engine as "fixed", and its size is written into the file, from where the node that loads it reads it."""
+    n=lambda k:_id("engine",k);node=lambda k,schema,x,v:{"data":{"schemaId":schema,"inputData":{str(a):b for a,b in sorted(v.items())},"id":n(k)},"id":n(k),"position":{"x":x*320,"y":0},"type":"regularNode","selected":False};wire=lambda a,b:{"id":_id("engine",a,b),"sourceHandle":n(a)+"-0","targetHandle":n(b)+"-0","source":n(a),"target":n(b),"type":"main","animated":False,"data":{}}
+    return _document([node("load","chainner:onnx:load_model",0,{0:str(onnx)}),node("build","chainner:tensorrt:build_engine",1,{1:numbers,2:"dynamic",**dict.fromkeys(range(3,11),side),11:4}),node("save","chainner:tensorrt:save_engine",2,{1:str(folder),2:name})],[wire("load","build"),wire("build","save")])
+FOUR=("pbrify-v4","ultrasharp-v2","pbrify-span-v4","realistic-rescaler")
+def engines(models=None,*,tile=0,numbers=None,path=None,again=False,authorized):
+    """Make an engine of each model once, compare it with fp32, and keep it for all batches. Without asking for it, DAT2 gets bf16 and the others fp16. Nothing goes on in other numbers by itself."""
+    from .upscale import MODELS
+    if not authorized:raise ValueError("Explicit authorization required")
+    if tile not in TILES or numbers not in (None,"fp32","fp16","bf16"):raise ValueError("tile: "+", ".join(map(str,TILES))+". precision: fp32, fp16 or bf16")
+    found=program(path)
+    if found is None:raise ValueError("chaiNNer was not found. Say where: --program .../chaiNNer.exe")
+    here=_side(found,"probe");lost=[n for k,n in (("torch","PyTorch"),("onnx","ONNX"),("tensorrt","TensorRT")) if not here.get(k)]
+    if lost or not here.get("usable"):raise ValueError(("The Python of chaiNNer lacks "+", ".join(lost)+". Dependency Manager installs it" if lost else "PyTorch of chaiNNer finds no card")+". "+str(here.get("tensorrt_problem") or here.get("torch_problem") or here.get("problem") or ""))
+    place=home()/"engines";place.mkdir(parents=True,exist_ok=True);rows=_engines();out=[]
+    for m in models or FOUR:
+        weights=_model(m);x=MODELS[m];dat=x["architecture"].startswith("DAT");p=numbers or ("bf16" if dat else "fp16");side=tile or TILE.get(x["architecture"],512);same={"model":m,"weights_sha256":x["sha256"],"precision":p,"tile":side,"compute":here["compute"],"tensorrt":here["tensorrt"]}
+        old=next((e for e in reversed(rows) if all(e.get(k)==v for k,v in same.items())),None)
+        if old and not again and old["state"]!="ready":out.append({**old,"again":False});continue
+        if old and not again and Path(old["file"]).is_file() and stream_hash(old["file"])["sha256"]==old["sha256"]:out.append({**old,"again":False});continue
+        name=f"{m}-{p}-{side}-{hashlib.sha256(_words(same).encode()).hexdigest()[:8]}";e={**same,"state":"not convertible","card":here["card"],"chainner":found["version"],"made":int(time.time())};on=place/(name+".onnx");ch=place/(name+".chn");file=place/(name+".engine");log=place/(name+".log")
+        try:
+            if p=="fp16" and dat:raise ValueError("fp16 is not for this kind of model. Use bf16")
+            if p not in here["tensorrt_numbers"]:raise ValueError(f"TensorRT or the card has no {p}. chaiNNer would go on in fp32 with no more than a line in its log, so nothing was made")
+            r=_side(found,"onnx",weights,on,side,minutes=30)
+            if r.get("problem"):raise ValueError("ONNX: "+r["problem"])
+            e["onnx"]=r;ch.write_text(_build(on,place,name,p,side),encoding="utf-8",newline="\n");begun=time.time()
+            if file.exists():file.unlink()  # an engine of this very name, made by this function
+            with log.open("wb") as f:
+                try:code=subprocess.run([found["path"],"run",str(ch)],cwd=Path(found["path"]).parent,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,timeout=7200).returncode
+                except subprocess.TimeoutExpired:code="stopped after two hours"
+            if code!=0 or not file.is_file():raise ValueError(f"TensorRT made no engine (chaiNNer ended with {code}). Its log: {log} and the folder logs beside {found['settings']}")
+            e.update(file=str(file),sha256=stream_hash(file)["sha256"],size=file.stat().st_size,build_seconds=round(time.time()-begun,1));picture=place/(name+".png");r=_side(found,"compare",weights,file,side,picture,minutes=20)
+            if r.get("problem"):raise ValueError("Comparison: "+r["problem"])
+            e["measured"]={**r,"picture":str(picture)};why=judge(r);e["state"]="refused" if why else "ready"
+            if why:e["why"]=why
+        except (ValueError,OSError) as x_:e["why"]=str(x_)[:600]
+        finally:
+            for q in (on,ch):q.unlink(missing_ok=True)
+        if e["state"]=="ready":log.unlink(missing_ok=True)
+        rows=[r for r in rows if not all(r.get(k)==v for k,v in same.items())]+[e];_keep(rows);out.append({**e,"again":True})
+    return {"kind":"chainner-engines","ok":all(e["state"]=="ready" for e in out),"card":here["card"],"engines":out,"place":str(place),"scope":"Each engine against fp32 of the same model on pictures made here. A texture of the game is held against its original when it is taken."}
+def judge(r):
+    """Why an engine may not be used, or None."""
+    v=r["pictures"]
+    if not all(x["finite"] for x in v):return "it returns invalid numbers (NaN or infinite)"
+    if (x:=max(x["mean"] for x in v))>LIMIT["mean"]:return f"its pictures are {x} of 255 away from fp32, more than {LIMIT['mean']}"
+    if (x:=max(abs(s) for x in v for s in x["shift_red_green_blue"]))>LIMIT["shift"]:return f"it moves a color by {x} of 255, more than {LIMIT['shift']}"
+def _numbers(p):
+    found=program(p);return found,(found or {}).get("version") or VERSION+"?"
+def run(batch,*,path=None,hours=12,authorized):
+    """chaiNNer without its window. What is there already is not made again."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    p,d=load(batch);found=program(path)
+    if found is None:raise ValueError("chaiNNer was not found. Say where: --program .../chaiNNer.exe, or open chain.chn in its window and press Run")
+    if stream_hash(p/CHAIN)["sha256"]!=d["chain_sha"]:raise ValueError("The chain of this batch was changed. Run it in the window; take reads what it says")
+    m=(d["settings"]["model"] or {});begun=time.time();want={r["name"] for r in d["files"]};ready=lambda:{x.stem for x in (p/OUT).glob("*.png")}&want;before=len(ready())
+    for x in (p/OUT).glob("*.png"):
+        if x.stem in want and not _whole(x):x.unlink()  # an unfinished picture of a run that was stopped: Skip existing would keep it
+    log=p/"chainner.log"
+    with log.open("ab") as f:
+        try:code=subprocess.run([found["path"],"run",str(p/CHAIN)],cwd=Path(found["path"]).parent,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,timeout=hours*3600).returncode
+        except subprocess.TimeoutExpired:code="stopped after the longest time"
+    have=ready();r={"at":int(begun),"seconds":round(time.time()-begun,1),"code":code,"program":found["path"],"version":found["version"],"precision":eng["precision"] if (eng:=d["settings"].get("engine")) else precision(m.get("id"),found),"made":len(have)-before};d["runs"].append(r);_save(p,d);ok=code==0 and have==want
+    return {"kind":"chainner-run","ok":ok,**r,"ready":len(have),"missing":sorted(want-have)[:20],**({} if ok else {"log":log.read_text(encoding="utf-8",errors="replace")[-1500:],"more":"The log of chaiNNer itself: folder logs beside "+found["settings"]}),"next":f'chainner take "{p}" --authorized'}
+def _whole(path):
+    from PIL import Image
+    try:
+        with Image.open(path) as im:im.load();return True
+    except (OSError,ValueError,SyntaxError):return False
+
+class Given:
+    """A picture that chaiNNer made, in the place of a model (upscale.enlarge): it must be the one of this texture, twice as large, with the channels that were asked for."""
+    def __init__(self,batch,row):
+        import numpy as np
+        from PIL import Image
+        p=Path(batch["folder"])/OUT/row["given"];self.scale=row["scale"];self.border=batch.get("border",0);self.ai=row["backend"]!="lanczos";self.backend=row["backend"];self.about={"id":row.get("model"),"program":batch["by"],"precision":batch["precision"],"native_scale":4 if self.ai else self.scale};self.alpha=None
+        if is_link(p) or not p.is_file():raise ValueError("The picture of chaiNNer is not there")
+        if stream_hash(p)["sha256"]!=row["given_sha"]:raise ValueError("The picture of chaiNNer changed while it was taken")
+        with Image.open(p) as im:
+            im.load()
+            if im.format!="PNG" or im.mode not in ("RGB","RGBA","L","LA"):raise ValueError(f"Expected a PNG with 8 bits for each channel, and this is {im.format} {im.mode}")
+            self.has=im.mode in ("RGBA","LA");self.pixels=np.asarray(im.convert("RGBA" if self.has else "RGB"))
+        self.source=None
+    def fit(self,a,kind):
+        """Hold it against the original, and give its colors and its alpha to the engine."""
+        import numpy as np
+        from .upscale import _bytes,_shrink
+        h,w=a.shape[:2];k=self.scale;b=self.pixels;n=self.border
+        if b.shape[:2]==((h+2*n)*4,(w+2*n)*4) and self.ai:b=_bytes(_shrink(b.astype(np.float32),4//k));self.about["reduced_here"]=True  # the window was told to keep 4x
+        if n and b.shape[:2]==((h+2*n)*k,(w+2*n)*k):b=b[n*k:-n*k,n*k:-n*k]
+        elif n:raise ValueError(f"Expected {(w+2*n)*k} x {(h+2*n)*k} pixels with the border of the batch, and the picture has {b.shape[1]} x {b.shape[0]}")
+        if b.shape[:2]!=(h*k,w*k):raise ValueError(f"Expected {w*k} x {h*k} pixels, and the picture has {b.shape[1]} x {b.shape[0]}")
+        alpha=a[...,3] if a.shape[2]==4 else None;varies=alpha is not None and alpha.min()<255
+        if varies and not self.has:raise ValueError("The transparency was lost")
+        if self.has and not varies and b[...,3].min()<255:raise ValueError("The picture has holes that the original does not have")
+        see=slice(None) if not varies else alpha>0;off=abs(_shrink(b[...,:3].astype(np.float32),k)-a[...,:3])[see];off=float(off.mean()) if off.size else 0
+        if off>MOST_OFF:raise ValueError(f"The picture is {off:.0f} of 255 away from the original on the average, more than {MOST_OFF}: another texture, exchanged channels or a broken result")
+        if varies and (x:=float(abs(_shrink(b[...,3:].astype(np.float32),k)[...,0]-alpha).mean()))>12:raise ValueError(f"The transparency moved by {x:.0f} of 255 on the average")
+        self.picture=b[...,:3];self.alpha=b[...,3:] if varies else None if alpha is None else np.full((h*k,w*k,1),255,np.uint8);return self
+def take(batch,*,path=None,authorized):
+    """Check the pictures, write them as the plan says (DDS, mipmaps) and keep them as results of the project."""
+    from . import pipeline
+    if not authorized:raise ValueError("Explicit authorization required")
+    p,d=load(batch);root=Path(d["project"]);ident=d["set"];s=sets.load(root,ident)
+    if str(p) not in [b["folder"] for b in s.get("batches",[])]:raise ValueError("The project does not know this batch")
+    now=settings_of(p/CHAIN);m=d["settings"]["model"];changed=stream_hash(p/CHAIN)["sha256"]!=d["chain_sha"]
+    if changed:
+        if (now["model"] or None)!=((d["settings"].get("engine") or m or {}).get("file")):raise ValueError("The chain of this batch names another model now. The record would be wrong: give the batch up (clean), change the plan (texture-set settle) and prepare it again")
+        d["changed_in_window"]=now
+    if d["runs"]:last=d["runs"][-1];numbers,version=last["precision"],last["version"] or VERSION+"?"
+    else:found,version=_numbers(path);numbers=precision((m or {}).get("id"),found)
+    if eng:=d["settings"].get("engine"):numbers=eng["precision"]
+    have=runs.made(root,s);rows=[];missing=[]
+    for r in d["files"]:
+        q=p/OUT/(r["name"]+".png")
+        if runs._key(r) in have:r["taken"]=True;continue
+        if not q.is_file():missing.append(r["path"]);continue
+        r["out_sha"]=stream_hash(q)["sha256"];rows.append({**r,"given":q.name,"given_sha":r["out_sha"]})
+    done=[]
+    if rows:
+        by="chaiNNer "+version.rstrip("?")+(" with TensorRT" if eng else "");e=(now if changed and not eng else d["settings"])["edges"];j=runs.receive(root,ident,rows,{"folder":str(p),"edges":e if e in ("mirror","wrap") else "mirror","by":by,"precision":numbers,"border":d["settings"].get("border",0)},sorted({r["model"] for r in rows if r.get("model")}))
+        w=pipeline.Run({"project":str(root),"device":"cpu"});state=w._work([j])[j];done=runs.results(root,j)
+        if not done:
+            # A job in which nothing was good has no result, but it wrote down why for each texture.
+            log=runs._inside(root,f"private/jobs/{j}/work/out/{runs.ROWS}")[1];done=runs._lines(log) if log.is_file() else []
+            if not done or any(not r.get("problem") for r in done):raise ValueError("Nothing of this batch could be taken: "+str(state.get("error") or state["state"]))
+    bad={r["path"]:r["problem"] for r in done if r.get("problem")};good={r["path"]:r for r in done if not r.get("problem")}
+    for r in d["files"]:
+        r.pop("problem",None)
+        if r["path"] in good:r["taken"]=True
+        elif r["path"] in bad:r["problem"]=bad[r["path"]]
+    n=sum(bool(r.get("taken")) for r in d["files"]);whole=n==len(d["files"]);_save(p,d);_note(root,ident,str(p),state="taken" if whole else "prepared",taken=n)
+    marks=Counter(x["defect"] for r in good.values() for x in (r.get("measured") or {}).get("defects") or [])
+    return {"kind":"chainner-taken","ok":whole,"batch":str(p),"taken_now":len(good),"taken":n,"of":len(d["files"]),"missing":missing[:50],"refused":[{"path":a,"why":b} for a,b in bad.items()][:50],"precision":numbers,"precision_from":"the engine, which may keep single layers in fp32" if eng else "the settings of chaiNNer when it ran" if d["runs"] else "the settings of chaiNNer now; it ran in its window","to_look_at":{"defects":dict(marks),"textures":[r["path"] for r in good.values() if (r.get("measured") or {}).get("defects")][:20]},"formats":dict(Counter(r["format"] for r in good.values())),"next":f'texture-packs plan "{root}" {ident} --by theme' if whole else "Run the batch again for what is missing. What was refused needs another model or keeps its original; clean gives the rest up"}
+def clean(batch,*,authorized=False):
+    """Take away what these steps wrote in a batch, and nothing else: each file must still be the one that was written. Results stay in the project. Pictures that were not taken, and files of somebody else, stay."""
+    p,d=load(batch);root=Path(d["project"]);go=[];stay=[];same=lambda q,h:bool(h) and not is_link(q) and stream_hash(q)["sha256"]==h;have=runs.made(root,sets.load(root,d["set"]));mine=set()
+    for r in d["files"]:
+        for q,h,ok in ((p/IN/(r["name"]+".png"),r["in_sha"],True),(p/OUT/(r["name"]+".png"),r.get("out_sha"),runs._key(r) in have)):
+            if q.is_file():mine.add(q);(go if ok and same(q,h) else stay).append(q)
+    for q,h in ((p/CHAIN,d["chain_sha"]),):
+        if q.is_file():mine.add(q);(go if same(q,h) else stay).append(q)
+    stay+=[q for q in p.rglob("*") if q.is_file() and q not in mine and q.name!=RECORD];size=sum(q.stat().st_size for q in go);r={"kind":"chainner-clean","files":len(go),"bytes":size,"stays":[str(q.relative_to(p)) for q in stay][:50],"record":str(p/RECORD)}
+    if not authorized:return {**r,"status":"would_remove"}
+    for q in go:q.unlink()
+    for x in (p/IN,p/OUT):
+        try:x.rmdir()
+        except OSError:pass  # something of somebody else is in it
+    whole=all(x.get("taken") for x in d["files"]);d["cleaned"]=int(time.time());_save(p,d);_note(root,d["set"],str(p),state="taken" if whole else "given up");return {**r,"status":"removed"}
+
+def main(args):
+    a=args.action
+    if a=="engines":return engines(args.models,tile=args.tile,numbers=args.precision,path=args.program,again=args.again,authorized=args.authorized)
+    if a=="env":return env(args.program,authorized=args.authorized)
+    if args.what is None:raise ValueError("Say which folder or file")
+    if a=="inventory":return inventory(args.what,args.set,game=args.game,find=args.find,to=args.csv)
+    if a=="chains":return chains(args.what,model=args.model or "pbrify-v4",edges=args.edges,tile=args.tile,engine=args.engine,program_at=args.program)
+    if a=="list":return listing(args.what,args.set)
+    if a=="prepare":
+        if not args.set:raise ValueError("Name the ID of the texture folder")
+        return prepare(args.what,args.set,out=args.out,where=kinds._pairs(args.where) or None,find=args.find,template=args.template,model=args.model,limit=args.limit,edges=args.edges,tile=args.tile,maps=args.maps,engine=args.engine,program_at=args.program,authorized=args.authorized)
+    if a=="run":return run(args.what,path=args.program,hours=args.hours,authorized=args.authorized)
+    if a=="take":return take(args.what,path=args.program,authorized=args.authorized)
+    return clean(args.what,authorized=args.authorized)

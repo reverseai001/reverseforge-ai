@@ -22,7 +22,7 @@ from .artifacts import _inside
 from .evidence import is_link,load_object
 from .largefiles import MIB
 
-BY=("category","object","map","stuff","group","scale","all");SOURCE="textures-out.json";MOST_PACKS=200;MOST_BYTES=1536*MIB;MOST_FILES=9000  # what modinstall and mod_scout take in one ZIP
+BY=("theme","category","object","map","stuff","group","scale","all");SOURCE="textures-out.json";MOST_PACKS=200;MOST_BYTES=1536*MIB;MOST_FILES=9000  # what modinstall and mod_scout take in one ZIP
 NAMES={"ground":"Chão e terrenos","sky":"Céu e nuvens","architecture":"Arquitetura","walls":"Paredes","vegetation":"Vegetação","water":"Água","characters":"Personagens","skin":"Pele, rostos e cabelos","clothes":"Roupas e armaduras","weapons":"Armas","creatures":"Criaturas","objects":"Objetos","interface":"Interface","effects":"Efeitos visuais","other":"Outros","unknown":"Não identificados",
     "color":"Cores","normal":"Normal maps","roughness":"Roughness","metallic":"Metalness","ao":"Ambient occlusion","height":"Altura","specular":"Specular","emissive":"Emissive","opacity":"Opacidade","subsurface":"Subsurface","packed":"Mapas multicanal","mask":"Máscaras",
     "stone":"Pedra","wood":"Madeira","fabric":"Tecido","metal":"Metal","hair":"Cabelo","leather":"Couro","glass":"Vidro","sand":"Areia","earth":"Terra","plant":"Plantas"}
@@ -123,6 +123,7 @@ def _wishes(rows,by,scales,custom,model,maps=None,only=None):
         if by not in BY:raise ValueError("Choose by: "+", ".join(BY))
         if maps:sets.check_rules([{"where":{"map":maps},"keep":True}])
         if by=="category":here={r["object"] or "unknown" for r in rows};one=[(i,t,{"object":v}) for i,(t,v) in CATEGORIES.items() if here&set(v)]
+        elif by=="theme":here={kinds.theme(r["path"],r["object"],json.loads(r["told"] or "{}")) for r in rows};one=[(i,t,{"theme":i}) for i,t in kinds.THEMES.items() if i in here]
         elif by in ("all","scale"):one=[("completo","Completo",{"path":"**"})]
         else:
             have=sorted({(json.loads(r["told"] or "{}").get("group") if by=="group" else r[by]) or "unknown" for r in rows});one=[(("" if by=="object" else {"map":"mapa-","stuff":"material-","group":"grupo-"}[by])+slug(NAMES.get(v,v)),NAMES.get(v,v),{by:v}) for v in have]
@@ -237,7 +238,7 @@ def build(root,ident,out,*,title=None,version="1.0.0",by="object",scales=None,cu
                         except ValueError as e:
                             if not partial or "was changed" in str(e):raise ValueError(f"{path[:200]}: {e}") from None
                             bad.append({"path":path,"why":str(e)[:200]});continue
-                        _zip(z,f["to"],b);files.append({"path":f["to"],"size":len(b),"sha256":sha(b),"from":[x["width"],x["height"]],"to":[r["width"],r["height"]],"scale":r["scale"],"method":r.get("model") or ("lanczos" if r["backend"]=="lanczos" else "x4plus"),"made_by":maker(r)["name"],"object":x["object"],"map":x["map"],"stuff":x["stuff"],"trust":{a:json.loads(x["told"]).get(a,{}).get("trust") for a in kinds.ASKS},"material":hashlib.sha256((x["material"] or path).encode()).hexdigest()[:12]});say(n,total)
+                        _zip(z,f["to"],b);files.append({"path":f["to"],"size":len(b),"sha256":sha(b),"from":[x["width"],x["height"]],"to":[r["width"],r["height"]],"scale":r["scale"],"method":r.get("model") or ("lanczos" if r["backend"]=="lanczos" else "x4plus"),"made_by":maker(r)["name"],**({"program":r["by"],"precision":r.get("precision")} if r.get("by") else {}),"object":x["object"],"map":x["map"],"stuff":x["stuff"],"trust":{a:json.loads(x["told"]).get(a,{}).get("trust") for a in kinds.ASKS},"material":hashlib.sha256((x["material"] or path).encode()).hexdigest()[:12]});say(n,total)
                     if not files:raise ValueError(f"No file of {p['id']} could be made: {bad[0]['why'] if bad else ''}")
                     lost=len(p["left"])+len(bad);m={"schema_version":1,"kind":"reverseforge-texture-pack","id":full,"series":name,"title":f"{title} — {p['title']}","version":version,"made":time.strftime("%Y-%m-%d",time.gmtime()),"game":lay["name"],"layout":lay["id"],"game_root":lay.get("root",""),"needs":lay["needs"],"part":[i,len(parts)],"partial":bool(lost),"missing":lost,"not_made":bad[:50],
                         "instead_of":sorted(everyone[q["id"]] for q in packs if p["group"] and q["group"]==p["group"] and q is not p),"clashes_with":sorted(everyone[c] for c in p["clash"] if c in everyone),"scales":sorted({f["scale"] for f in files}),"methods":_models([f for path,f in part if any(y["path"]==f["to"] for y in files)]) if bad else _models([f for _,f in part]),"files":files,"note":lay["note"],"scope":SCOPE}

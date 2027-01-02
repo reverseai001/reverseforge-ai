@@ -3,7 +3,7 @@
 const STAYS = { in_use: "Uma tarefa na fila ou em execução usa este arquivo.", pinned: "Está protegido.", date: "Está marcado para ser guardado até uma data.", task: "Uma tarefa de colaboração usa este arquivo como registro.", stored: "Já não está neste computador. A cópia guardada no armazenamento do projeto continua.", only_copy: "Foi registrado no lugar onde estava, então pode ser o único. Apague pelo Explorer, se quiser.", changed: "Foi alterado ou há arquivos seus junto. O Studio só exclui o que ele mesmo criou ou copiou.", open: "Está aberto em outro programa. Feche-o e tente de novo.", not_imported: "Faz parte de um resultado. Exclua o resultado inteiro.", missing: "Este resultado não está neste computador.", damaged: "O registro deste resultado está danificado." };
 const EXPLORER = /Win/.test(navigator.platform) ? "Mostrar no Explorer" : "Mostrar na pasta";
 const shape = f => [f.picture ? `${f.picture.width}×${f.picture.height}` : null, f.picture ? f.picture.format : (/\.([^./\\]+)$/.exec(f.path) || [, "arquivo"])[1].toUpperCase(), bytes(f.size)].filter(Boolean).join(" · ");
-const DEVICE = { gpu: "GPU", cpu: "CPU" };
+const DEVICE = { gpu: "GPU", cpu: "CPU", chaiNNer: "chaiNNer" };
 const worked = u => u && u.runs.length ? [...new Set(u.runs.map(r => r.device ? DEVICE[r.device] + (r.name ? " · " + r.name : "") : "não registrado"))].join(" e ") : null;
 
 // What was asked for, in words. What has no effect with this method is left out; the log keeps the names of the engine.
