@@ -138,6 +138,11 @@ jobs:
           $r = powershell -NoProfile -ExecutionPolicy Bypass -File scripts\produzir.ps1 -Projeto "$lab\producao" -Texturas "$lab\texturas" -Saida "$lab\lotes" -Pacote "$lab\own.vbf" -Primeiro 12 -Buscar "**" -Python $py -SoInventario; if ($LASTEXITCODE) { $r; exit 1 }
           $r | Select-Object -First 30
           if (-not ($r -match "^dinov2-small: 0 figuras novas, [1-9]") -or -not ($r -match "modelo de cor: 0$") -or -not (Test-Path "$lab\lotes\antes-*.csv")) { Write-Host "the knowledge did not arrive"; exit 1 }
+          # Where the time goes: only that it works here, no speed. It reads the store that was just written, and must not change it.
+          $db = "$HOME\ReverseForge\texture-vectors\eyes.db"; $was = (Get-FileHash $db).Hash
+          python scripts/bench-eyes.py "$lab\own.vbf" --out "$lab\olhos" --textures 24 --eye dinov2-small --device cpu --threads 2 --anyway; if ($LASTEXITCODE) { exit 1 }
+          $b = Get-Content -Raw "$lab\olhos\medida.json" | ConvertFrom-Json; $q = $b.once_gives_the_same_vectors."dinov2-small"
+          if ($was -ne (Get-FileHash $db).Hash -or -not $q.same_pictures -or $q.cosine_least -lt 0.999 -or -not $b.your_real_passes) { $b; exit 1 }
           exit 0
 
   # The model with words (Qwen3-VL 4B, Apache-2.0) in llama.cpp, got and driven by the code of the engine, on public pictures. 3 GB, so only when asked for.

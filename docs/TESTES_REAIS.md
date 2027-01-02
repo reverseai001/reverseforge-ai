@@ -815,6 +815,8 @@ $v = @{ Projeto = "C:\ReverseAI\FF12-Lab\visao"; Saida = "C:\ReverseAI\FF12-Lab\
 **Em seguida:** a [6x](#6x-o-primeiro-lote-real-2x-branch-claudeadvanced-engine-a), que usa o que foi aprendido aqui.
 **Para desfazer:** apague `FF12-Lab\visao` e `FF12-Lab\validacao`. Os modelos ficam na pasta de modelos do ReverseForge; os vetores, em `$HOME\ReverseForge\texture-vectors`.
 
+**Resultado da primeira rodada (dono, 02/01/2027):** concluída no FFXII real. 2.099 modelos lidos, 33.792 texturas medidas, 9.128 imagens vistas por DINOv2 e DINOv3 na RTX 5070 ([BENCHMARK 52](BENCHMARK.md)). 60 figuras representam 3.721 das 10.018 texturas sem resposta. **Não repita.** Falta a parte 2 (rotular) e a 3 (segunda rodada). O acerto ainda não foi medido.
+
 ## 6x. O primeiro lote real 2x (branch `claude/advanced-engine-a`)
 Depois da [6w](#6w-o-reconhecimento-medido-no-seu-jogo-branch-claudeadvanced-engine-a), com a linha “Mapas que iriam por engano para um modelo de cor” em 0. O plano maior é o [PR #80](https://github.com/reverseai001/reverseforge-ai/pull/80), fase B. O jogo só é lido.
 
@@ -1060,3 +1062,16 @@ Nada disso é automático; você decide.
 - **Studio:** Aplicativos instalados, no Windows. Seus projetos ficam.
 - **RTX:** a pasta `ReverseForge` do seu usuário tem o ambiente da placa (`venv`) e os modelos (`models`); o deste roteiro é `venv-texturas`. Ela também tem a lista de projetos, as contas do Studio (`agents`) e o que mais você instalou, então não apague a pasta inteira.
 - **Drive:** as pastas dos pilotos podem ir para a lixeira pelo site do Drive. `drive-disconnect --allow-network` desconecta sem apagar nada.
+
+## 6y. Onde vai o tempo do reconhecimento (opcional, branch `claude/advanced-engine-a`)
+Não atrasa a 6w nem a 6x: faça quando o computador estiver livre. Mede leitura, decodificação, preparo, modelo e armazenamento em 1.500 texturas espalhadas pelo pacote. Só lê o pacote e o `eyes.db`; o armazenamento é medido em um arquivo temporário. Recusa-se a começar se a placa estiver ocupada ou se o `eyes.db` foi escrito há menos de dois minutos.
+```powershell
+$py = "C:\ReverseAI\FF12-Lab\gpu-env\Scripts\python.exe"
+& $py scripts\bench-eyes.py "C:\Program Files (x86)\Steam\steamapps\common\FINAL FANTASY XII THE ZODIAC AGE\FFXII_TZA.vbf" --out C:\ReverseAI\FF12-Lab\medida-olhos --precisions
+```
+- `--precisions` também compara FP32, FP16 e BF16 com 8, 16, 32, 64 e 128 imagens por vez. Com `--labels C:\ReverseAI\FF12-Lab\validacao\amostra`, depois de rotular, diz quantos materiais cada precisão acerta.
+- Use o mesmo Python da 6w. Nada é instalado.
+
+**Mande** `medida.json`: só tem números, sem nomes do jogo. Ele traz também os tempos que a sua 6w já anotou (`your_real_passes`).
+**O que decide:** a leitura única (`texture_fast`) só entra no motor se for pelo menos 1,5 vez mais rápida no seu computador, com os mesmos vetores (cosseno mínimo de 0,999 e as mesmas imagens). Outra precisão só entra se não mudar resposta nenhuma dos exemplos públicos.
+**Para desfazer:** apague `FF12-Lab\medida-olhos`.

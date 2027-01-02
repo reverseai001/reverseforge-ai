@@ -1103,3 +1103,43 @@ Texto integral:
 > Nossa prioridade agora é validar, produzir e obter o primeiro pacote funcional.
 >
 > Aguarde meus resultados reais antes de alterar novamente o classificador.
+
+
+# Pedido do dono de 02/01/2027: otimizar o reconhecimento na RTX 5070, sem mexer no classificador
+Texto integral:
+
+> A etapa 6w já está rodando no meu computador, com DINOv2 e DINOv3 instalados, 2.099 modelos lidos e 33.792 texturas encontradas.
+> Quero que investigue a otimização do reconhecimento visual para minha RTX 5070 Blackwell de 12 GB.
+> Verifique:
+>
+> * Se DINOv2, DINOv3 e SigLIP 2 estão efetivamente utilizando CUDA e Tensor Cores.
+> * Inferência em BF16 e FP16, comparada com FP32.
+> * Processamento em batches adaptativos de 8, 16, 32 e 64 imagens, respeitando a VRAM disponível.
+> * Exportação ONNX e compatibilidade com TensorRT.
+> * ONNX Runtime CUDA como alternativa.
+> * Paralelização da leitura, descompressão e preparação das texturas.
+> * Reutilização dos embeddings e deduplicação por conteúdo.
+> * Carregamento dos modelos uma única vez por sessão.
+> * Separação das métricas de leitura, decodificação, pré-processamento e inferência.
+>
+> Prepare um benchmark reproduzível para minha GPU, medindo texturas por segundo, VRAM, tempo de inicialização e impacto na precisão do reconhecimento.
+> Não torne TensorRT obrigatório. Se PyTorch for mais eficiente, mantenha-o como padrão.
+> Não altere o classificador nem invalide os caches da etapa 6w que estou executando. Desenvolva as otimizações separadamente, preservando a compatibilidade com outros jogos e engines.
+> Não considere testes simulados na VM como comprovação de desempenho na RTX 5070.
+
+**No mesmo dia, com os resultados da primeira rodada (vale sobre o pedido acima no que toca a TensorRT):**
+
+> Primeira rodada da etapa 6w concluída com sucesso no FFXII real.
+> Resultados:
+>
+> * 2.099 modelos lidos.
+> * 33.792 texturas analisadas na etapa de pixels.
+> * DINOv2 Small: 9.128 imagens, 1.206,8 imagens/s, batch 128, pico de 366 MB de VRAM.
+> * DINOv3 Small: 9.128 imagens, 1.289,2 imagens/s, batch 128, pico de 298 MB de VRAM.
+> * Ambos reportaram execução na NVIDIA RTX 5070.
+> * PyTorch 2.9.1+cu128, CUDA True.
+> * 60 imagens representam 3.721 das 10.018 texturas sem resposta.
+>
+> A suspeita anterior de execução pela CPU não se confirmou. Registre esses benchmarks reais na documentação.
+> Não priorize TensorRT para o reconhecimento visual neste momento, pois a inferência já está muito rápida. Investigue separadamente os tempos de leitura, decodificação, preparação, inferência e armazenamento.
+> Preserve os caches e resultados. Vamos agora rotular as amostras, medir a precisão e ensinar o classificador antes da produção do primeiro lote real.

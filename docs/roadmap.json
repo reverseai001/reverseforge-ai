@@ -4530,13 +4530,32 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "texture_eyes.py, texture_vectors.py, texture_vision.py. Each picture is seen once, by its hash, and the vectors are kept for every project. Used by inventory, sort, sample, recipe, produzir.ps1 and MCP. Never says the map; what disagrees is kept. Real DINOv2 small on hosted Windows. Measured on 2,889 public textures (BENCHMARK 50). Open: RTX 5070, FFXII. DINOv2 small is the default; DINOv3 small carries the word for a thing.",
+      "note": "texture_eyes.py, texture_vectors.py, texture_vision.py. Each picture is seen once, by its hash, and the vectors are kept for every project. Used by inventory, sort, sample, recipe, produzir.ps1 and MCP. Never says the map; what disagrees is kept. Real DINOv2 small on hosted Windows. Measured on 2,889 public textures (BENCHMARK 50). Owner's RTX 5070, FFXII: 1,207 and 1,289 pictures/s (52). Open: how right. DINOv2 small is the default; DINOv3 small carries the word for a thing.",
       "proof": "partial",
       "accept": "On the owner's FFXII the looked answers are right in at least 90 of 100 labelled textures, or they stay off; speed and memory of the RTX 5070 are known (TESTES_REAIS 6w).",
       "evidence": [
         "implemented",
         "own_files",
         "public_files"
+      ]
+    },
+    {
+      "id": "texture-vision-stages",
+      "title": "Where the time of looking at textures goes, and one reading for all models",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-vision-eyes"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "RTX 5070 (owner, 2027-01-02): 1,207 and 1,289 pictures/s, 366 and 298 MB; the models take some 7 s for the whole game, so TensorRT stays out. scripts/bench-eyes.py tells reading, decoding, making ready, model and store apart (TESTES_REAIS 6y, optional). texture_fast.py is written and outside the flow until that is measured.",
+      "proof": "partial",
+      "accept": "On the owner's computer one reading is at least 1.5 times as fast, with the same pictures and a least cosine of 0.999. Only then it goes into texture_vision, with the same key of the vectors and no changed answer.",
+      "evidence": [
+        "implemented",
+        "own_files"
       ]
     },
     {

@@ -1078,7 +1078,7 @@ Pedido T do dono ([DIRETRIZES.md](DIRETRIZES.md)). Uso, regras e limites: [RECON
 - **Testes automáticos:** `tests/test_texture_vision.py`, e a validação de duas rodadas com o DINOv2 real no Windows do GitHub, com um pacote nosso.
 - **Benchmarks públicos:** BENCHMARK 50 e 51, só no processador.
 - **Achados pelos ensaios:** um segundo modelo calava os rótulos do primeiro; um material sem exemplo virava o mais parecido; limites de um autor só não valiam em um jogo; a pergunta antes da imagem piorava o Qwen3-VL. Corrigidos.
-- **Não validado:** nada rodou na RTX 5070 nem no FFXII. Etapa 6w de [TESTES_REAIS.md](TESTES_REAIS.md).
+- **Não validado naquele momento:** nada tinha rodado na RTX 5070 nem no FFXII. Etapa 6w de [TESTES_REAIS.md](TESTES_REAIS.md); a primeira rodada está abaixo.
 
 ## Da validação ao primeiro lote (02/01/2027, branch `claude/advanced-engine-a`)
 Pedido U do dono. Roteiro: etapa 6x de [TESTES_REAIS.md](TESTES_REAIS.md). O classificador não foi alterado.
@@ -1100,3 +1100,10 @@ Pedido U do dono. Roteiro: etapa 6x de [TESTES_REAIS.md](TESTES_REAIS.md). O cla
 - **PyTorch é o padrão.** `chainner speed` separa carga, início, cálculo e gravação, e mede lotes; `--engine auto` escolhe por modelo só com medição deste computador.
 - **Medido pelo dono na RTX 5070:** uma engine do PBRify V4 em BF16 compilada em 18 min 31 s (81,1 MiB). Uma imagem de 256×256: 11 s no TensorRT, cerca de 1 s no PyTorch.
 - **Não validado:** a diferença em números dessa engine, a precisão que ela usa, o tempo em lote, um lote do FFXII e o jogo. Etapa 6v de [TESTES_REAIS.md](TESTES_REAIS.md).
+
+## 02/01/2027 — primeira rodada da 6w no FFXII real, e o tempo por etapa
+- **Medido pelo dono na RTX 5070:** DINOv2 small, 9.128 imagens a 1.206,8 por segundo, pico de 366 MB; DINOv3 small, 1.289,2 por segundo, 298 MB; lote 128, PyTorch 2.9.1+cu128 ([BENCHMARK 52](BENCHMARK.md)). O acerto ainda não foi medido: faltam os rótulos.
+- **Decisão do dono:** TensorRT não é prioridade no reconhecimento. PyTorch fica.
+- **Novo, fora do fluxo:** `scripts/bench-eyes.py` separa leitura, decodificação, preparo, modelo e armazenamento; `texture_fast.py` lê cada textura uma vez para todos os modelos. Só testado no processador da VM. Etapa 6y, opcional.
+- **Corrigido:** um lote interrompido depois do primeiro resultado e antes do primeiro checkpoint apagava e refazia o que estava pronto.
+- **Não mudou:** classificador, modelos, `eyes.db` e a chave dos vetores.

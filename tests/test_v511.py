@@ -62,6 +62,17 @@ class RunTests(unittest.TestCase):
         k=self.begin()["jobs"][0];spec=jobs.Queue(self.root).show(k)["spec"];base=jobs.folder(self.root,k);base.mkdir(parents=True);from reverseforge import upscale as u
         with patch.object(u,"enlarge_file",side_effect=AssertionError("done twice")):m.run(worker.Context(self.root,base,spec))
         self.assertEqual(9,json.loads((base/"work/out/summary.json").read_text())["ready"])
+    def test_an_end_before_the_first_word_costs_no_result(self):
+        """The computer goes off after the first results were written and before the checkpoint was."""
+        from reverseforge import upscale as u
+        self.classic();j=self.begin()["jobs"][0];spec=jobs.Queue(self.root).show(j)["spec"];base=jobs.folder(self.root,j);base.mkdir(parents=True);ctx=worker.Context(self.root,base,spec);save=ctx.save
+        def off(*a):
+            if (ctx.out/m.ROWS).is_file() and m._lines(ctx.out/m.ROWS):raise KeyboardInterrupt
+            save(*a)
+        ctx.save=off
+        with self.assertRaises(KeyboardInterrupt):m.run(ctx)
+        ready=m._lines(ctx.out/m.ROWS);at=[ctx.out/"files"/r["to"][0] for r in ready if not r.get("problem")];was=[(p.read_bytes(),p.stat().st_mtime_ns) for p in at];self.assertTrue(at)
+        again=worker.Context(self.root,base,spec);self.assertEqual(was,[(p.read_bytes(),p.stat().st_mtime_ns) for p in at]);m.run(again);self.assertEqual(was,[(p.read_bytes(),p.stat().st_mtime_ns) for p in at]);self.assertEqual(ready,m._lines(again.out/m.ROWS)[:len(ready)])
     def test_a_full_disk_or_a_missing_folder_stops_the_job_and_not_the_texture(self):
         self.classic();j=self.begin()["jobs"][0];spec=jobs.Queue(self.root).show(j)["spec"];base=jobs.folder(self.root,j);base.mkdir(parents=True);from reverseforge import upscale as u
         with patch.object(u,"enlarge_file",side_effect=OSError(28,"full")),self.assertRaisesRegex(OSError,"No space left"):m.run(worker.Context(self.root,base,spec))

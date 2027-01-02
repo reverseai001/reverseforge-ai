@@ -123,10 +123,10 @@ Nenhum peso está no repositório. Cada arquivo tem versão e SHA-256 fixos. Os 
 | Hashes, finais, grupos, tabelas e materiais do pacote | Sim | Sim, arquivos próprios | Não se aplica | Não |
 | Um só classificador, também com modelos visuais | Sim | Sim | Não se aplica | Não |
 | Amostra e precisão | Sim | Sim | Não se aplica | **Não: depende dos seus rótulos** |
-| DINOv2, DINOv3 e SigLIP 2 | Sim | Sim, com um modelo de mentira; DINOv2 small real no Windows hospedado | Sim, no processador ([BENCHMARK.md](BENCHMARK.md), 50) | Não |
+| DINOv2, DINOv3 e SigLIP 2 | Sim | Sim, com um modelo de mentira; DINOv2 small real no Windows hospedado | Sim, no processador ([BENCHMARK.md](BENCHMARK.md), 50) | DINOv2 e DINOv3 small rodaram em 9.128 imagens (52). **O acerto não foi medido** |
 | Vetores guardados, retomada e repetidas | Sim | Sim | Não se aplica | Não |
 | Aprender com poucas figuras | Sim | Sim | Sim | Não |
 | Qwen3-VL | Sim | Sim, com um servidor de mentira | Sim, o 4B real, no processador (51): só sugere | Não |
-| Memória e velocidade na placa | Sim: FP16, lote que diminui se faltar memória, um modelo por vez | Só a lógica | Não | **Não: nenhum número daqui vale para a RTX 5070** |
+| Memória e velocidade na placa | Sim: FP16, lote que diminui se faltar memória, um modelo por vez | Só a lógica | Não | Sim: 1.207 e 1.289 imagens por segundo, pico de 366 e 298 MB (52). Falta o tempo das outras etapas (6y) |
 
 Os testes automáticos provam que as peças trabalham juntas. Só a sequência 6w, em [TESTES_REAIS.md](TESTES_REAIS.md), diz quanto disso acerta no seu jogo.

@@ -1570,7 +1570,7 @@ Todas as tabelas usam 128 pixels em BC1, como em um jogo antigo. Cobertura / ace
 
 **Escolha:** DINOv2 small é o padrão. O base tem quatro vezes o tamanho, metade da velocidade, e cobre menos objetos. O DINOv3 small, se a pessoa aceitar a licença, leva a palavra de objeto, com 5 a 8 pontos a mais de cobertura e o mesmo acerto. Em material ele não trouxe ganho, e os exemplos públicos dele, usados nesta medida, não são distribuídos: no motor, ele só leva material ao que é quase igual.
 
-**Velocidade no processador** (4 núcleos, com outros trabalhos rodando): de 2,4 a 6,6 figuras por segundo. Memória da placa e velocidade na RTX 5070: **não medidas**.
+**Velocidade no processador** (4 núcleos, com outros trabalhos rodando): de 2,4 a 6,6 figuras por segundo. Memória da placa e velocidade na RTX 5070: seção 52.
 
 **Limites desta medida:**
 - As regras de propagação foram escolhidas olhando o Poly Haven e o 0 A.D. Os números de "30 figuras" são, portanto, um pouco otimistas.
@@ -1592,3 +1592,27 @@ Q4_K_M no llama.cpp b13895, no processador do GitHub ([execução](https://githu
 - Na primeira medida, com 99 figuras e a pergunta antes da imagem, o acerto em material foi de 42%. A forma da pergunta foi então comparada em 36 figuras do ambientCG, que não medem: pergunta primeiro, 15 de 23; imagem primeiro, 17 de 21; descrever antes, 16 de 21.
 - 24 segundos por figura no Linux, sem placa.
 - **Limites:** o 8B não foi medido. Nenhum tempo ou memória vale para a RTX 5070.
+
+## 52. Reconhecimento visual na RTX 5070, no FFXII real
+Medido pelo dono em 02/01/2027, na primeira rodada da [6w](TESTES_REAIS.md). PyTorch 2.9.1+cu128, CUDA disponível, os dois modelos na NVIDIA RTX 5070, em FP16 (o que `texture_eyes.Eye` usa em qualquer placa).
+
+| Modelo | Imagens | Imagens por segundo | Lote | Pico na placa |
+| --- | ---: | ---: | ---: | ---: |
+| DINOv2 small | 9.128 | 1.206,8 | 128 | 366 MB |
+| DINOv3 small | 9.128 | 1.289,2 | 128 | 298 MB |
+
+- 2.099 modelos 3D do jogo lidos, 33.792 texturas na etapa de pixels, 9.128 imagens diferentes para os modelos visuais.
+- 60 figuras escolhidas representam 3.721 das 10.018 texturas sem resposta (37%).
+- **Conta feita com esses números:** o modelo trabalha cerca de 7,6 s (DINOv2) e 7,1 s (DINOv3) em todo o jogo. A velocidade conta só `Eye.see`: normalização, envio à placa, cálculo e volta. Leitura, decodificação, preparo e armazenamento ficam fora dela.
+- **Decisão:** PyTorch continua. TensorRT e ONNX Runtime não entram no reconhecimento: mesmo um cálculo instantâneo pouparia uns 15 s.
+- **Ainda não medido:** o tempo de cada outra etapa (6y), FP32 e BF16, e o **acerto**, que depende dos rótulos. Velocidade não diz nada sobre precisão.
+
+**O que se sabe das outras etapas vem só da VM** (4 núcleos, processador, BC3 próprio, milissegundos por textura) e serve para saber onde procurar, não como desempenho do computador do dono:
+
+| Lado | Abrir o `.phyre` | SHA-256 | Medir pixels (`_facts`) | Decodificar | Preparar |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 256 | 0,2 | 0,2 | 20,1 | 1,0 | 2,0 |
+| 512 | 0,2 | 0,8 | 20,2 | 2,8 | 4,6 |
+| 1024 | 0,6 | 3,1 | 35,0 | 10,5 | 7,9 |
+
+O suspeito é a medida dos pixels, feita no processador uma vez por textura. Também se vê no código que cada modelo lê e decodifica de novo as mesmas imagens, na ordem do SHA-256. `reverseforge/texture_fast.py` lê uma vez para todos; na VM deu os mesmos vetores (cosseno 1,0 em 43 imagens). O motor ainda não o usa.

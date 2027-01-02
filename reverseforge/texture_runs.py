@@ -486,6 +486,7 @@ def run(ctx):
     def remember_at(i):old["at"]=i;ctx.save({"done":done,"at":i,**limit.state()},done,n)
     def write(v):
         with log.open("a",encoding="utf-8",newline="\n") as f:f.writelines(json.dumps(r,ensure_ascii=False)+"\n" for r in v);f.flush();os.fsync(f.fileno())
+    if ctx.checkpoint is None:remember(done)  # without one, the next attempt throws away what this one finishes before its first word
     print(f"start: {done} of {n} are ready",flush=True)
     while done<n:
         held=None
