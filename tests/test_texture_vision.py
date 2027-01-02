@@ -131,6 +131,9 @@ class Package(Eyes):
     def test_few_words_reach_the_package(self):
         vision.look_package(self.game,game="ffxii");r=vision.pick(self.game,None,self.base/"f",count=1,root=self.root,game="ffxii",authorized=True);self.assertEqual(4,r["chosen_from"]["pictures_they_stand_for"]);p=self.base/"f"/sample.TABLE;t=p.read_text(encoding="utf-8-sig").splitlines();p.write_text(t[0]+"\n1;folha-01.png;;Metal;;;\n",encoding="utf-8-sig")
         r=vision.teach(self.base/"f",package=self.game,authorized=True);self.assertEqual(1,r["named"]["textures"]);self.assertEqual(["Metal"]*4,[self.rows()[f"thing_{i:02}"]["material"] for i in range(4)]);self.assertGreater(r["answered_now"]["stuff"],r["answered_before"]["stuff"]+2)
+    def test_a_first_batch_can_be_taken_by_the_names_that_the_inventory_gives(self):
+        from reverseforge import modpacks
+        names=[r["caminho"] for r in self.rows().values()][:2];self.assertTrue(all(n.endswith(".dds") for n in names));self.assertEqual(2,modpacks.take(self.game,self.base/"t",find=names,authorized=True)["textures"])
     def test_what_was_taught_while_measuring_is_used_by_another_project(self):
         """From step 6w to the first batch: another project, another folder, the same knowledge. Nothing is looked at or read twice."""
         from reverseforge import memory,modpacks,projects,texture_proof

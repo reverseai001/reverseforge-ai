@@ -36,10 +36,10 @@ sha=lambda b:hashlib.sha256(b).hexdigest()
 # ---- out of a package
 
 def _textures(pack,find):
-    """(row, path as .dds) of every texture that a pattern takes."""
+    """(row, path as .dds) of every texture that a pattern takes. The pattern may name it as the package does (.dds.phyre) or as every list of the engine does (.dds)."""
     for r in pack.rows:
         p,odd=inside._clean(r["path"]);low=p.lower();end=next((e for e in (".dds.phyre",".xbm",".dds") if low.endswith(e)),None)
-        if end and not odd and not r["problem"] and (not find or any(kinds.fits(p,g) for g in find)):yield r,p[:-len(end)]+".dds"
+        if end and not odd and not r["problem"] and (not find or any(kinds.fits(p,g) or kinds.fits(p[:-len(end)]+".dds",g) for g in find)):yield r,p[:-len(end)]+".dds"
 def take(package,folder,*,find=None,only=None,authorized,most=sets.MOST,say=lambda n,of:None):
     if not authorized:raise ValueError("Explicit authorization required")
     package=Path(package);folder=Path(folder)

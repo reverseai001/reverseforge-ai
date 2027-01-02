@@ -70,9 +70,9 @@ if ($SoInventario) {
   # O que o plano faria, antes de gastar a placa: quem vai para qual modelo, e o que fica como no original.
   $q = rf @("texture-set","plan",$Projeto,$t); $errados = 0
   foreach ($g in $q.groups) {
-    $mapas = @($g.maps.PSObject.Properties | ForEach-Object { "$($_.Value) $($_.Name)" }) -join ", "
+    $quais = @($g.maps.PSObject.Properties | ForEach-Object { "$($_.Value) $($_.Name)" }) -join ", "
     if ($g.backend -ne "lanczos") { foreach ($m in $g.maps.PSObject.Properties) { if (@("color","emissive") -notcontains $m.Name) { $errados += $m.Value } } }
-    Write-Host "PLANO    $(if ($g.model) { $g.model } else { 'sem modelo' }): $($g.files) texturas ($mapas)"
+    Write-Host "PLANO    $(if ($g.model) { $g.model } else { 'sem modelo' }): $($g.files) texturas ($quais)"
   }
   foreach ($g in $q.left_out) { Write-Host "ORIGINAL $($g.files) texturas: $($g.why)" }
   Write-Host "Mapas que nao sao cor e iriam para um modelo de cor: $errados"

@@ -44,6 +44,16 @@ class Chain(unittest.TestCase):
             with patch("reverseforge.chainner.QUIET",(1,300)):begun=time.monotonic();self.assertIn("error inside",ch._go(found,"a.chn",log,40));self.assertLess(time.monotonic()-begun,15)
             code("import time;time.sleep(60)");self.assertIn("longest time",ch._go(found,"a.chn",log,1))
 
+class Scripts(unittest.TestCase):
+    def test_no_variable_of_a_script_takes_the_place_of_what_the_person_said(self):
+        """It happened twice: PowerShell does not tell $onde from $Onde, so a helper variable wiped out a parameter."""
+        import re
+        for p in sorted((Path(__file__).parents[1]/"scripts").glob("*.ps1")):
+            s=p.read_text(encoding="utf-8-sig")
+            if not (m:=re.search(r"^param\($(.*?)^\)$",s,re.M|re.S)):continue
+            said=set(re.findall(r"\]\s*\$(\w+)",m[1]));low={x.lower():x for x in said};body=s[m.end():]
+            used=set(re.findall(r"\$(\w+)\s*\+?=(?!=)",body))|set(re.findall(r"foreach\s*\(\$(\w+)\s+in",body));self.assertEqual([],sorted(x for x in used if x.lower() in low and x not in said),p.name)
+
 class Themes(unittest.TestCase):
     def test_every_texture_has_one(self):
         t=lambda p:(x:=kinds.tell(p,game="ffxii")) and kinds.theme(p,x["object"]["value"],{"object":x["object"],"group":x["group"]});a="gamedata/d3d11/artdata/"
