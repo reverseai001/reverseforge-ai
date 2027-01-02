@@ -41,7 +41,7 @@ function ruleDialog(nets, { where = {}, rule = {}, fixed } = {}) {
     const r = what.value === "keep" ? { keep: true } : { ...(what.value === "models" ? { models: v, ...(rule.alternatives && !goal.value && String(rule.models) === String(v) ? { alternatives: rule.alternatives } : {}) } : what.value === "none" ? { model: "none" } : {}), ...(scale.value ? { scale: +scale.value } : {}), ...(goal.value ? { goal: goal.value } : {}) };
     close({ where: w, rule: { ...r, ...(note.value.trim() ? { note: note.value.trim() } : {}) } });
   }, "primary"))]);
-  return d.answer;
+  d.el.addEventListener("change", () => { bad.hidden = true; }); return d.answer;
 }
 
 // Profiles: choose, copy, change, take away. current is the one of this folder; use(id) puts one into its plan.
@@ -84,7 +84,7 @@ async function modelsDialog() {
 
 // What each texture shows, what it is made of and which map it is: three answers, each with its reason, and each open to a correction.
 function sortDialog({ call, small, rule, test }) {
-  const rows = h("div"), count = h("p.note", { role: "status" }), bulk = h("div.line.bulk"), top = h("div.line"), head = h("div.line"), more = button("Mostrar mais", null, () => page(), "small"), picked = new Set(), pick = {}; let offset = 0, mine = 0, wait = 0;
+  const rows = h("div"), count = h("p.note", { role: "status" }), bulk = h("div.line.bulk"), top = h("div.line"), head = h("div.line.by"), more = button("Mostrar mais", null, () => page(), "small"), picked = new Set(), pick = {}; let offset = 0, mine = 0, wait = 0;
   const find = h("input", { type: "search", maxLength: 200, placeholder: "Procurar por nome ou pasta", "aria-label": "Procurar texturas", oninput: () => { clearTimeout(wait); wait = setTimeout(again, 250); } }), together = h("input", { type: "checkbox", checked: true }), again = () => { offset = 0; picked.clear(); return page(); };
   // The other maps of a material may have changed too, so what is shown is read again.
   const same = async () => { const r = await call("sorted", { ...which(), limit: Math.min(200, Math.max(40, rows.children.length)) }); rows.replaceChildren(...r.files.map(one)); offset = r.next_offset || 0; more.hidden = !r.next_offset; count.textContent = textures(r.total); };
