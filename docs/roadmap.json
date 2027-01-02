@@ -4510,9 +4510,9 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Command chainner. Five templates, run by the real chaiNNer 0.26.1 on a processor (workflow job chainner). One batch at a time; model, hash and settings in lote.json; wrong size, lost alpha, another picture or another model is refused. Open: the owner's card, a real FFXII batch, and a pack seen in the game.",
+      "note": "Command chainner; chainner go and scripts/produzir.ps1 do the whole sequence, stop and go on, and name what is missing. Run by the real chaiNNer 0.26.1 on a processor, Linux and Windows (workflow job chainner). A chain can be changed in the window. Open: the owner's card, a first FFXII batch, and a pack seen in the game.",
       "proof": "partial",
-      "accept": "Step 6v: CHAINNER_OK on the owner's computer, one batch of FFXII taken back whole, and one pack of it seen in the game.",
+      "accept": "Step 6v: produzir.ps1 on the owner's computer ends as finished with a batch of FFXII, and one pack of it is seen in the game.",
       "evidence": [
         "implemented",
         "own_files"
@@ -4520,7 +4520,7 @@
     },
     {
       "id": "chainner-tensorrt",
-      "title": "TensorRT engines of the four models: made once, compared with fp32, used for all batches",
+      "title": "TensorRT as an option beside PyTorch: engines made here or by the person, compared with fp32, timed",
       "area": "mods",
       "priority": 1,
       "depends": [
@@ -4529,9 +4529,9 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "bf16 for DAT2 at 256, fp16 for SPAN and ESRGAN at 512. ONNX of a fixed size equals PyTorch (BENCHMARK 47). An engine is refused when its picture is too far from fp32, or for another card or version. Only stand-ins were tried: no runner has an NVIDIA card. Open: building, time, memory and picture on the RTX 5070.",
+      "note": "PyTorch is the default. adopt compares an engine of the person with fp32, also tiles and seams; speed times stages and batches; auto takes the faster one. Tried with stand-ins only. Owner, RTX 5070: built PBRify V4 bf16 in 18 min 31 s; one picture of 256 took 11 s, PyTorch about 1 s. Open: its difference, its real precision, batches.",
       "proof": "partial",
-      "accept": "chainner engines on the RTX 5070 gives each of the four models a state with time, memory and difference, and a batch runs with an engine that is ready.",
+      "accept": "On the RTX 5070 chainner adopt gives the owner's engine a state with its difference, and chainner speed says which way is faster in a batch.",
       "evidence": [
         "implemented",
         "own_files"

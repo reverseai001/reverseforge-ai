@@ -932,3 +932,39 @@ Guardado palavra por palavra; só a marcação das listas mudou. Vale como diret
 >
 > Não precisamos repetir os benchmarks de seleção artística das IAs. Precisamos apenas validar a aceleração e preparar o fluxo definitivo de produção 2x.
 > Priorize a integração com a implementação atual, sem criar novas interfaces ou aumentar desnecessariamente o escopo do projeto.
+
+# Pedido do dono de 02/01/2027: a primeira engine da RTX 5070 e a sequência inteira
+
+> A primeira compilação real do TensorRT na minha RTX 5070 foi bem-sucedida.
+> Engine: C:\ReverseAI\FF12-Lab\models\TensorRT\4x-PBRify_UpscalerV4_BF16_RTX5070_256.engine
+> Configuração: PBRify Upscaler V4, ONNX FP32 opset 14, TensorRT BF16, resolução fixa 256x256, workspace 4 GB, Blackwell SM 120.
+> Compilação: aproximadamente 18 minutos e 31 segundos. Arquivo final: 81,1 MiB.
+> O TensorRT emitiu avisos de clipping de constantes durante a conversão BF16, mas finalizou a compilação.
+> Acrescente à integração existente:
+>
+> * Importação e registro de engines TensorRT previamente compiladas pelo usuário.
+> * Validação de compatibilidade e comparação com o modelo original em FP32 antes de aprovar a engine importada.
+> * Reutilização das engines aprovadas sem recompilação desnecessária.
+> * Validação de tiles, bordas e emendas.
+> * Automação local das etapas inventory, prepare, run, take e clean, com possibilidade de executar uma sequência inteira pelo PowerShell.
+> * Registro do progresso, tempo, erros e arquivos faltantes.
+> * Limpeza controlada dos temporários, sem duplicar modelos ou apagar originais.
+>
+> Mantenha a possibilidade de abrir e ajustar as chains manualmente no chaiNNer.
+> O processamento definitivo será realizado localmente na minha RTX 5070. Sua VM deve servir para desenvolvimento e validação da automação, não para processar as texturas do jogo.
+> Não desenvolva novas telas do Studio. Priorize a produção do primeiro lote de texturas 2x do FFXII. Atualize a documentação e o roadmap, distinguindo implementação, teste automatizado e validação efetiva na minha GPU.
+
+# Resultado do dono de 02/01/2027: TensorRT não é obrigatório
+
+> Novo resultado real na RTX 5070:
+> PBRify Upscaler V4, entrada RGB 256x256, upscale nativo 4x seguido de redução Area (Box) para 2x:
+>
+> * TensorRT BF16, tile 256: 11 segundos em duas execuções.
+> * PyTorch, tile automático: aproximadamente 1 segundo.
+> * PyTorch, tile 256: aproximadamente 1 segundo.
+>
+> As imagens são visualmente muito semelhantes. A equivalência numérica e a precisão efetivamente utilizada ainda precisam ser verificadas.
+> Portanto, não torne TensorRT obrigatório. Mantenha ambos os backends e permita escolher o mais eficiente por modelo.
+> Na validação automatizada, separe carregamento, inicialização, inferência e salvamento. Compare também o desempenho em lote, com aquecimento da GPU, mesmas imagens, mesmos tiles e mesma redução final.
+> Reutilize a engine já compilada. Não repita benchmarks de seleção artística dos modelos nem crie arquivos temporários desnecessários.
+> Registre esse resultado na documentação e continue priorizando a automação da produção de texturas 2x do FFXII.

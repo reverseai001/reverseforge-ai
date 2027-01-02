@@ -1067,10 +1067,14 @@ Referência: [issue #78](https://github.com/reverseai001/reverseforge-ai/issues/
 - **Não validado:** nada deste pedido rodou na RTX 5070 nem em um jogo. Um lote pausado na placa, o `venv-texturas` do dono e o VBF do FFXII esperam a etapa 6u de [TESTES_REAIS.md](TESTES_REAIS.md).
 
 ## ReverseForge + chaiNNer, mods de textura 2x (02/01/2027, branch `claude/advanced-engine-a`, sem número de versão novo)
-- Pedidos N e O do dono ([DIRETRIZES.md](DIRETRIZES.md)). Uso, ambiente e limites: [CHAINNER.md](CHAINNER.md). Comando novo: `chainner`. Nenhuma tela.
+- Pedidos do dono de 02/01/2027 ([DIRETRIZES.md](DIRETRIZES.md)). Uso, ambiente e limites: [CHAINNER.md](CHAINNER.md). Comando novo: `chainner`. Nenhuma tela.
 - **Precisão:** `fp32`, `fp16` e `bf16` pelo nome. A volta automática para `fp32` saiu: números inválidos viram o problema daquela textura, e cada resultado diz a precisão usada.
 - **Lotes:** uma categoria de chain e um modelo por vez, só 2x, com modelo, hash, configuração e resultado em `lote.json`. O que volta é conferido antes de virar resultado do projeto.
 - **TensorRT:** cada modelo convertido uma vez, comparado com FP32 e reutilizado. Um modelo que não converte, ou que muda a imagem demais, é dito pelo nome e não é usado.
 - **Com o chaiNNer 0.26.1 real:** as cinco chains, a volta, os ZIPs por categoria e a limpeza passaram no Linux e no Windows do GitHub, sem placa, com o PBRify SPAN V4 e sete imagens nossas ([execução 53248011210](https://github.com/reverseai001/reverseforge-ai/actions/runs/53248011210)). Os outros três modelos não passaram por ele.
 - **Achados com o programa real:** um valor do nó Save Image estava errado, e o chaiNNer fica parado depois de um erro em vez de encerrar. O motor agora lê o que ele diz e encerra.
-- **Não validado:** nada rodou na RTX 5070 nem em um jogo. Nenhuma engine do TensorRT foi criada. Etapa 6v de [TESTES_REAIS.md](TESTES_REAIS.md).
+- **Sequência inteira:** `chainner go` e `scripts/produzir.ps1`. Param e continuam, registram progresso, tempo, erros e faltantes, e só limpam o que um lote completo gravou.
+- **Engines do dono:** `chainner adopt` usa o arquivo onde ele está, depois de comparar com FP32, com tiles, bordas e emendas.
+- **PyTorch é o padrão.** `chainner speed` separa carga, início, cálculo e gravação, e mede lotes; `--engine auto` escolhe por modelo só com medição deste computador.
+- **Medido pelo dono na RTX 5070:** uma engine do PBRify V4 em BF16 compilada em 18 min 31 s (81,1 MiB). Uma imagem de 256×256: 11 s no TensorRT, cerca de 1 s no PyTorch.
+- **Não validado:** a diferença em números dessa engine, a precisão que ela usa, o tempo em lote, um lote do FFXII e o jogo. Etapa 6v de [TESTES_REAIS.md](TESTES_REAIS.md).

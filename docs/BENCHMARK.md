@@ -1495,3 +1495,21 @@ Exportados com as versões que o chaiNNer 0.26.1 fixa (PyTorch 2.7.0, Spandrel 0
 - A exportação não perde nada que se veja. O que mudar na imagem virá de BF16, de FP16 ou do TensorRT.
 - Com tamanho livre, como o nó do chaiNNer exporta, o DAT2 também acerta em outros tamanhos (16 e 64 pixels), com 41.077 operações.
 - **Limites:** nenhuma engine do TensorRT foi criada, porque falta uma placa NVIDIA. O UltraSharp V2 não foi comparado em 256. Nenhum tempo daqui vale para a RTX 5070.
+
+## 48. Quando uma engine está diferente demais
+Medido com os modelos reais, no processador, em tiles de 64 pixels com 16 em comum, sobre imagens feitas pelo teste. Diferenças de 255, contra o mesmo modelo em FP32.
+
+| Caso | Média | Pior quadrado | Linha | Cor |
+| --- | ---: | ---: | ---: | ---: |
+| PBRify V4 em BF16 | 0,14 a 0,26 | 0,22 a 0,68 | 0,17 a 0,52 | até 0,23 |
+| Outro modelo no lugar | 3,5 ou mais | 8,5 ou mais | 13,7 ou mais | |
+| Tiles com 1 pixel em comum, e não 16 | 0,09 | 1,17 | 1,9 | |
+| Vermelho e azul trocados | 29 | | | |
+| **Limite escolhido** | **1,0** | **3,0** | **1,5** | **0,5** |
+
+- A média não vê uma emenda ruim: 0,09 parece ótimo. Por isso existe a medida da linha.
+- O PBRify V4 em tiles já difere da imagem inteira em 0,36 a 0,45 de média, mesmo em FP32. Isso é do modelo. Por isso a engine é comparada com FP32 cortado nos mesmos lugares.
+- **A conferência inteira no chaiNNer real:** o PBRify SPAN V4 em tiles de 128 no chaiNNer 0.26.1 real e a mesma conta feita pelo motor diferem no máximo 0,004 no pior quadrado e 0,003 na pior linha ([execução 53251805419](https://github.com/reverseai001/reverseforge-ai/actions/runs/53251805419), no processador). Isso confere chain, bordas e junção. Não prova que os cortes caem nos mesmos pontos: o SPAN quase não depende deles, e o nó do TensorRT, que usa tiles exatos, não rodou aqui.
+- **Limites:** o BF16 é o do PyTorch no processador, e não o do TensorRT. Os limites podem precisar de ajuste depois da primeira comparação na RTX 5070, com motivo escrito.
+
+**Na RTX 5070, medido pelo dono em 02/01/2027:** uma imagem de 256×256 com o PBRify V4 levou 11 s no TensorRT BF16 e cerca de 1 s no PyTorch. Inclui carregar e gravar; as etapas não foram separadas.
