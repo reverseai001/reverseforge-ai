@@ -1056,3 +1056,12 @@ Referência: [issue #78](https://github.com/reverseai001/reverseforge-ai/issues/
 - Mapas de um canal com IA, a pedido, presos aos valores do original. Mapas empacotados são recusados; normais ficam à parte.
 - Testes: suíte local com 168 módulos e 2.326 testes, 67 pulados por falta de programas opcionais, sem falha (`5a0fbbc`). No GitHub: motor no Windows (`b35c125`) e janela inteira, 118 de 118 no Linux e no Windows, com visual e instalador (`6fe8da3`). Três testes da janela são novos e fazem o fluxo inteiro, com imagens nossas.
 - **Não validado:** o Studio na RTX 5070 (TESTES_REAIS 6s e 6t) e qualquer pacote dentro de um jogo (6q, 6r). Os testes da janela não carregam modelos; os modelos reais rodaram pelo motor, no processador.
+
+## Motor independente da janela (02/01/2027, branch `claude/advanced-engine-a`, sem número de versão novo)
+- Pedido M do dono ([DIRETRIZES.md](DIRETRIZES.md)). O Studio passa a ser um cliente opcional. Comandos novos: `doctor`, `tools-align`, `texture-pipeline`, `texture-set check`, `pause` e `continue`; no MCP, `texture_work`, só com `mcp-allow --work`.
+- **Ambientes:** o acerto só acrescenta o pacote pequeno que falta, na versão testada, e nunca copia PyTorch ou modelos.
+- **Nome do modelo:** a janela chamava de Lanczos uma tarefa de IA, porque lia o modo e não o modelo. Agora fila, log, recibo, resumo e manifesto dizem o modelo que fez cada textura, e um comando os compara.
+- **Achado pelo diagnóstico:** BC4, BC5 e o alfa de BC3 saíam com erro maior que o do formato. Corrigido (BENCHMARK 44).
+- **Achados pelos testes do GitHub:** o relatório de uma passada podia sobrescrever o de outra no mesmo segundo, e todo comando carregava o pipeline ao começar. Corrigidos.
+- **Conferência por etapas** (`scripts/verify-engine.py`, `505f88d`): 9 de 9 no Linux e no Windows do GitHub, com o PBRify SPAN V4 real no processador, incluindo pausa e processo derrubado. Na máquina do projeto, os quatro modelos reais passaram em 2x e 4x, também no processador ([execução 53240745437](https://github.com/reverseai001/reverseforge-ai/actions/runs/53240745437)).
+- **Não validado:** nada deste pedido rodou na RTX 5070 nem em um jogo. Um lote pausado na placa, o `venv-texturas` do dono e o VBF do FFXII esperam a etapa 6u de [TESTES_REAIS.md](TESTES_REAIS.md).

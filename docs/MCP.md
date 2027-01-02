@@ -1,6 +1,6 @@
 # Questions from agents through MCP
 
-`mcp-serve` lets an agent such as Claude Code or Codex ask narrow questions about the [knowledge index](KNOWLEDGE.md) of a project and, only if the owner allows it, about the project itself (files, jobs, results, logs, workers), and queue known jobs. It starts no program, takes no path and opens no port: the client starts it and speaks on standard input and output.
+`mcp-serve` lets an agent such as Claude Code or Codex ask narrow questions about the [knowledge index](KNOWLEDGE.md) of a project and, only if the owner allows it, about the project itself (files, jobs, results, logs, workers), and queue known jobs. It takes no path and opens no port, and it starts no program, except the fixed texture pipeline where the owner allowed `--work`: the client starts it and speaks on standard input and output.
 
 1. Allow one project. Nothing is allowed before that:
 ```bash
@@ -8,6 +8,7 @@ $rf mcp-allow PROJECT_FOLDER --authorized
 $rf mcp-allow PROJECT_FOLDER --data --authorized                            # also files, jobs, results, logs and workers, read only
 $rf mcp-allow PROJECT_FOLDER --jobs inspect,texture-upscale --authorized    # also these types of job
 $rf mcp-allow PROJECT_FOLDER --data --web --authorized                      # also searches on the internet
+$rf mcp-allow PROJECT_FOLDER --data --work --authorized                     # also leads the texture work of this project
 $rf mcp-list
 $rf mcp-deny PROJECT_ID          # works at once, also for a server that is running
 ```
@@ -66,6 +67,16 @@ If a folder of game textures is in the project (`texture-set add`), one more too
 
 - Neither changes a texture or the plan. The person sees the suggestions in `texture-kinds list`, corrects them with `texture-kinds correct`, and takes a proposed plan with `texture-set settle PROJECT T-... --proposed`.
 
+With `--work`, in a project with a folder of textures, an agent can lead the whole work without the Studio:
+
+| Tool | Answer |
+|---|---|
+| `texture_work` | `status`: textures, sizes ready and missing, the models that really made them, the step of now, packs. `plan`: profile, model, scale, rules. `start`, `pause`: the [pipeline](TEXTURE_PACKS.md) on this computer, which goes on where it stopped. `check`: every result held against queue, log and summary. `doctor`: card, CUDA, formats, models |
+
+- `start` is the one tool that begins a process, always the same one: the texture pipeline of this project, in the Python of the worker. It works only on a folder that the owner added, never on a package of a game, and never downloads anything.
+- Packs go to `ReverseForge/packs/PROJECT` in the home folder. An existing pack is never written over. Nothing is put into a game.
+- To take a package apart, to download a model and to repair an environment stay commands of the owner.
+
 With at least one allowed job type and without `--data`, three more tools appear:
 
 | Tool | Answer |
@@ -74,7 +85,7 @@ With at least one allowed job type and without `--data`, three more tools appear
 | `jobs` | the newest jobs and their state, or one job |
 | `job_submit` | puts one job of an allowed type in the queue of this computer |
 
-- `job_submit` takes a type, file ids and checked parameters, never a command. The job waits until the owner starts a worker. It never uses Google Drive or a cloud worker: a project in cloud mode is refused, and one in hybrid mode gets a local job. At most 20 jobs can wait. An agent cannot cancel, repeat or delete one.
+- `job_submit` takes a type, file ids and checked parameters, never a command. The job waits until the owner starts a worker, or until `texture_work` works on it. It never uses Google Drive or a cloud worker: a project in cloud mode is refused, and one in hybrid mode gets a local job. At most 20 jobs can wait. An agent cannot cancel, repeat or delete one.
 - `mcp-allow` replaces what was allowed for the project before, so without `--jobs` it takes the job types back.
 - The permission is in `ReverseForge/mcp.json` in the home folder, or below `REVERSEFORGE_HOME`, not in the project. A project cannot allow itself. A folder that now holds another project is not served.
 - Unknown arguments are refused. An answer has at most 48 KB, a list of the project data about 12 KB; `next_offset` leads to the rest.

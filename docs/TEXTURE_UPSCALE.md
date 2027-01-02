@@ -107,6 +107,8 @@ $rf texture-versions $P                                            # every resul
 $rf file-remove $P --texture J-.../files/... --authorized          # one result; the original and the others stay
 $rf texture-set status $P T-...                                    # what is ready, failed or missing, and the time as a range
 ```
+`texture-pipeline` does all of this from one recipe and goes on after a stop ([TEXTURE_PACKS.md](TEXTURE_PACKS.md)). `texture-set pause`, `continue` and `check` work without the window too. Every result, log, receipt and manifest names the model that really made it, or says that it was a calculation without AI.
+
 The page Texturas IA of the Studio does all of this without a command: **Usar uma pasta inteira**. There you also settle what was not recognized, change the plan, compare and copy the results. Results keep the relative places of the textures. The plan file in `inputs/texture-plans/` names only a folder that you chose; the job refuses another one, and a texture that changed since the plan.
 
 ## Maps of values with a model: an experiment

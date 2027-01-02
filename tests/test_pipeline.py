@@ -59,6 +59,12 @@ class Way(Base):
         with q._tx() as c:c.execute("UPDATE jobs SET expires=0 WHERE state='running'")  # the minutes that a lost worker keeps its work
         x=subprocess.run(args,env=env,stdin=subprocess.DEVNULL,capture_output=True,timeout=110);d=json.loads(x.stdout);self.assertEqual((0,True),(x.returncode,d["complete"]),d["steps"][-1]);self.assertEqual([j],self.facts(d,"make")["jobs"],"the same job goes on")
         done=root/"runs/jobs"/j/"out/files";now={f.name:(f.read_bytes(),f.stat().st_mtime_ns) for f in done.rglob("*.png")};self.assertEqual(40,len(now));self.assertEqual({f.name:v for f,v in ready.items()},{f.name:now[f.name] for f in ready},"what was ready was neither made nor written again");self.assertEqual(0,self.facts(d,"check")["made_twice"])
+    def test_every_pass_keeps_its_report_and_other_commands_do_not_load_this(self):
+        self.go(until="sort");had=len(pipeline.reports(self.base/"novo",limit=99))
+        for _ in range(4):self.go(only=["project"])
+        self.assertEqual(had+4,len(pipeline.reports(self.base/"novo",limit=99)),"several passes within one second")
+        code="import sys,argparse;from reverseforge import cli_textures as c,cli;s=argparse.ArgumentParser().add_subparsers();c.register(s);print(','.join(s.choices['texture-pipeline']._option_string_actions['--until'].choices),'reverseforge.pipeline' in sys.modules)"
+        x=subprocess.run([sys.executable,"-c",code],cwd=Path(pipeline.__file__).parents[1],capture_output=True,text=True,timeout=60);self.assertEqual(",".join(pipeline.STEPS)+" False",x.stdout.strip(),x.stderr[-500:])
 @unittest.skipIf(np is None,"needs Pillow and numpy")
 class Agent(Base):
     """An agent leads the whole way over MCP, with a real server process."""

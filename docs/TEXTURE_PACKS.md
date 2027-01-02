@@ -27,6 +27,24 @@ $rf texture-packs build C:\projeto T-... --out C:\ff12\mods --title "Meu FF12 HD
 $rf texture-packs check C:\ff12\mods\*.zip                                                       # no PowerShell, um por vez ou com --more
 ```
 
+## Tudo de uma vez, sem o Studio
+Uma **receita** em JSON diz de onde vêm as texturas, o plano, as escalas e os pacotes. Um comando faz os dez passos: computador, projeto, tirar do pacote, ler, classificar, planejar, ampliar, conferir, empacotar e conferir os ZIPs.
+```powershell
+$rf texture-pipeline recipe > receita.json          # um exemplo para editar
+$rf texture-pipeline plan receita.json --authorized # o que seria feito
+$rf texture-pipeline run receita.json --authorized --follow
+$rf texture-pipeline run receita.json --only check verify --authorized   # só alguns passos
+$rf texture-pipeline run receita.json --until sort --authorized          # parar depois da classificação
+$rf texture-pipeline reports C:\projeto             # o que cada passada fez
+$rf texture-set pause C:\projeto T-...              # de outra janela; depois, o mesmo run continua
+$rf texture-set check C:\projeto T-...              # fila, log, linhas e resumo dizem o mesmo modelo?
+```
+- **Repetir o comando continua.** O que está pronto não é feito de novo, nem depois de uma queda. Uma passada interrompida nunca aparece como completa.
+- `source` pode ser só `folder`, com texturas soltas, ou `package` com `find`: só o que foi pedido sai do pacote do jogo, e o pacote nunca é reconstruído.
+- Cada relatório diz o modelo que fez cada textura, o que ficou no original e por quê. `reused` marca o que já estava pronto.
+- Um pacote pronto nunca é gravado por cima: conteúdo novo vai para outra pasta.
+- Um agente faz o mesmo pelo MCP, com `texture_work` ([MCP.md](MCP.md)).
+
 ## O que cada textura é
 Três respostas que não dependem uma da outra (conteúdo, finalidade e material), cada uma com valor, confiança (`sure`, `likely`, `unknown`), quem disse e por quê:
 - **object:** ground, walls, sky, architecture, vegetation, water, characters, skin, clothes, weapons, creatures, objects, interface, effects, other.
@@ -42,7 +60,7 @@ $rf texture-kinds list C:\projeto T-... --where object=unknown
 $rf texture-kinds correct C:\projeto T-... --where "path=**/sav0101/*" --to object=ground stuff=stone
 $rf texture-kinds correct C:\projeto T-... --paths caminho\a.dds --to object=auto        # voltar atrás
 ```
-Uma correção vale como certeza para a **mesma imagem** em qualquer projeto. Para pastas parecidas do **mesmo jogo** vira só uma dica, depois de três texturas e sem nenhuma contrária. Nunca vira regra para outros jogos. `--only-here` não ensina nada.
+Uma correção vale como certeza para a **mesma imagem** em qualquer projeto. Para pastas parecidas do **mesmo jogo** vira só uma dica, depois de três texturas e sem nenhuma contrária. Uma palavra do nome também vira dica (`same-word`), depois de dois materiais com a mesma resposta e nenhum contrário (BENCHMARK 45). Nunca vira regra para outros jogos. `--only-here` não ensina nada.
 
 **Olhar a imagem** é opcional: `texture-kinds eye --authorized` baixa o SigLIP 2 (1,5 GB, Apache-2.0), e `sort --look --authorized` o usa. Precisa de `pip install -e ".[eyes]"`. Só responde pedra ou madeira, e só com folga medida.
 

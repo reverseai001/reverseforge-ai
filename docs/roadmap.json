@@ -4092,7 +4092,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "The four models run in one flow; a model that is missing is told and never replaced; own weights with their license; 2x says that it is 4x reduced; Normal V3 is apart (7ce1f33, e7d199d). Real weights on a processor: 15 of 15 points for each of the four (28a9b1f). In the Studio: models in folders of the person, without a copy; profiles; tests of chosen textures (880bcb3). Open: the same on the owner's RTX 5070 (TESTES_REAIS 6s, 6t).",
+      "note": "The four models run in one flow; a model that is missing is told and never replaced; own weights with their license; 2x says that it is 4x reduced; Normal V3 is apart (7ce1f33, e7d199d). Real weights on a processor: 15 of 15 points for each of the four (28a9b1f). In the Studio: models in folders of the person, without a copy; profiles; tests of chosen textures (880bcb3). Open: the same on the owner's RTX 5070 (TESTES_REAIS 6s, 6t, 6u).",
       "proof": "partial",
       "accept": "Explicit profiles work for all four priority models locally; missing model is reported without substitution; 2x/4x receipts and manual override verified.",
       "evidence": [
@@ -4307,6 +4307,178 @@
         "own_files",
         "public_files"
       ]
+    },
+    {
+      "id": "engine-doctor",
+      "title": "One diagnosis without a window: card, CUDA, DDS formats, models, packages and workers",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-model-list"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "doctor.py, rf doctor. Every format is written and read back; a small picture goes through each model. Real weights on a processor. Open: the RTX 5070 (TESTES_REAIS 6u).",
+      "proof": "partial",
+      "accept": "On the owner's computer doctor --device gpu --infer ends with ready true, or names what is missing and the command that repairs it.",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
+    },
+    {
+      "id": "env-align",
+      "title": "The Python environments of the worker and of the lab agree, without a second copy of libraries or models",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "engine-doctor"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "tools-align adds only missing Pillow, NumPy, etcpak or Capstone in the tested version, after a code, and takes them out again if anything else changed. PyTorch and models are never touched. Open: the owner's venv-texturas, which has no etcpak (6u).",
+      "proof": "partial",
+      "accept": "venv-texturas gets etcpak 0.9.15, writes a real BC7, and every other package keeps its version.",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
+    },
+    {
+      "id": "model-names",
+      "title": "Queue, log, receipt, summary and manifest name the model that really made a texture",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-packs"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "upscale.maker, texture_runs.audit, rf texture-set check (b48468e). The window called jobs of an AI model Lanczos; the records of the files were right. Checked with real models on a processor. Open: a batch on the card (6u).",
+      "proof": "partial",
+      "accept": "A batch with several models on the RTX 5070 passes texture-set check, and the list of jobs names the same models.",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
+    },
+    {
+      "id": "texture-pipeline",
+      "title": "One recipe from the package of a game to checked packs, by command, API or agent, that goes on after a stop",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-packs",
+        "model-names"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "pipeline.py (13dd838), ten steps, each can run alone. Killed in the middle with a real model: same job, finished files untouched, none made twice. An unfinished pass is never complete. Open: the card, and a VBF of the owner (6u).",
+      "proof": "partial",
+      "accept": "A map of FFXII goes from the VBF to checked ZIPs on the RTX 5070, is stopped once and goes on, and a second pass makes nothing.",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
+    },
+    {
+      "id": "kinds-words",
+      "title": "Words of names that corrections teach, inside one game",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-kinds"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "same-word in texture_kinds.py; two materials, one meaning, dropped when it contradicts an answer. 880 public names: 31% of the open materials answered, 98.8% right (BENCHMARK 45). Open: names of a real game.",
+      "proof": "partial",
+      "accept": "On a folder of a game of the owner, corrected answers help others and the owner finds none of them misleading.",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files"
+      ]
+    },
+    {
+      "id": "mcp-work",
+      "title": "An agent leads the whole work on textures through MCP, only where the owner allows it",
+      "area": "collaboration",
+      "priority": 1,
+      "depends": [
+        "texture-pipeline",
+        "mcp-jobs"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "texture_work (66d0601): status, plan, start, pause, check, doctor; listed only with mcp-allow --work. A real server process with the client of the test. Open: a session of Claude Code or Codex on the owner's computer.",
+      "proof": "partial",
+      "accept": "Claude Code or Codex plans, starts, pauses, goes on and checks a folder of the owner without the Studio.",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
+    },
+    {
+      "id": "verify-engine",
+      "title": "Integration tests of the engine without the Studio, with a report, stage by stage",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-pipeline",
+        "mcp-work"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "scripts/verify-engine.py: nine stages, each stands alone, JSON and ZIP; it repeats no benchmark. On a processor with real models here, and in the hosted upscale job. Open: the RTX 5070 (6u).",
+      "proof": "partial",
+      "accept": "ENGINE_OK with nothing left open on the owner's RTX 5070.",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
+    },
+    {
+      "id": "dds-values",
+      "title": "BC4, BC5 and the alpha of BC3 as exact as the format allows",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-dds"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Own block writer in dds.py. 24 public maps: normals 2.31 to 0.95 degrees, values 1.82 to 0.77 of 255, all better (BENCHMARK 44). Open: a game that shows one.",
+      "proof": "partial",
+      "accept": "A normal map in BC5 and a map of values in BC4 written by the engine are seen right in a game.",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files"
+      ]
+    },
+    {
+      "id": "bc1-writer",
+      "title": "Color in BC1 and BC3 with a better writer",
+      "area": "mods",
+      "priority": 4,
+      "depends": [
+        "dds-values"
+      ],
+      "status": "todo",
+      "owner": null,
+      "target": "engine",
+      "note": "Found beside BENCHMARK 44: on one picture Pillow has an error of 3.47 and etcpak 2.94. Not begun. Measure on many pictures first; etcpak is already a dependency.",
+      "proof": "pending",
+      "accept": "Less error on public color textures, with the same cut-out alpha, and no format lost where etcpak is missing."
     }
   ]
 }

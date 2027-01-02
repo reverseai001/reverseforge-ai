@@ -519,10 +519,24 @@ $py = "$HOME\ReverseForge\venv-texturas\Scripts\python.exe"
 | Validação | Estado | O que falta |
 | --- | --- | --- |
 | **Benchmark isolado dos modelos na RTX 5070** | Concluído pelo dono: 16 de 16 modelos, 56 resultados de cor, normais e mapas de valores. Não repetir | Nada |
-| **Validação integrada pelo ReverseForge** | PBRify V4 e SPAN V4, 2x e 4x, pelo motor na RTX 5070 | UltraSharp V2 e RealisticRescaler pelo motor (6s) e o fluxo todo pelo Studio (6t) |
+| **Validação integrada pelo ReverseForge** | PBRify V4 e SPAN V4, 2x e 4x, pelo motor na RTX 5070 | UltraSharp V2 e RealisticRescaler pelo motor (6s ou 6u), pausa e queda com lote na placa (6u), e o fluxo todo pelo Studio (6t) |
 | **Testes automatizados** | Motor e janela, Linux e Windows do GitHub, com imagens nossas. Os modelos reais rodaram só no processador; nos testes da janela a lista de modelos é preenchida pelo teste | Nada que dependa do dono |
 | **Validação visual** | Preferências do dono na tabela abaixo: gosto, não medida | Mapas de valores presos pelo motor, e o tecido em roughness, que ficou sem modelo |
 | **Validação dentro do jogo** | Uma textura BC3 solta vista no FFXII | Pacotes ZIP feitos pelo motor, outros tipos de mapa, a volta e o FPS (6q, 6r) |
+
+### Motor sem o Studio (pedido de 02/01/2027): o que está em que pé
+Quatro coisas diferentes. Uma nunca vale pela outra. Os testes automatizados rodam no Linux e no Windows, sem placa de vídeo.
+
+| Parte | Implementado | Testes automatizados | Aprovado na RTX 5070 | Feito em um jogo |
+| --- | --- | --- | --- | --- |
+| Diagnóstico (`doctor`) e acerto do ambiente (`tools-align`) | Sim | Sim; os quatro modelos reais só no processador | **Não** | Não se aplica |
+| Modelo verdadeiro em fila, log, recibo, resumo e manifesto | Sim | Sim, com modelos reais no processador | **Não** | Não se aplica |
+| Pausa, queda do processo e retomada sem refazer o que ficou pronto | Sim | Sim, com um processo derrubado de verdade, no processador | **Não** | Não se aplica |
+| Quatro IAs em 2x e 4x pelo motor | Sim | Sim, no processador | PBRify V4 e SPAN V4, em 01/01/2027 | Uma textura BC3, com o Real-ESRGAN |
+| Pipeline da pasta até os ZIPs (`texture-pipeline`) | Sim | Sim | **Não** | **Não** |
+| Tirar só as texturas pedidas de um pacote | Sim | Sim, com um VBF nosso | Não usa a placa | **Não** com o VBF do jogo |
+| Palavras que as correções ensinam | Sim | Sim, e medido com 880 nomes públicos | Não usa a placa | **Não** |
+| Agente que conduz pelo MCP (`texture_work`) | Sim | Sim, com um servidor de verdade e um cliente do teste; nenhum modelo de linguagem participou | **Não** | **Não** |
 
 ### Checkpoint 6p — 01/01/2027: RTX 5070, modelos preferidos e classificação
 
@@ -641,6 +655,51 @@ Faça depois da 6s. Use uma **cópia** de 10 a 30 texturas suas, com cor, normal
 **Passa se** as oito etapas terminarem na RTX 5070 e os originais ficarem iguais.
 **Não passa se** um modelo que falta for trocado por outro, uma parada perder o que já estava pronto, ou algo for apagado sem estar na lista.
 **Para desfazer:** exclua o projeto de teste no Studio. Os modelos ficam onde estavam.
+
+## 6u. O motor sem o Studio (branch `claude/advanced-engine-a`)
+Tudo no PowerShell, com o Studio fechado. As partes 1 a 3 usam imagens feitas pelo próprio teste. Nada é baixado, menos o pacote que faltar na parte 1, e só depois do seu código.
+
+**0. Preparar.** Troque os três caminhos:
+```powershell
+cd C:\caminho\reverseforge-ai
+$env:PYTHONPATH = (Get-Location).Path
+$amb = "$HOME\ReverseForge\venv-texturas"
+$lab = "C:\caminho\FF12-Lab\gpu-env"
+$py = "$amb\Scripts\python.exe"
+git fetch origin claude/advanced-engine-a; git switch claude/advanced-engine-a; git pull --ff-only
+```
+**1. Acertar o ambiente.** O segundo comando não muda nada: mostra em `add` o que falta e em `code` o código. Se `status` for `aligned`, pule o terceiro:
+```powershell
+& $py -m reverseforge.cli tools-use $amb --authorized
+& $py -m reverseforge.cli tools-align --also $lab
+& $py -m reverseforge.cli tools-align --also $lab --approve CODIGO --authorized
+```
+**2. Diagnóstico**, com uma imagem pequena em cada modelo:
+```powershell
+& $py -m reverseforge.cli texture-models --folder "C:\pasta\dos\quatro\modelos" --authorized   # só se eles ainda não aparecem
+& $py -m reverseforge.cli doctor --device gpu --infer --also $lab
+```
+**3. Conferir o motor na placa**, com pausa e queda no meio do lote:
+```powershell
+& $py scripts\verify-engine.py --device gpu --also $lab --authorized
+& $py scripts\verify-engine.py --list                                        # as etapas
+& $py scripts\verify-engine.py --device gpu --only pause crash --authorized  # só algumas; cada uma vale sozinha
+```
+Se `pause` ou `crash` disser `PENDENTE` porque o lote acabou cedo demais, acrescente `--batch 200`.
+
+**4. Um caso seu, do pacote do jogo aos ZIPs.** O jogo só é lido:
+```powershell
+& $py -m reverseforge.cli texture-pipeline recipe > C:\ff12\receita.json
+notepad C:\ff12\receita.json                                                 # troque os caminhos; comece com um mapa só
+& $py -m reverseforge.cli texture-pipeline plan C:\ff12\receita.json --authorized
+& $py -m reverseforge.cli texture-pipeline run C:\ff12\receita.json --authorized --follow
+& $py -m reverseforge.cli texture-pipeline run C:\ff12\receita.json --authorized --follow   # de novo: nada deve ser refeito
+```
+**Mande** o ZIP `motor-...zip` da parte 3 e a resposta do `doctor`. **Não mande** texturas do jogo.
+**Passa se** a parte 2 terminar com `"ready": true`, a parte 3 com `ENGINE_OK` e 0 pendentes, e a segunda passada da parte 4 disser que já estava pronto.
+**Não passa se** uma textura pronta for refeita depois da pausa ou da queda, ou se fila, log e pacote disserem modelos diferentes.
+**Isto não prova** nada dentro do jogo: para isso, as etapas 6q e 6r.
+**Para desfazer:** apague as pastas da receita. Para tirar um pacote acrescentado na parte 1: `& $py -m pip uninstall etcpak`.
 
 ## 6o. O especialista guiado no Skyrim (branch `claude/advanced-engine-a`, sem instalador ainda)
 **Antes:** a 6n feita, e o Skyrim instalado pela Steam. O motor não escreve na pasta do jogo: quem copia é você.

@@ -2,7 +2,8 @@
 
 Nothing here runs a command from outside: a task and its parts are fixed names. Installing is done by toolbox.py, by the reviewed
 scripts/setup-worker.py and by upscale.download, all with pinned hashes or versions. Everything else is only named, with
-its official page, and can be shown by its folder. An environment that a person made is used, but never changed.
+its official page, and can be shown by its folder. An environment that a person made is used, but never changed
+here. Only doctor.align adds a missing small package to it, after the code that the person approved.
 """
 import importlib.metadata
 import json

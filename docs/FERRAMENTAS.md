@@ -2,6 +2,18 @@
 
 No Studio: **Configurações → Preparar este computador**. Escolha uma tarefa. O Studio mostra o que ela precisa, o que já existe, quanto falta baixar e quanto ocupa. Nada é baixado antes de você aprovar a lista.
 
+## Conferir e acertar o ambiente sem a janela
+```powershell
+$rf doctor                                                       # placa, CUDA, formatos DDS, modelos, pacotes e worker
+$rf doctor --device gpu --infer                                  # também uma imagem pequena em cada um dos quatro modelos
+$rf tools-align --also "C:\caminho\gpu-env"                       # compara os ambientes; não muda nada e mostra um código
+$rf tools-align --also "C:\caminho\gpu-env" --approve CODIGO --authorized
+```
+- `doctor` responde em JSON e termina com erro se algo impedir o trabalho. Diz o que falta (`problems`) e o comando que resolve (`repair`). Cada formato é gravado e lido de volta.
+- `tools-align` **só acrescenta** Pillow, NumPy, etcpak ou Capstone ao ambiente do worker, na versão testada, quando faltam. Ele nunca troca o que já está lá e nunca toca no PyTorch, no spandrel ou nos modelos. O ambiente em `--also` é só lido.
+- Depois ele grava um BC7 de verdade. Se algo falhar ou outro pacote tiver mudado, tira o que acrescentou.
+- Não há cópia de modelos: use `texture-models --folder` para a pasta que você já tem.
+
 ## Usar um ambiente que já existe
 O Studio tem um Python próprio, pequeno, que cuida da janela. **As tarefas podem rodar em outro Python**, por exemplo um ambiente que já tem o PyTorch. Assim, nada precisa ser baixado de novo.
 
@@ -10,7 +22,7 @@ O Studio tem um Python próprio, pequeno, que cuida da janela. **As tarefas pode
 3. Para outro lugar, use **Escolher outra pasta** e aponte a pasta do ambiente ou de uma instalação do Python.
 
 - O ambiente é iniciado uma vez para conferir. Se há placa NVIDIA e PyTorch, a placa faz um cálculo, comparado com o do processador. Se falhar, o ambiente não é escolhido.
-- **O Studio nunca altera um ambiente seu.** Se faltar algo nele, a janela mostra o comando para você decidir.
+- **O Studio nunca altera um ambiente seu.** Se faltar algo nele, a janela mostra o comando para você decidir. A única exceção é `tools-align`, abaixo: ele só acrescenta, e só depois do seu código.
 - É preciso Python 3.11 ou mais novo. Para a linha RTX 50, PyTorch com CUDA 12.8 ou mais novo.
 - Um ambiente criado com `--system-site-packages` também usa os pacotes do Python que o criou. O Studio conta com eles.
 - **Voltar ao padrão do Studio** desfaz a escolha. Um worker ligado termina a tarefa atual e continua com o novo Python.

@@ -1442,3 +1442,29 @@ Roughness, AO, height e metalness não têm um modelo próprio. Com `--maps ai`,
 - **Limites:** valores próximos não provam que a superfície brilha certo; isso se olha na vista 3D. Recortes pequenos, nenhum mapa de um jogo, nada medido na placa.
 
 **Cinza depois da compactação.** 406 mapas cinza do Poly Haven, gravados em BC1 e BC3: os três canais passam a diferir em até 4. Entre 99 texturas de cor, a menor diferença foi 8. Por isso um DDS conta como cinza até 4 (`upscale.GRAY`); os outros formatos, até 2.
+
+## 44. BC4, BC5 e o alfa de BC3 com um gravador próprio
+O diagnóstico do motor achou um erro maior que o do formato nos mapas de um e de dois canais. A causa era o gravador do Pillow, que não usa todos os oito valores de cada bloco. O motor agora grava esses blocos sozinho (`dds._values`). Medido em 24 mapas CC0 do [Poly Haven](https://polyhaven.com), recortes de 1024 pixels, no processador.
+
+| Medida | Pillow | Motor | Mapas melhores |
+| --- | ---: | ---: | --- |
+| BC5, normais: ângulo médio de erro | 2,312° | 0,948° | 12 de 12 |
+| BC4, valores: erro médio, de 255 | 1,823 | 0,769 | 12 de 12 |
+| BC4, só ruído (o pior caso) | 19,2 | 7,0 | o melhor possível com esses extremos é 6,98 |
+
+- Um canal de 4096 × 4096 leva 0,8 s.
+- Isto é o erro da **compactação**. Ele se soma ao que o modelo faz e não diz nada sobre a beleza.
+- A cor em BC1 e BC3 continua com o gravador do Pillow: 3,47 de erro contra 2,94 do etcpak na mesma imagem. É uma melhoria possível, ainda não feita (`bc1-writer`).
+- **Limites:** nenhum mapa de um jogo, e nenhum jogo leu estes arquivos.
+
+## 45. Palavras que as correções ensinam
+Depois de duas ou mais correções com o mesmo sentido, uma palavra do nome passa a sugerir esse sentido no mesmo jogo. Medido com os nomes de 880 materiais públicos do Poly Haven: uma parte é “corrigida” com a resposta verdadeira, e o resto é perguntado.
+
+| Com 10% corrigidos | Em aberto que ganharam resposta | Certas |
+| --- | ---: | ---: |
+| Material | 31,3% | 98,8% |
+| Objeto | 16,3% | 91,0% |
+
+- Uma palavra que contradiz outra resposta é descartada. Sem essa regra, o acerto caía para 93,3% e 86,6%.
+- A resposta fica como provável, nunca como certa, e diz a palavra que a deu (`same-word`).
+- **Limites:** os nomes do Poly Haven são descritivos. Códigos como `c1004` ensinam por pasta, não por palavra. Nenhum jogo foi medido.

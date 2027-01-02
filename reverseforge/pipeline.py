@@ -244,7 +244,7 @@ def run(recipe,*,at=None,only=None,until=None,dry=False,authorized=False,say=lam
     d={"schema_version":1,"kind":"texture-pipeline","dry":dry,"at":int(begun),"seconds":round(time.time()-begun,1),"recipe":digest_object(r),"project":r["project"],"set":w.ident,"ok":not bad,"complete":not dry and not bad and not waits and names==list(STEPS),"steps":rows,"not_begun":rest,"scope":"What this program did and read again. Whether a game shows the textures is only known from the running game."}
     if not dry and (w.root/"project.json").is_file():
         from . import stores
-        place=_inside(w.root,PLACE)[1];artifacts._make(w.root,place);stores._write(w.root,place/f"{int(begun)}-{d['recipe'][:8]}.json",d)
+        place=_inside(w.root,PLACE)[1];artifacts._make(w.root,place);stores._write(w.root,place/f"{int(begun)}-{int(begun%1*1e6):06}-{d['recipe'][:8]}.json",d)
     if held is not None:os.close(held)
     return d
 
