@@ -749,7 +749,7 @@ rf texture-kinds sort $p $t --game ffxii
 rf texture-set settle $p $t --scale 2 --model auto --goal remaster
 rf chainner inventory $p $t --csv C:\ReverseAI\FF12-Lab\texturas.csv                   # olhe a coluna revisar
 ```
-Corrigir uma pasta inteira: `rf texture-kinds correct $p $t --where "path=**/pasta/**" --to object=floor stuff=stone`.
+Corrigir uma pasta inteira: `rf texture-kinds correct $p $t --where "path=**/pasta/**" --to object=ground stuff=stone`. As palavras: `object` aceita `ground`, `sky`, `architecture`, `walls`, `vegetation`, `water`, `characters`, `skin`, `clothes`, `weapons`, `creatures`, `objects`, `interface`, `effects`, `other`; `stuff` aceita `stone`, `wood`, `fabric`, `metal`, `skin`, `hair`, `leather`, `glass`, `sand`, `earth`, `water`, `plant`, `other`.
 
 **4. Um lote por vez**, até ele dizer `Nothing is left`:
 ```powershell

@@ -349,7 +349,8 @@ jobs:
           rf texture-kinds sort $p $t --game ffxii
           rf texture-set settle $p $t --scale 2 --model auto --goal remaster
           rf chainner inventory $p $t --csv "$lab\texturas.csv"
-          rf texture-kinds correct $p $t --where "path=**/shared/**" --to object=floor stuff=stone
+          rf texture-kinds correct $p $t --where "path=**/shared/**" --to object=ground stuff=stone
+          if ($LASTEXITCODE) { exit 1 }
           rf texture-set settle $p $t --model pbrify-span-v4
           for ($i = 0; $i -lt 8; $i++) {
             $b = rf chainner prepare $p $t --limit 50 --out $lotes --authorized | ConvertFrom-Json
