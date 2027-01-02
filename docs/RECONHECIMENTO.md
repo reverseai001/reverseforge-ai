@@ -18,13 +18,13 @@ O inventário de um pacote não usava o classificador. Chamava uma função simp
 | --- | --- | --- | --- |
 | Regras do jogo e palavras do nome | Sim | Sim | Sim |
 | Final do nome antes dos hashes | Não | Não | **Sim** |
-| Pixels, formato e vetores | Sim | Não | Não, e a saída diz `looked_at_pixels: false` |
+| Pixels, formato e vetores | Sim | Não | **Sim, depois de `texture-vision look PACOTE`.** Nada sai do pacote para o disco, e `looked_at_pixels` diz quantas texturas foram medidas |
 | Suas correções anteriores e palavras ensinadas | Sim | **Não** | **Sim** |
 | Outros mapas do mesmo material | Sim | **Não** | **Sim** |
 | Tabelas do jogo que dão o nome original das compartilhadas | Não existia | Não existia | **Sim, nos dois** |
 | Materiais dos modelos: qual textura é usada como cor | Não | **Não** | **Sim, nos dois** |
 | O que o objeto é, pelos modelos que usam a textura | Só com `--models` | **Não** | **Sim, nos dois** |
-| Modelo que olha a imagem (SigLIP 2) | Só com `--look` | Não | Igual: só quando pedido |
+| Modelo que olha a imagem | Só por um comando à parte (`sort --look`) | Não | **Sim, em todos**: inventário, `sort`, amostra, receita, `produzir.ps1` e MCP (seção 8) |
 
 O Studio, o motor e a receita `texture-pipeline` sempre chamaram a mesma função, `texture_kinds.sort`. Só o inventário do pacote tinha um caminho próprio. Agora os dois usam `texture_kinds.judge`; não há outro classificador.
 
@@ -65,23 +65,68 @@ texture-sample score PASTA
 - **Materiais:** a cobertura vai continuar baixa. Nem nomes, nem modelos, nem tabelas dizem que `aircon` é metal. Isso não impede o upscale, porque o que protege a textura é o tipo de mapa.
 - **O que aumenta os materiais com honestidade:** `open_words` lista as palavras sem resposta que cobrem mais materiais. Corrigir dois materiais com a mesma palavra ensina os outros ([BENCHMARK.md](BENCHMARK.md), 45: 98,8% certos em nomes públicos).
 
-## 8. Reconhecimento visual: o que existe
-Nada foi baixado nem instalado. Nenhuma fonte mede texturas de jogo pequenas e comprimidas.
+## 8. Reconhecimento visual
+### O que a auditoria achou no SigLIP 2
+Ele existia e quase ninguém o usava. Só `texture-kinds sort --look` o chamava. O inventário do pacote, a receita, `produzir.ps1`, a amostra e o MCP não sabiam dele. Cada uso olhava tudo de novo, porque nada ficava guardado, e sempre no processador. Agora ele é um dos provedores abaixo.
 
-| Opção | O que se sabe | Licença | Avaliação |
-| --- | --- | --- | --- |
-| SigLIP 2 base, já integrado | Aqui, só pedra e madeira, um terço das texturas ([BENCHMARK.md](BENCHMARK.md), 40). Em outro teste de materiais, um SigLIP 2 acertou 33,5% ([Φeat](https://arxiv.org/abs/2511.11270)) | [Apache-2.0](https://huggingface.co/google/siglip2-so400m-patch14-384) | Manter como a voz mais fraca |
-| DINOv2 com os seus rótulos | Base do melhor resultado de [um estudo de 2026](https://arxiv.org/html/2603.17390): de 64% a 92% conforme o teste, contra 38% a 81% do CLIP | [Apache-2.0](https://github.com/facebookresearch/dinov2/blob/main/LICENSE) | **Primeiro a testar**, com a amostra rotulada como prova |
-| DINOv3 com os seus rótulos | 66,9%, contra 39,9% do CLIP, no mesmo teste do Φeat, que usa imagens sintéticas | [Própria, com condições](https://ai.meta.com/resources/models-and-libraries/dinov3-license) | Segundo |
-| Modelo que conversa sobre imagens (Qwen3-VL 4B ou 8B) | Nenhuma medida de materiais encontrada | Apache-2.0, segundo [um guia](https://codersera.com/blog/qwen3-vl-4b-vs-qwen3-vl-8b-benchmarks-vram-guide/) | Só se os outros falharem: lento para 33 mil |
+### Como funciona
+Nenhum modelo classifica sozinho. Cada um é mais uma fonte de `texture_kinds.judge`, o classificador único.
 
-No teste mais difícil, o melhor ainda erra um terço. Por isso um modelo visual só pode sugerir material, nunca decidir o tipo de mapa. O passo certo é rotular a amostra primeiro: sem ela não há como saber se um modelo ajuda.
+1. **Barato primeiro.** Regras do jogo, tabelas, modelos 3D, nomes e pixels respondem antes. Mapas técnicos nem são mostrados a um modelo.
+2. **Um modelo olha uma vez** (`texture-vision look`). Ele guarda um vetor por imagem, pelo hash, em `ReverseForge/texture-vectors/eyes.db`. A mesma imagem não é vista duas vezes, nem em outro projeto. Se parar no meio, continua de onde estava.
+3. **Duas formas de responder:** comparar com exemplos públicos que vêm no motor, ou com as figuras que **você** nomeou.
+4. **Qwen3-VL só no que sobrar** (`texture-vision ask`). Ele ouve a mesma pergunta duas vezes, com as opções em outra ordem. Resposta que muda é descartada, e a que fica é só uma sugestão para você: a textura continua desconhecida.
+
+**Quem vence quando há desacordo,** do mais forte ao mais fraco: você; a mesma imagem já respondida; provas do jogo; regras do jogo; mapas irmãos e modelos 3D; nome; figura parecida com uma que você nomeou; exemplos públicos. A voz mais fraca que discorda fica registrada em `against`, e no CSV em `revisar`. Duas vozes da mesma força que discordam deixam a resposta aberta. **Nenhum modelo visual diz o tipo de mapa.**
+
+**Quatro respostas independentes:** objeto, mapa, material (`stone`) e submaterial (`brick`). Um submaterial que contradiz o material não é aceito.
+
+### Aprender com poucas figuras
+`texture-vision pick` junta as texturas parecidas e mostra só as que representam mais outras. `teach` leva a sua palavra às parecidas, com travas:
+- só sai direto de uma figura que você nomeou, nunca de outra que a recebeu;
+- precisa estar claramente à frente de qualquer outra palavra; material exige folga maior que objeto, e os exemplos públicos precisam apontar o mesmo material;
+- se as suas próprias figuras se contradizem, a folga aumenta ou nada é levado;
+- duas figuras suas, iguais e com palavras diferentes, deixam a resposta aberta;
+- no máximo 400 texturas por figura.
+
+### Três conjuntos que não se misturam
+| Conjunto | No benchmark público | No seu jogo |
+| --- | --- | --- |
+| Aprender | ambientCG | `folhas`, as que `pick` escolheu |
+| Calibrar os limites | Parte do Poly Haven e metade do 0 A.D. | Não precisa: os limites vêm prontos |
+| Medir | Outra parte do Poly Haven e a outra metade do 0 A.D. | `amostra`, sorteada antes. O motor se recusa a aprender com ela |
+
+### Provedores
+Todos opcionais. Sem nenhum, tudo funciona como antes e a saída diz o que falta.
+
+| Provedor | Tamanho | Licença | Papel | Medido ([BENCHMARK.md](BENCHMARK.md), 50 e 51) |
+| --- | ---: | --- | --- | --- |
+| **DINOv2 small** | 88 MB | [Apache-2.0](https://github.com/facebookresearch/dinov2/blob/main/LICENSE) | **Padrão.** Compara com exemplos públicos e leva a sua palavra | Com 30 figuras: objeto 68% de cobertura e 97% de acerto; material 8% e 93% |
+| DINOv2 base | 346 MB | Apache-2.0 | Opcional | Cobre menos objetos que o small |
+| **DINOv3 small** | 86 MB | [Própria da Meta](https://ai.meta.com/resources/models-and-libraries/dinov3-license); exige `--accept-license` | Leva a sua palavra de **objeto**, quando está instalado | 74% e 98% |
+| DINOv3 base | 343 MB | A mesma | Opcional | 70% e 98%: não compensa |
+| SigLIP 2 base | 1,5 GB | [Apache-2.0](https://huggingface.co/google/siglip2-base-patch16-224) | Opcional. Compara com exemplos públicos; não leva a sua palavra | Material no jogo público: 28% e 95%. Com as frases antigas, 3% de cobertura |
+| Qwen3-VL 4B ou 8B | 3 ou 5,8 GB | [Apache-2.0](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF); [llama.cpp](https://github.com/ggml-org/llama.cpp), MIT | **Só sugere.** Nunca vira resposta | 4B: 62% de acerto em material, 44% em objeto. 8B não medido |
+
+Nenhum peso está no repositório. Cada arquivo tem versão e SHA-256 fixos. Os exemplos que acompanham o motor (`reverseforge/vision/`) são só números tirados de imagens CC0 do ambientCG. Os do DINOv3 não são distribuídos, por causa da licença dele.
+
+### Limites conhecidos
+- **Material continua difícil.** Sem rótulos, só pedra e planta são respondidas, em um quarto das figuras ou menos. Espere muitos desconhecidos no FFXII.
+- Objeto só é respondido a partir das figuras que você nomear.
+- Com menos de quatro palavras diferentes nas suas figuras, a palavra só vai para o que é quase igual.
+- Os números são de figuras públicas e um pouco otimistas: as regras foram escolhidas olhando parte delas.
+- A memória e a velocidade na RTX 5070 não foram medidas.
 
 ## 9. Em que pé está
-| Parte | Implementado | Teste automático | Validado no FFXII real |
-| --- | --- | --- | --- |
-| Hashes, finais e grupos | Sim | Sim, arquivos próprios | Não |
-| Tabelas e materiais do pacote | Sim | Sim, arquivos próprios | Não |
-| Um só classificador | Sim | Sim | Não |
-| Amostra e precisão | Sim | Sim | **Não: depende dos seus rótulos** |
-| Mapa incerto sem modelo de cor | Sim | Sim | Não |
+| Parte | Implementado | Teste automático | Benchmark público | Validado na RTX 5070 e no FFXII |
+| --- | --- | --- | --- | --- |
+| Hashes, finais, grupos, tabelas e materiais do pacote | Sim | Sim, arquivos próprios | Não se aplica | Não |
+| Um só classificador, também com modelos visuais | Sim | Sim | Não se aplica | Não |
+| Amostra e precisão | Sim | Sim | Não se aplica | **Não: depende dos seus rótulos** |
+| DINOv2, DINOv3 e SigLIP 2 | Sim | Sim, com um modelo de mentira; DINOv2 small real no Windows hospedado | Sim, no processador ([BENCHMARK.md](BENCHMARK.md), 50) | Não |
+| Vetores guardados, retomada e repetidas | Sim | Sim | Não se aplica | Não |
+| Aprender com poucas figuras | Sim | Sim | Sim | Não |
+| Qwen3-VL | Sim | Sim, com um servidor de mentira | Sim, o 4B real, no processador (51): só sugere | Não |
+| Memória e velocidade na placa | Sim: FP16, lote que diminui se faltar memória, um modelo por vez | Só a lógica | Não | **Não: nenhum número daqui vale para a RTX 5070** |
+
+Os testes automáticos provam que as peças trabalham juntas. Só a sequência 6w, em [TESTES_REAIS.md](TESTES_REAIS.md), diz quanto disso acerta no seu jogo.

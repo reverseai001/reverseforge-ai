@@ -1072,6 +1072,14 @@ O primeiro inventário real do dono (33.792 texturas) deu 4,39% de materiais e c
 - **Feito:** um só classificador (`texture_kinds.judge`) para pasta e pacote; finais antes dos hashes; tabelas e materiais do próprio jogo (`texture_proof.py`); cor sem final só com prova; cobertura, confiança e desconhecidas separadas; amostra para rotular e medir a precisão (`texture_sample.py`).
 - **Aberto:** nada disso rodou no FFXII real. A cobertura de materiais deve continuar baixa sem rótulos ou modelo visual.
 
+## Modelos que olham texturas (02/01/2027, branch `claude/advanced-engine-a`)
+Pedido T do dono ([DIRETRIZES.md](DIRETRIZES.md)). Uso, regras e limites: [RECONHECIMENTO.md](RECONHECIMENTO.md), 8.
+- **Implementado:** DINOv2, DINOv3 e SigLIP 2 como fontes do classificador único; vetores guardados por hash, com retomada; escolha de poucas figuras, propagação com travas e amostra separada; Qwen3-VL só como sugestão. Ligado a inventário, `sort`, amostra, receita, `produzir.ps1` e, por eles, ao MCP. Nenhuma tela nova.
+- **Testes automáticos:** `tests/test_texture_vision.py`, e a validação de duas rodadas com o DINOv2 real no Windows do GitHub, com um pacote nosso.
+- **Benchmarks públicos:** BENCHMARK 50 e 51, só no processador.
+- **Achados pelos ensaios:** um segundo modelo calava os rótulos do primeiro; um material sem exemplo virava o mais parecido; limites de um autor só não valiam em um jogo; a pergunta antes da imagem piorava o Qwen3-VL. Corrigidos.
+- **Não validado:** nada rodou na RTX 5070 nem no FFXII. Etapa 6w de [TESTES_REAIS.md](TESTES_REAIS.md).
+
 ## ReverseForge + chaiNNer, mods de textura 2x (02/01/2027, branch `claude/advanced-engine-a`, sem número de versão novo)
 - Pedidos do dono de 02/01/2027 ([DIRETRIZES.md](DIRETRIZES.md)). Uso, ambiente e limites: [CHAINNER.md](CHAINNER.md). Comando novo: `chainner`. Nenhuma tela.
 - **Precisão:** `fp32`, `fp16` e `bf16` pelo nome. A volta automática para `fp32` saiu: números inválidos viram o problema daquela textura, e cada resultado diz a precisão usada.

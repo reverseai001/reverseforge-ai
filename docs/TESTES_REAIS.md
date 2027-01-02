@@ -745,14 +745,7 @@ $i = Get-Content $lab\inventario2.json -Raw | ConvertFrom-Json; $i.mapas; $i.pac
 - Em `mapas`, `Normal` deve subir cerca de 3.036 e `Specular` cerca de 3.000. Cor deve cair, e desconhecidos devem subir.
 - Em `package_says`, `tables` deve mostrar dois números. Um texto no lugar do número, `not_read` alto ou `samplers_not_known` diz o que ainda não entendemos: **mande só esse bloco**, que não tem nomes de arquivos.
 
-**3b. Medir a precisão.** Cerca de 200 texturas saem do jogo para o seu disco, e de lá não saem:
-```powershell
-if (-not (Test-Path $lab\amostra-projeto)) { rf project-init $lab\amostra-projeto --slug amostra --title "Amostra FF12" --authorized }
-rf texture-sample draw $lab\amostra-projeto $vbf --out $lab\amostra --count 200 --authorized | Out-File $lab\amostra.json -Encoding utf8
-Invoke-Item $lab\amostra        # veja folhas\ e preencha rotular.csv com as palavras de palavras.txt
-rf texture-sample score $lab\amostra
-```
-Comece pela coluna `mapa`; 60 linhas já ajudam. Se não der para saber, escreva `nao sei`. **Não produza em massa** se `safety.and_are_no_color` não estiver vazio. O resultado do `score` não tem nomes e pode ser enviado. Para ensinar o motor com os seus rótulos: `rf texture-sample score $lab\amostra --learn --authorized`.
+**3b. Medir a precisão.** Faça a seção [6w](#6w-o-reconhecimento-medido-no-seu-jogo-branch-claudeadvanced-engine-a) antes da produção em massa. O primeiro lote pequeno, abaixo, não precisa esperar.
 
 **4. O primeiro lote.** Pequeno, com materiais conhecidos: troque `Buscar = "**/c1004/**"` por `Primeiro = 12`. Ou escolha um personagem ou mapa em `$k.Buscar`:
 ```powershell
@@ -794,6 +787,32 @@ Get-ChildItem "$env:APPDATA\Vortex\finalfantasy12\mods" -Recurse -File -Include 
 **Passa se** a parte 4 terminar com `Estado: finished` sem linhas `FALTA`, `RECUSADA` ou `ERRO`, e o jogo mostrar a textura nova. A engine ser recusada, ou perder no tempo, não reprova: é uma resposta.
 **Não passa se** a cor mudar ou aparecer uma emenda.
 **Para desfazer:** tire o ZIP pelo Vortex. As pastas em `FF12-Lab` criadas aqui são `projeto`, `texturas`, `lotes` e `zips`; as engines ficam em `$HOME\ReverseForge\chainner\engines`.
+
+## 6w. O reconhecimento medido no seu jogo (branch `claude/advanced-engine-a`)
+Um comando, rodado duas vezes. Ele só lê o jogo. O que é cada coisa: [RECONHECIMENTO.md](RECONHECIMENTO.md), 8.
+
+**0. Preparar:** a parte 0 da seção 6v.
+
+**1. Primeira rodada.** Baixa o DINOv2 small (88 MB, Apache-2.0), separa a amostra, olha as texturas de cor e monta duas pastas:
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass      # vale só para esta janela
+$v = @{ Projeto = "C:\ReverseAI\FF12-Lab\visao"; Saida = "C:\ReverseAI\FF12-Lab\validacao"; Pacote = "C:\Program Files (x86)\Steam\steamapps\common\FINAL FANTASY XII THE ZODIAC AGE\FFXII_TZA.vbf" }
+.\scripts\validar-visao.ps1 @v -Instalar -Dinov3
+```
+`-Dinov3` também baixa e usa o DINOv3 small (86 MB), que levou os rótulos de objeto mais longe no benchmark público, e registra nesse computador que você aceita a licença da Meta. Sem ele, só o DINOv2 é usado. Se parar no meio, repita o comando.
+
+**2. Você rotula**, em `C:\ReverseAI\FF12-Lab\validacao`, olhando a pasta `folhas` de cada uma e usando as palavras de `palavras.txt`:
+- `amostra\rotular.csv` **mede**. 200 linhas; 60 já ajudam. Comece pela coluna `mapa`.
+- `folhas\rotular.csv` **ensina**. 60 linhas, cada uma representa muitas texturas.
+- Se não der para saber, escreva `nao sei`. Linha vazia não conta.
+
+**3. Segunda rodada:** o mesmo comando. O `-Qwen 4b` é opcional (mais 3 GB): mede as sugestões do Qwen3-VL, que não viram resposta.
+
+**Mande** as linhas que ele escreve no fim e os arquivos `4-olhar.json`, `7-medida.json`, `8-ensinar.json`, `9-dinov2.json`, `9-dinov3.json`, `10-qwen.json` e `11-final.json` que existirem: só têm números. **Não mande** `2-antes`, `5-depois`, `6-folhas`, `12-inventario`, as figuras nem os CSV: citam ou mostram o jogo.
+**Passa se** a linha “Mapas que iriam por engano para um modelo de cor” disser 0, com pelo menos 30 mapas rotulados.
+**Não passa se** ela disser outro número. Não produza em massa nesse caso.
+**O que a precisão decide:** se um modelo visual acertar menos de 90% no seu jogo, ele fica desligado (`-SemVisao` em `produzir.ps1`), e isso também é uma resposta.
+**Para desfazer:** apague `FF12-Lab\visao` e `FF12-Lab\validacao`. Os modelos ficam na pasta de modelos do ReverseForge; os vetores, em `$HOME\ReverseForge\texture-vectors`.
 
 ## 6o. O especialista guiado no Skyrim (branch `claude/advanced-engine-a`, sem instalador ainda)
 **Antes:** a 6n feita, e o Skyrim instalado pela Steam. O motor não escreve na pasta do jogo: quem copia é você.

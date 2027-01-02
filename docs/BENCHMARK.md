@@ -1527,3 +1527,68 @@ Pergunta: os pixels provam que uma textura é cor? Medida: a menor correlação 
 - O único normal que passa em 0,8 (0,887) também não é reconhecido pelos vetores. Sem final no nome, ele seria tratado como cor: 1 em 200. A amostra rotulada existe para achar casos assim.
 - Uma em quatro cores não passa. Sem outra prova, ela fica desconhecida e mantém o original. É o preço escolhido.
 - **Limites:** texturas públicas e sem compressão de jogo. Um specular colorido do FFXII não estava no teste; ele tem final no nome.
+
+## 50. Modelos que olham texturas: o que acertam em figuras públicas
+2.889 figuras de três fontes, com hash, em `benchmarks/vision-set.json`. Resultado inteiro em `benchmarks/results/vision-1.json`. Para repetir: `scripts/vision-set.py get PASTA` e `scripts/bench-vision.py see` e `tell`.
+
+| Uso | Fonte | Figuras |
+| --- | --- | ---: |
+| Aprender | ambientCG (CC0) | 908 |
+| Calibrar os limites | Poly Haven (CC0), uma parte | 345 |
+| Medir | Poly Haven, outra parte | 452 |
+| Calibrar e medir, metade cada, pelos nomes | 0 A.D., jogo livre (CC-BY-SA 3.0; as figuras não estão no repositório) | 1.184 |
+
+Todas as tabelas usam 128 pixels em BC1, como em um jogo antigo. Cobertura / acerto do que foi respondido, em %.
+
+**Só com os exemplos públicos, sem ninguém rotular.** Material:
+
+| Modelo | Outro autor (452) | Jogo (79) | Deu material a figuras sem material (165) |
+| --- | ---: | ---: | ---: |
+| DINOv2 small | 28 / 98 | 19 / 100 | 6 |
+| DINOv2 base | 0 / sem medida | 11 / 100 | 2 |
+| DINOv3 small | 20 / 98 | 22 / 94 | 3 |
+| DINOv3 base | 23 / 96 | 22 / 82 | 3 |
+| SigLIP 2 base, com exemplos | 24 / 98 | 28 / 95 | 1 |
+| SigLIP 2 base, com frases, como era antes | 28 / 99 | 3 / 100 | 5 |
+
+- No jogo são de 9 a 22 respostas por modelo. Os 100% podem ser 65% a 80% na verdade.
+- Só pedra e planta passam nos limites. Metal, tecido, couro, terra e areia ficam sem resposta.
+- **Limites calibrados em um autor só não serviriam:** dariam 50% a 60% de cobertura, com 93% de acerto em outro autor, mas só 61% a 77% no jogo. Por isso cada limite precisa valer também em uma parte do jogo.
+
+**Com 30 figuras rotuladas, escolhidas por `pick`.** Média de cinco sorteios; as figuras que medem têm outros nomes:
+
+| Modelo | Objeto, jogo | Material, jogo | Material, outro autor |
+| --- | ---: | ---: | ---: |
+| DINOv2 small | 68 / 97 | 8 / 93 | 32 / 97 |
+| DINOv2 base | 58 / 98 | 13 / 96 | 26 / 97 |
+| DINOv3 small | 74 / 98 | 5 / 94 | 25 / 94 |
+| DINOv3 base | 70 / 98 | 6 / 95 | 25 / 97 |
+
+- **Escolher rende mais que sortear:** com 30 figuras sorteadas, o DINOv2 small cobre 51% dos objetos, e não 68%. Com 60 escolhidas, 72%; o DINOv3 small, 81%.
+- **Responder sempre** daria de 85% a 89% de acerto em objeto e de 54% a 61% em material no jogo. Calar é o que mantém o acerto.
+- **A segunda opinião dos exemplos públicos** foi o que salvou o material. Sem ela, com 30 figuras, o DINOv2 small acertava 75% no jogo: o que ainda não tinha exemplo virava a palavra mais próxima.
+
+**Escolha:** DINOv2 small é o padrão. O base tem quatro vezes o tamanho, metade da velocidade, e cobre menos objetos. O DINOv3 small, se a pessoa aceitar a licença, leva a palavra de objeto, com 5 a 8 pontos a mais de cobertura e o mesmo acerto. Em material ele não trouxe ganho, e os exemplos públicos dele, usados nesta medida, não são distribuídos: no motor, ele só leva material ao que é quase igual.
+
+**Velocidade no processador** (4 núcleos, com outros trabalhos rodando): de 2,4 a 6,6 figuras por segundo. Memória da placa e velocidade na RTX 5070: **não medidas**.
+
+**Limites desta medida:**
+- As regras de propagação foram escolhidas olhando o Poly Haven e o 0 A.D. Os números de "30 figuras" são, portanto, um pouco otimistas.
+- Os rótulos do 0 A.D. vieram dos nomes e das pastas do jogo, não de uma pessoa.
+- Nenhum jogo comercial foi medido. O acerto no FFXII só sai da sua amostra (TESTES_REAIS 6w).
+
+## 51. Qwen3-VL 4B: o que ele acerta quando responde
+Q4_K_M no llama.cpp b13895, no processador do GitHub ([execução](https://github.com/reverseai001/reverseforge-ai/actions/runs/53268463216)). 159 figuras que não ajustaram nada. Só conta a resposta igual nas duas perguntas, com as opções em outra ordem.
+
+| Pergunta | Figuras | Cobertura | Acerto | Margem |
+| --- | ---: | ---: | ---: | --- |
+| Material, outro autor | 69 | 68% | 62% | 47% a 74% |
+| Submaterial, outro autor | 39 | 54% | 52% | 32% a 72% |
+| Objeto, jogo | 90 | 76% | 44% | 33% a 56% |
+| Material, jogo | 5 | 60% | 3 de 3 | pouco demais |
+
+- **Não serve como resposta.** O motor mostra o que ele diz como sugestão, na coluna `revisar`, e a textura continua desconhecida.
+- Quando os exemplos públicos apontam o mesmo material, o acerto sobe só para 72% (18 de 25).
+- Na primeira medida, com 99 figuras e a pergunta antes da imagem, o acerto em material foi de 42%. A forma da pergunta foi então comparada em 36 figuras do ambientCG, que não medem: pergunta primeiro, 15 de 23; imagem primeiro, 17 de 21; descrever antes, 16 de 21.
+- 24 segundos por figura no Linux, sem placa.
+- **Limites:** o 8B não foi medido. Nenhum tempo ou memória vale para a RTX 5070.

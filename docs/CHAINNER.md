@@ -10,7 +10,7 @@ pacote do jogo ─ take ─ sort ─ inventory ─ prepare ─ run (chaiNNer) �
 | Comando (`rf chainner …`) | O que faz |
 | --- | --- |
 | `env` | Acha o chaiNNer, o Python dele, a placa e a precisão que ele vai usar |
-| `inventory PACOTE --game ffxii` | Lê só nomes e tamanhos do pacote. Não tira nada |
+| `inventory PACOTE --game ffxii` | Lê nomes, tabelas e modelos do pacote, e usa o que `texture-vision look` já viu. Não tira nada |
 | `inventory PROJETO T-… --csv arquivo.csv` | O mesmo para uma pasta já lida, com duplicatas e conjuntos de mapas |
 | `go PROJETO T-…` | Tudo de uma vez: inventário e, lote após lote, `prepare`, `run`, `take` e `clean` |
 | `adopt ARQUIVO.engine` | TensorRT: aceita uma engine que você compilou, depois de comparar com FP32 |

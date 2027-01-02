@@ -1,0 +1,85 @@
+{
+ "version": "siglip2-base@612923381c76/224/1",
+ "words": {
+  "stuff": [
+   "earth",
+   "fabric",
+   "leather",
+   "metal",
+   "other",
+   "plant",
+   "sand",
+   "stone",
+   "wood"
+  ],
+  "fine": [
+   "earth/mud",
+   "earth/soil",
+   "fabric/carpet",
+   "fabric/cloth",
+   "metal/corrugated",
+   "metal/painted",
+   "metal/plain",
+   "metal/plates",
+   "metal/rust",
+   "other/paper",
+   "other/plastic",
+   "other/snow",
+   "plant/grass",
+   "plant/leaves",
+   "plant/moss",
+   "stone/asphalt",
+   "stone/brick",
+   "stone/concrete",
+   "stone/gravel",
+   "stone/marble",
+   "stone/paving",
+   "stone/plaster",
+   "stone/rock",
+   "stone/rooftiles",
+   "stone/terrazzo",
+   "stone/tiles",
+   "wood/bark",
+   "wood/grain",
+   "wood/planks",
+   "wood/wicker"
+  ]
+ },
+ "limits": {
+  "stuff": {
+   "plant": [
+    0.1347,
+    0.0
+   ],
+   "stone": [
+    0.2058,
+    0.91
+   ]
+  },
+  "fine": {
+   "stone/brick": [
+    0.0976,
+    0.95
+   ],
+   "plant/grass": [
+    0.0617,
+    0.0
+   ],
+   "stone/paving": [
+    0.1429,
+    0.95
+   ]
+  }
+ },
+ "examples": {
+  "from": "ambientCG (ambientcg.com), CC0 1.0",
+  "pictures": 908,
+  "each_seen_as": [
+   "it is",
+   "128 pixels, BC1"
+  ]
+ },
+ "limits_hold_for": "Poly Haven (one part, CC0 1.0) and one part of 0 A.D.; counts only, nothing of those pictures is in here",
+ "made_by": "scripts/bench-vision.py bank",
+ "list": "benchmarks/vision-set.json"
+}

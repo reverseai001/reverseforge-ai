@@ -4186,7 +4186,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "SigLIP 2 base, optional. Measured on 164 public textures (BENCHMARK 40); answers only stone and wood. Open: textures of games, and what else than a surface a picture shows.",
+      "note": "SigLIP 2 base, optional. Audit of 2027-01-02: only the command texture-kinds sort --look used it, nothing was kept, and no package, recipe or sample knew it. It is now one provider of texture-vision (texture-vision-eyes). Its sentences were measured in BENCHMARK 40 and 50. Open: textures of games.",
       "proof": "partial",
       "evidence": [
         "implemented",
@@ -4510,12 +4510,73 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Defect found in the owner's first real inventory of FFXII (33,792 textures): the package route read names only, endings before hashes were missed (3,036 _n and 3,000 _spec called color), and every name without an ending was called a color; 4.39% had a material. Fixed: texture_kinds.judge, texture_proof.py, texture_sample.py. Open: the real package, and its precision.",
+      "note": "Defect found in the owner's first real inventory of FFXII (33,792 textures): the package route read names only, endings before hashes were missed (3,036 _n and 3,000 _spec called color), and every name without an ending was a color; 4.39% had a material. Fixed: texture_kinds.judge, texture_proof.py, texture_sample.py. Pixels of a package are measured by texture-vision look. Open: the real package and its precision (TESTES_REAIS 6w).",
       "proof": "partial",
       "accept": "On the owner's FFXII: the two tables are read, no labelled map that is no color goes to a color model, and texture-sample score gives a precision for maps with at least 30 labels.",
       "evidence": [
         "implemented",
         "own_files"
+      ]
+    },
+    {
+      "id": "texture-vision-eyes",
+      "title": "Models that look at textures as a source of the one classifier: DINOv2, DINOv3 and SigLIP 2, each optional",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-recognition-real",
+        "texture-eye"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "texture_eyes.py, texture_vectors.py, texture_vision.py. Each picture is seen once, by its hash, and the vectors are kept for every project. Used by inventory, sort, sample, recipe, produzir.ps1 and MCP. Never says the map; what disagrees is kept. Real DINOv2 small on hosted Windows. Measured on 2,889 public textures (BENCHMARK 50). Open: RTX 5070, FFXII. DINOv2 small is the default; DINOv3 small carries the word for a thing.",
+      "proof": "partial",
+      "accept": "On the owner's FFXII the looked answers are right in at least 90 of 100 labelled textures, or they stay off; speed and memory of the RTX 5070 are known (TESTES_REAIS 6w).",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files"
+      ]
+    },
+    {
+      "id": "texture-vision-learn",
+      "title": "Few named pictures for many textures: groups, the ones that stand for most, controlled spreading, and a sample that never teaches",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-vision-eyes"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "texture_learn.py; texture-vision pick and teach. A word goes only straight from a named picture, clearly ahead of every other word; a material also needs the public examples to agree; contradictions stay open. Limits set on other pictures than the ones that measure (BENCHMARK 50). Open: the owner's 60 words on FFXII.",
+      "proof": "partial",
+      "accept": "60 pictures named by the owner raise the coverage on FFXII, and the separate sample of 200 shows at least 90 of 100 right.",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files"
+      ]
+    },
+    {
+      "id": "texture-vision-reader",
+      "title": "A model with words for what is left: Qwen3-VL 4B or 8B in llama.cpp, asked twice",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-vision-eyes"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "texture_ask.py; texture-vision ask. Pinned program and weights, only on this computer. The choices are reversed the second time and only the same answer is kept. Real 4B on hosted Linux and Windows: 62 of 100 materials and 44 of 100 things right (BENCHMARK 51), so it only suggests and never answers. Open: 8B, the card, a game.",
+      "proof": "partial",
+      "accept": "Its suggestions are measured on the owner's sample; they become answers only if at least 90 of 100 are right there.",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files"
       ]
     },
     {

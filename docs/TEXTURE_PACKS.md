@@ -62,7 +62,16 @@ $rf texture-kinds correct C:\projeto T-... --paths caminho\a.dds --to object=aut
 ```
 Uma correção vale como certeza para a **mesma imagem** em qualquer projeto. Para pastas parecidas do **mesmo jogo** vira só uma dica, depois de três texturas e sem nenhuma contrária. Uma palavra do nome também vira dica (`same-word`), depois de dois materiais com a mesma resposta e nenhum contrário (BENCHMARK 45). Nunca vira regra para outros jogos. `--only-here` não ensina nada.
 
-**Olhar a imagem** é opcional: `texture-kinds eye --authorized` baixa o SigLIP 2 (1,5 GB, Apache-2.0), e `sort --look --authorized` o usa. Precisa de `pip install -e ".[eyes]"`. Só responde pedra ou madeira, e só com folga medida.
+**Olhar a imagem** é opcional. Um modelo vê cada textura de cor uma vez, e todo `sort` e todo inventário usam o que ele viu ([RECONHECIMENTO.md](RECONHECIMENTO.md), 8):
+```powershell
+$rf texture-vision status                                   # o que há, licenças, tamanhos e o que falta
+$rf texture-vision get dinov2-small --authorized            # 88 MB, Apache-2.0
+$rf texture-vision look C:\projeto T-... --authorized       # ou um pacote: look FFXII_TZA.vbf --game ffxii --authorized
+$rf texture-vision pick C:\projeto T-... --out C:\folhas --count 60 --authorized    # as figuras que representam mais outras
+$rf texture-vision teach C:\folhas --authorized             # depois de preencher rotular.csv
+$rf texture-vision ask C:\projeto T-... --model qwen3-vl-4b --count 100 --authorized # só o que sobrou
+```
+Na receita de `texture-pipeline`, `"vision"` aceita `"auto"` (usa o que estiver instalado), `"none"` ou uma lista de modelos. O SigLIP 2 precisa também de `pip install -e ".[eyes]"`; o DINOv2 e o DINOv3, só do PyTorch.
 
 **Perguntar aos modelos** também é opcional: `sort --models PASTA-OU-PACOTE ... --authorized` lê os modelos do jogo (`.nif`, glTF, PhyreEngine, REDengine; soltos, em BSA, BA2, VBF ou `.archive`) e vê quais usam cada textura. Dois ou mais precisam concordar ([BENCHMARK.md](BENCHMARK.md), 41). A resposta fica guardada para os próximos `sort`.
 

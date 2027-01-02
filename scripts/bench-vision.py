@@ -93,7 +93,8 @@ def tell(folder,names,to):
                     q[f"{ask} {where}"]={**rate(said,truth),"with_limits_of_one_maker":rate([learn.clear(x,t[ask]["one_maker"]) for x in told],truth),"if_it_always_answered_percent":round(100*np.mean([a[0]==b for a,b in zip(told,truth)]),1),"each":each_(said,truth)}
             v=[r for r in M if r.get("no_surface")];said=[learn.clear(x,t["stuff"]["limits"]) for x in learn.nearest(t["stuff"]["rows"],t["stuff"]["answers"],seen(folder,name,form,v))] if v else []
             q["no_surface"]={"pictures":len(v),"got_a_material":sum(s is not None for s in said),"each":{k:f"{sum(s is not None for s,r in zip(said,v) if r['object']==k)} of {sum(r['object']==k for r in v)}" for k in sorted({r['object'] for r in v})}}
-            if G:q["few_examples object"]=few(folder,name,form,rows);q["few_examples stuff"]=few(folder,name,form,rows,"stuff",(15,30,60),public=(t["stuff"]["rows"],t["stuff"]["answers"]));q["few_examples stuff other_maker"]=few(folder,name,form,[{**r,"use":"game"} for r in rows if r["from"]=="polyhaven"],"stuff",(15,30,60,120),public=(t["stuff"]["rows"],t["stuff"]["answers"]))
+            # The engine never carries the words of a person through SigLIP 2: its likenesses have another scale, and with these rules 69 of 100 were right.
+            if G and name!="siglip2-base":q["few_examples object"]=few(folder,name,form,rows);q["few_examples stuff"]=few(folder,name,form,rows,"stuff",(15,30,60),public=(t["stuff"]["rows"],t["stuff"]["answers"]));q["few_examples stuff other_maker"]=few(folder,name,form,[{**r,"use":"game"} for r in rows if r["from"]=="polyhaven"],"stuff",(15,30,60,120),public=(t["stuff"]["rows"],t["stuff"]["answers"]))
             if name=="siglip2-base":
                 from reverseforge import texture_eye
                 for where,v in (("other_maker",E),("real_game",[r for r in M if r.get("stuff")]),("no_surface",v)):
