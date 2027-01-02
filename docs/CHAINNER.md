@@ -159,7 +159,12 @@ Três respostas que não dependem uma da outra, cada uma com a confiança:
 
 O que não tem resposta, ou tem respostas que se contradizem, sai na coluna `revisar` do CSV. `texture-kinds correct` responde por pasta e ensina os próximos.
 
-**Mapas do FFXII.** Nos nomes do jogo há evidência de cor (sem final), normal (`_n`), specular (`_spec`) e `_dir`, cujo uso não está provado. **Não há evidência de roughness ou metalness.** O que cada canal do `_spec` faz não foi verificado.
+**Mapas do FFXII.** `_n` é normal, `_spec` é specular e `_dir` não tem uso provado, também antes dos hashes. Nome sem final só é cor com prova. **Não há evidência de roughness ou metalness.** Os canais do `_spec` são valores, e ele nunca passa por modelo de cor.
+
+**O inventário de um pacote usa o classificador inteiro**, com o que o próprio pacote diz dos seus arquivos. Só os pixels ficam para depois de tirar as texturas. A causa do primeiro resultado ruim e o que mudou: [RECONHECIMENTO.md](RECONHECIMENTO.md).
+- Os modelos do jogo são lidos uma vez e guardados. `--names-only` pula essa leitura.
+- `--first N` escolhe N materiais conhecidos, com cor e outros mapas, para um primeiro lote pequeno. `produzir.ps1 -Primeiro N` faz isso e já tira só essas texturas.
+- `measures` separa cobertura, confiança e desconhecidas. Precisão, só com `texture-sample`.
 
 ## 6. O que foi reutilizado do motor
 | Necessidade | Função existente |

@@ -736,13 +736,25 @@ rf chainner speed --models pbrify-v4 --authorized | Out-File C:\ReverseAI\FF12-L
 ```
 No primeiro, procure `state` (`ready` ou `refused`, com o motivo em `why`) e `behaves_like`, que diz se ela calcula mesmo como BF16. No segundo, `faster_in_a_long_batch` diz quem ganha em lote e `tensorrt_pays_from_megapixels`, a partir de que tamanho. Se a engine for recusada, pule o `speed` e siga com PyTorch.
 
-**3. Ver o que há no jogo**, só nomes:
+**3. Ver o que há no jogo.** Lê nomes, tabelas e modelos do pacote. A primeira vez demora mais:
 ```powershell
-$vbf = "C:\Program Files (x86)\Steam\steamapps\common\FINAL FANTASY XII THE ZODIAC AGE\FFXII_TZA.vbf"
-rf chainner inventory $vbf --game ffxii --csv C:\ReverseAI\FF12-Lab\inventario.csv     # veja em folders o que existe
+$lab = "C:\ReverseAI\FF12-Lab"; $vbf = "C:\Program Files (x86)\Steam\steamapps\common\FINAL FANTASY XII THE ZODIAC AGE\FFXII_TZA.vbf"
+rf chainner inventory $vbf --game ffxii --csv $lab\inventario2.csv | Out-File $lab\inventario2.json -Encoding utf8
+$i = Get-Content $lab\inventario2.json -Raw | ConvertFrom-Json; $i.mapas; $i.package_says; $i.measures.map; $i.measures.stuff
 ```
+- Em `mapas`, `Normal` deve subir cerca de 3.036 e `Specular` cerca de 3.000. Cor deve cair, e desconhecidos devem subir.
+- Em `package_says`, `tables` deve mostrar dois números. Um texto no lugar do número, `not_read` alto ou `samplers_not_known` diz o que ainda não entendemos: **mande só esse bloco**, que não tem nomes de arquivos.
 
-**4. O primeiro lote.** Escolha um personagem ou mapa em `$k.Buscar`:
+**3b. Medir a precisão.** Cerca de 200 texturas saem do jogo para o seu disco, e de lá não saem:
+```powershell
+if (-not (Test-Path $lab\amostra-projeto)) { rf project-init $lab\amostra-projeto --slug amostra --title "Amostra FF12" --authorized }
+rf texture-sample draw $lab\amostra-projeto $vbf --out $lab\amostra --count 200 --authorized | Out-File $lab\amostra.json -Encoding utf8
+Invoke-Item $lab\amostra        # veja folhas\ e preencha rotular.csv com as palavras de palavras.txt
+rf texture-sample score $lab\amostra
+```
+Comece pela coluna `mapa`; 60 linhas já ajudam. Se não der para saber, escreva `nao sei`. **Não produza em massa** se `safety.and_are_no_color` não estiver vazio. O resultado do `score` não tem nomes e pode ser enviado. Para ensinar o motor com os seus rótulos: `rf texture-sample score $lab\amostra --learn --authorized`.
+
+**4. O primeiro lote.** Pequeno, com materiais conhecidos: troque `Buscar = "**/c1004/**"` por `Primeiro = 12`. Ou escolha um personagem ou mapa em `$k.Buscar`:
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass      # vale só para esta janela
 $k = @{ Projeto = "C:\ReverseAI\FF12-Lab\projeto"; Texturas = "C:\ReverseAI\FF12-Lab\texturas"; Saida = "C:\ReverseAI\FF12-Lab\lotes"; Pacote = $vbf; Buscar = "**/c1004/**" }

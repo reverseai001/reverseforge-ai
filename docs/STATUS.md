@@ -1066,6 +1066,12 @@ Referência: [issue #78](https://github.com/reverseai001/reverseforge-ai/issues/
 - **Conferência por etapas** (`scripts/verify-engine.py`, `505f88d`): 9 de 9 no Linux e no Windows do GitHub, com o PBRify SPAN V4 real no processador, incluindo pausa e processo derrubado. Na máquina do projeto, os quatro modelos reais passaram em 2x e 4x, também no processador ([execução 53240745437](https://github.com/reverseai001/reverseforge-ai/actions/runs/53240745437)).
 - **Não validado:** nada deste pedido rodou na RTX 5070 nem em um jogo. Um lote pausado na placa, o `venv-texturas` do dono e o VBF do FFXII esperam a etapa 6u de [TESTES_REAIS.md](TESTES_REAIS.md).
 
+## Auditoria do reconhecimento de texturas (02/01/2027, branch `claude/advanced-engine-a`)
+O primeiro inventário real do dono (33.792 texturas) deu 4,39% de materiais e chamou de cor cerca de 6.000 normais e speculars. Causa, evidências e comparação: [RECONHECIMENTO.md](RECONHECIMENTO.md).
+- **Causa:** o inventário do pacote não usava o classificador, e uma regra transformava toda falha em "cor".
+- **Feito:** um só classificador (`texture_kinds.judge`) para pasta e pacote; finais antes dos hashes; tabelas e materiais do próprio jogo (`texture_proof.py`); cor sem final só com prova; cobertura, confiança e desconhecidas separadas; amostra para rotular e medir a precisão (`texture_sample.py`).
+- **Aberto:** nada disso rodou no FFXII real. A cobertura de materiais deve continuar baixa sem rótulos ou modelo visual.
+
 ## ReverseForge + chaiNNer, mods de textura 2x (02/01/2027, branch `claude/advanced-engine-a`, sem número de versão novo)
 - Pedidos do dono de 02/01/2027 ([DIRETRIZES.md](DIRETRIZES.md)). Uso, ambiente e limites: [CHAINNER.md](CHAINNER.md). Comando novo: `chainner`. Nenhuma tela.
 - **Precisão:** `fp32`, `fp16` e `bf16` pelo nome. A volta automática para `fp32` saiu: números inválidos viram o problema daquela textura, e cada resultado diz a precisão usada.

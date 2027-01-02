@@ -4500,12 +4500,32 @@
       ]
     },
     {
+      "id": "texture-recognition-real",
+      "title": "Recognition measured on a real game: one judge for folder and package, proof from the game's own files, a labelled sample",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-kinds"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Defect found in the owner's first real inventory of FFXII (33,792 textures): the package route read names only, endings before hashes were missed (3,036 _n and 3,000 _spec called color), and every name without an ending was called a color; 4.39% had a material. Fixed: texture_kinds.judge, texture_proof.py, texture_sample.py. Open: the real package, and its precision.",
+      "proof": "partial",
+      "accept": "On the owner's FFXII: the two tables are read, no labelled map that is no color goes to a color model, and texture-sample score gives a precision for maps with at least 30 labels.",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
+    },
+    {
       "id": "chainner-batches",
       "title": "2x textures through chaiNNer: inventory, batches with a chain, checked return, packs by category",
       "area": "mods",
       "priority": 1,
       "depends": [
-        "texture-packs"
+        "texture-packs",
+        "texture-recognition-real"
       ],
       "status": "review",
       "owner": "claude",

@@ -968,3 +968,59 @@ Guardado palavra por palavra; só a marcação das listas mudou. Vale como diret
 > Na validação automatizada, separe carregamento, inicialização, inferência e salvamento. Compare também o desempenho em lote, com aquecimento da GPU, mesmas imagens, mesmos tiles e mesma redução final.
 > Reutilize a engine já compilada. Não repita benchmarks de seleção artística dos modelos nem crie arquivos temporários desnecessários.
 > Registre esse resultado na documentação e continue priorizando a automação da produção de texturas 2x do FFXII.
+
+# Pedido do dono de 02/01/2027: sufixos antes dos hashes
+
+> Encontramos um bug concreto no primeiro inventário real do FFXII.
+> O ReverseForge inventariou 33.792 texturas DDS.PHYRE. Analisei o CSV gerado e encontrei:
+>
+> * 9.529 texturas em shared/map, todas classificadas como Diffuse/albedo.
+> * Dessas, 3.036 possuem o sufixo _n antes dos hashes.
+> * Outras 3.000 possuem o sufixo _spec antes dos hashes.
+> * Ambas as categorias foram incorretamente classificadas como albedo.
+> * 32.310 das 33.792 texturas estão com material marcado como Revisar.
+>
+> Exemplos do padrão:
+>
+> * aircon_00_[hash][hash][hex].dds
+> * aircon_00_n_[hash][hash][hex].dds
+> * aircon_00_spec_[hash][hash][hex].dds
+>
+> Corrija o reconhecimento dos sufixos anteriores aos hashes especificamente no perfil FFXII, preservando o nome e caminho originais.
+> Agrupe os mapas correspondentes por material. Use evidências dos canais e dos pixels quando disponíveis, sem presumir que specular seja roughness ou que todo arquivo sem sufixo seja albedo.
+> Adicione testes de regressão para esse padrão e garanta que mapas incertos não recebam automaticamente IA de cor.
+> Não é necessário identificar visualmente todos os 33 mil materiais agora. Priorize a classificação segura dos tipos de mapa e a preparação de um primeiro lote pequeno com materiais conhecidos.
+> Não expanda o escopo, não implemente novas interfaces e não repita benchmarks antigos. Atualize o roadmap com esse defeito descoberto em dados reais e entregue os próximos passos para produção.
+
+# Pedido do dono de 02/01/2027: auditoria do reconhecimento de texturas
+
+> Antes de continuar, precisamos investigar uma falha grave na cobertura do reconhecimento de texturas reais do FFXII.
+> Investimos vários dias desenvolvendo e aprimorando a classificação, reconhecimento de materiais, análise de pixels, agrupamento e perfis de jogos. Entretanto, o primeiro inventário real apresentou:
+>
+> * 33.792 texturas inventariadas.
+> * 32.310 materiais marcados como Revisar.
+> * Apenas 4,39% de cobertura de classificação de materiais.
+> * 21.788 mapas classificados como albedo.
+> * 6.180 como normal.
+> * 5.823 como specular.
+> * 1 desconhecido.
+> * 9.529 texturas compartilhadas classificadas como albedo, incluindo 3.036 com sufixo _n e 3.000 com sufixo _spec antes dos hashes.
+>
+> Não quero uma simples correção pontual que esconda o problema maior.
+>
+> 1. Audite todo o código de reconhecimento de texturas desenvolvido até hoje.
+> 2. Verifique se o comando chainner inventory utiliza efetivamente o classificador completo ou apenas heurísticas simplificadas.
+> 3. Identifique funcionalidades de reconhecimento existentes que não estão sendo aproveitadas nesse fluxo.
+> 4. Investigue se os pixels das texturas estão realmente sendo analisados ou se a classificação utiliza somente nomes e caminhos.
+> 5. Compare o reconhecimento utilizado pelo Studio, pelo motor e pela integração com chaiNNer.
+> 6. Corrija a interpretação dos nomes reais do FFXII, incluindo hashes, sufixos e agrupamento de mapas.
+> 7. Reutilize o código existente. Não crie outro classificador paralelo sem justificativa técnica.
+> 8. Separe métricas de cobertura, precisão, confiança e classificações desconhecidas. Não aumente artificialmente a cobertura inventando classificações.
+> 9. Investigue métodos de reconhecimento visual e semântico que possam complementar as heurísticas existentes.
+> 10. Prepare uma amostra representativa de texturas reais para validação manual e automatizada.
+> 11. Transforme os padrões encontrados no inventário real em testes permanentes de regressão.
+> 12. Garanta que mapas incertos nunca recebam automaticamente um processamento potencialmente destrutivo.
+>
+> Preserve todo o trabalho anterior de GPU, PyTorch, TensorRT, chaiNNer, DDS e automação.
+> Quero entender a causa raiz dessa baixa cobertura antes de avançarmos para o processamento em massa. Apresente evidências do código, o que foi efetivamente reaproveitado, o que estava desconectado e o que precisa ser corrigido.
+> Não considere testes sintéticos suficientes para declarar o reconhecimento pronto. Nosso objetivo é produzir texture packs de jogos reais, não apenas passar testes automatizados.

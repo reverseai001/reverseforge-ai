@@ -1513,3 +1513,17 @@ Medido com os modelos reais, no processador, em tiles de 64 pixels com 16 em com
 - **Limites:** o BF16 é o do PyTorch no processador, e não o do TensorRT. Os limites podem precisar de ajuste depois da primeira comparação na RTX 5070, com motivo escrito.
 
 **Na RTX 5070, medido pelo dono em 02/01/2027:** uma imagem de 256×256 com o PBRify V4 levou 11 s no TensorRT BF16 e cerca de 1 s no PyTorch. Inclui carregar e gravar; as etapas não foram separadas.
+
+## 49. Quando uma textura sem final no nome pode ser cor
+Pergunta: os pixels provam que uma textura é cor? Medida: a menor correlação entre dois canais (`upscale._alike`). Em uma foto, luz e sombra mexem em todos os canais juntos; em um mapa combinado, cada canal é uma figura. Texturas públicas CC0 com resposta conhecida; cinza puro fica sem medida.
+
+| Limite | Cores aceitas, de 199 | Combinados aceitos, de 100 | Normais aceitos, de 200 |
+| --- | --- | --- | --- |
+| 0,5 | 169 | 2 | 18 |
+| 0,7 | 160 | 0 | 5 |
+| **0,8** | **150** | **0** | **1** |
+| 0,9 | 115 | 0 | sem medida |
+
+- O único normal que passa em 0,8 (0,887) também não é reconhecido pelos vetores. Sem final no nome, ele seria tratado como cor: 1 em 200. A amostra rotulada existe para achar casos assim.
+- Uma em quatro cores não passa. Sem outra prova, ela fica desconhecida e mantém o original. É o preço escolhido.
+- **Limites:** texturas públicas e sem compressão de jogo. Um specular colorido do FFXII não estava no teste; ele tem final no nome.
