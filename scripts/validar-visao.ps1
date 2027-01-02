@@ -87,11 +87,11 @@ if (-not (respondidas $t1)) {
   Write-Host "Uma linha vazia nao conta. Se a figura nao permite saber, escreva: nao sei"; Write-Host "Depois repita o mesmo comando."; exit 0
 }
 if (-not (feito "7-medida.json")) { passo "Precisao antes de ensinar"; rf @("texture-sample","score",$medir) "7-medida.json" | Out-Null }
-if ($Dinov3 -and -not (feito "8-dinov3.json")) {
-  passo "Os dois modelos nas mesmas figuras"
-  rf @("texture-sample","score",$medir,"--again","--eye",$Modelo) "8-dinov2.json" | Out-Null; rf @("texture-sample","score",$medir,"--again","--eye","dinov3-base") "8-dinov3.json" | Out-Null
+if ((Test-Path -LiteralPath $t2) -and (respondidas $t2) -and -not (feito "8-ensinar.json")) { passo "O que voce disse vale para as figuras iguais"; rf @("texture-vision","teach",$ensinar,"--package",$Pacote,"--authorized") "8-ensinar.json" | Out-Null }
+if ($Dinov3 -and (feito "8-ensinar.json") -and -not (feito "9-dinov3.json")) {
+  passo "Os dois modelos nas mesmas figuras, cada um sozinho. O DINOv3 so responde com o que voce ensinou"
+  rf @("texture-sample","score",$medir,"--again","--eye",$Modelo) "9-dinov2.json" | Out-Null; rf @("texture-sample","score",$medir,"--again","--eye","dinov3-base") "9-dinov3.json" | Out-Null
 }
-if ((Test-Path -LiteralPath $t2) -and (respondidas $t2) -and -not (feito "9-ensinar.json")) { passo "O que voce disse vale para as figuras iguais"; rf @("texture-vision","teach",$ensinar,"--package",$Pacote,"--authorized") "9-ensinar.json" | Out-Null }
 if ($Qwen -and -not (feito "10-qwen.json")) {
   passo "O Qwen3-VL ve so o que sobrou, e a amostra para ser medido"
   $s = (Get-Content -Raw -LiteralPath (Join-Path $Saida "3-amostra.json") | ConvertFrom-Json).set

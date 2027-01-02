@@ -32,7 +32,7 @@ def label(folder,truth):
             if t and t.get(ask):r[col]=s.SAY[col][t[ask]]
     with p.open("w",encoding="utf-8-sig",newline="") as f:w=csv.DictWriter(f,list(rows[0]),delimiter=";");w.writeheader();w.writerows(rows)
 def check(folder):
-    j=lambda n:json.loads((folder/n).read_text(encoding="utf-8"));a,b,c,v,t,f=(j(n) for n in ("2-antes.json","5-depois.json","12-inventario.json","4-olhar.json","9-ensinar.json","11-final.json"))
+    j=lambda n:json.loads((folder/n).read_text(encoding="utf-8"));a,b,c,v,t,f=(j(n) for n in ("2-antes.json","5-depois.json","12-inventario.json","4-olhar.json","8-ensinar.json","11-final.json"))
     ok={"every_picture_was_measured":b["looked_at_pixels"]==b["textures"],"nothing_was_known_from_names":a["measures"]["stuff"]["answered"]==0,"the_words_reach_further":any(x["carried_to"] for x in t["carried_to_pictures_that_look_the_same"].values()),"no_map_goes_to_a_color_model":not f["safety"]["and_are_no_color"],"the_sample_taught_nothing":not f["learned_from"],"no_model_said_which_map_it_is":not {"eye","alike","reader"}&set(c["measures"]["map"]["by"]),"models_answered_or_kept_silent":f["with_models_that_look"]["stuff"]["precision"]["of"]>0}
     print(json.dumps({"checks":ok,"materials":{"before":a["measures"]["stuff"]["answered"],"with_the_model":b["measures"]["stuff"]["answered"],"after_teaching":c["measures"]["stuff"]["answered"],"of":c["textures"]},"stuff":f["with_models_that_look"]["stuff"],"object":f["with_models_that_look"]["object"],"taught":t,"look":v["eyes"]},indent=1));return 0 if all(ok.values()) else 1
 if __name__=="__main__":
