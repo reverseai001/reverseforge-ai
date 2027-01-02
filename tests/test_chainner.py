@@ -89,9 +89,38 @@ class Batch(Base):
         b=self.prepare(template="albedo");p=Path(b["batch"]);made(p);(p/"saida/minha nota.txt").write_text("x");one=next((p/"entrada").iterdir());one.write_bytes(b"mine");r=ch.clean(p);self.assertEqual("would_remove",r["status"]);self.assertTrue((p/"chain.chn").is_file())
         r=ch.clean(p,authorized=True);left={x.name for x in p.rglob("*") if x.is_file()};self.assertIn(one.name,left);self.assertIn("minha nota.txt",left)
         self.assertTrue(all((p/"saida"/(x["name"]+".png")).is_file() for x in ch.load(p)[1]["files"]),"pictures that nobody took stay");self.assertEqual("given up",ch.listing(self.root)["batches"][0]["state"]);self.prepare(template="albedo")
+    def produce(self,change=lambda a,r:a,names=lambda d,n:None,**k):
+        """The whole way with a stand-in that makes the pictures of a batch."""
+        self.turns=0
+        def go(found,chain,log,seconds,watch):
+            self.turns+=1;b=Path(chain).parent;d=ch.load(b)[1];made(b,change,names(d,self.turns));Path(log).write_text("its words");watch();return 0
+        with patch("reverseforge.chainner.program",return_value={"path":"c","version":"0.26.1","settings":"s","python":"p","pytorch":{}}),patch("reverseforge.chainner._go",go):return ch.go(self.root,self.ident,out=self.base/"lotes",authorized=True,**k)
+    def test_one_command_goes_to_the_end_and_finds_nothing_left_the_next_time(self):
+        said=[];r=self.produce(limit=2,say=said.append);self.assertEqual((True,"finished",[],[]),(r["ok"],r["state"],r["missing"],r["refused"]),r);self.assertEqual(6,r["taken"],"two files with the same picture are one piece of work");self.assertTrue(r["batches"]>=4);s=json.loads(Path(r["record"]).read_text(encoding="utf-8"));self.assertEqual("finished",s["state"]);self.assertTrue({"prepare","run","take","clean","all"}<=set(s["seconds"]));self.assertTrue(Path(s["inventory"]["csv"]).is_file());self.assertTrue(any("de 2 prontas" in x for x in said),said)
+        v=[json.loads(x) for x in Path(r["events"]).read_text(encoding="utf-8").splitlines()];self.assertEqual(["inventory","prepare","run","take","clean"],[x["step"] for x in v[:5]]);self.assertFalse(list((self.base/"lotes").rglob("*.png")),"only what the batches wrote, and all of it is a result now");self.assertEqual(0,self.produce()["batches"])
+    def test_it_stops_and_goes_on_where_it_was(self):
+        r=self.produce(limit=2,batches=1);self.assertEqual(("stopped after the number of batches",1),(r["state"],r["batches"]));b=self.prepare(limit=2);made(b["batch"],names=[ch.load(b["batch"])[1]["files"][0]["name"]]);(next((Path(b["batch"])/"saida").iterdir())).write_bytes(b"half a picture")
+        r=self.produce(limit=2);self.assertTrue(r["ok"],r);self.assertEqual("resume",[json.loads(x)["step"] for x in Path(r["events"]).read_text(encoding="utf-8").splitlines()][7]);self.assertEqual(0,runs.state(self.root,self.ident,ai=True)["missing"])
+    def test_gaps_are_named_and_do_not_stop_the_rest(self):
+        bad=lambda a,r:255-a if r["path"].endswith("stone_floor.png") else a;r=self.produce(bad);self.assertEqual((False,"finished",["map/sav01/stone_floor.png"]),(r["ok"],r["state"],[x["path"] for x in r["refused"]]));self.assertTrue(Path(r["left_as_they_are"][0],"saida").is_dir(),"to look at");n=self.turns;self.assertEqual(0,self.produce()["batches"],"the same again would fail again");self.assertEqual(1,self.produce(retry=True)["taken"])
+    def test_one_that_never_comes_is_tried_twice_and_named(self):
+        r=self.produce(where={"path":"map/sav01/stone_*"},names=lambda d,n:[d["files"][0]["name"]]);self.assertEqual((1,2),(len(r["missing"]),self.turns),r);self.assertEqual("finished",r["state"])
+        r=self.produce(where={"stuff":"fabric"},names=lambda d,n:[]);self.assertEqual("failed",r["state"]);self.assertIn("no picture",r["errors"][-1]["error"]);self.assertTrue(ch._open(sets.load(self.root,self.ident)),"it waits for the next time")
+    def test_textures_without_an_engine_wait_and_get_no_other_model(self):
+        file=self.base/"x.engine";file.write_bytes(b"engine");e={"file":str(file),"sha256":"0"*64,"precision":"bf16","tile":256,"card":"RTX","compute":"12.0","tensorrt":"10"}
+        def of(m,path=None,here=None):
+            if m!="pbrify-v4":raise ValueError(m+" has no engine that passed")
+            return e
+        with patch("reverseforge.chainner._card",return_value=({},{})),patch("reverseforge.chainner.engine_of",of):r=self.produce(engine="tensorrt")
+        self.assertEqual("waiting for engines",r["state"]);self.assertFalse(r["ok"]);self.assertEqual(["ultrasharp-v2"],list(r["rest"]["waiting_for_an_engine"]));self.assertEqual({"pbrify-v4"},{x["model"] for _,x in runs.made(self.root,sets.load(self.root,self.ident)).values()})
+    def test_a_chain_that_was_changed_by_hand_is_run_by_hand(self):
+        b=self.prepare(template="albedo");p=Path(b["chain"]);p.write_text(p.read_text(encoding="utf-8").replace('"x":0','"x":5',1),encoding="utf-8");r=self.produce();self.assertEqual("failed",r["state"]);self.assertIn("window",r["errors"][0]["error"]);made(b["batch"]);self.assertTrue(self.produce()["ok"])
+    def test_two_windows_do_not_work_on_the_same(self):
+        from reverseforge import projects
+        (self.base/"lotes").mkdir();fd=projects.open_lock(self.base/"lotes/.lock");self.addCleanup(os.close,fd);projects.lock_file(fd);self.assertRaisesRegex(ValueError,"another window",self.produce)
     def test_running_it_asks_for_the_batch_and_writes_down_the_numbers(self):
         b=self.prepare(template="albedo");asked=[];exe=self.base/"app-0.26.1/chaiNNer.exe";exe.parent.mkdir();exe.write_bytes(b"")
-        def go(found,chain,log,seconds):Path(log).write_text("");asked.append(str(chain));made(b["batch"]);return 0
+        def go(found,chain,log,seconds,watch):Path(log).write_text("");asked.append(str(chain));made(b["batch"]);return 0
         self.assertRaisesRegex(ValueError,"authorization",ch.run,b["batch"],authorized=False)
         with patch("reverseforge.chainner.program",return_value={"path":str(exe),"version":"0.26.1","settings":"s","pytorch":{"use_fp16":True}}),patch("reverseforge.chainner._go",go):r=ch.run(b["batch"],authorized=True)
         self.assertEqual((True,0,"fp32",b["files"]),(r["ok"],r["code"],r["precision"],r["made"]));self.assertEqual([b["chain"]],asked);self.assertEqual("fp32",ch.take(b["batch"],authorized=True)["precision"])
@@ -111,7 +140,7 @@ class Batch(Base):
 
     def test_a_batch_through_tensorrt_brings_its_border_and_says_its_numbers(self):
         file=self.base/"x.engine";file.write_bytes(b"engine");e={"model":"pbrify-v4","file":str(file),"sha256":hashlib.sha256(b"engine").hexdigest(),"precision":"bf16","tile":256,"card":"RTX","compute":"12.0","tensorrt":"10"}
-        with patch("reverseforge.chainner.engine_of",return_value=e):b=self.prepare(template="albedo",model="pbrify-v4",engine="tensorrt")
+        with patch("reverseforge.chainner._card",return_value=({},{})),patch("reverseforge.chainner.engine_of",return_value=e):b=self.prepare(template="albedo",model="pbrify-v4",engine="tensorrt")
         d=ch.load(b["batch"])[1];r=d["files"][0];self.assertEqual(("bf16",16),(b["chaiNNer_will_use"],d["settings"]["border"]));self.assertEqual((32+32,24+32),Image.open(Path(b["batch"])/"entrada"/(r["name"]+".png")).size);self.assertEqual(str(file),ch.settings_of(b["chain"])["model"]);made(b["batch"]);t=ch.take(b["batch"],authorized=True);self.assertTrue(t["ok"],t);self.assertEqual("bf16",t["precision"])
         x=[r for _,r in runs.made(self.root,sets.load(self.root,self.ident)).values()];self.assertEqual({("chaiNNer 0.26.1 with TensorRT","bf16",64,48)},{(r["by"],r["precision"],r["width"],r["height"]) for r in x});self.assertTrue(all(r["measured"]["before_tones"]<8 for r in x),"the border is cut off at the right place")
 
@@ -123,10 +152,13 @@ class Engines(unittest.TestCase):
             self.asked.append(what)
             if what=="probe":return self.here
             if what=="onnx":Path(a[1]).write_bytes(b"onnx");return {"seconds":1}
-            Path(a[3]).write_bytes(b"png");return {"pictures":[{"finite":True,"mean":self.off,"shift_red_green_blue":[0,0,0]}],"times_faster":3}
-        def go(found,chain,log,seconds):
+            if what=="info":return self.info
+            if what=="speed":return {"ways":{}}
+            Path(a[2]).write_bytes(b"png");return {"pictures":[{"finite":True,"mean":self.off,"worst_square":self.off,"shift_red_green_blue":[0,0,0]}],"times_faster":3}
+        def go(found,chain,log,seconds,patient):
             self.asked.append("build");c=json.loads(Path(chain).read_text());v=next(n["data"]["inputData"] for n in c["content"]["nodes"] if n["data"]["schemaId"].endswith("save_engine"));self.numbers=next(n["data"]["inputData"] for n in c["content"]["nodes"] if n["data"]["schemaId"].endswith("build_engine"));Path(v["1"],v["2"]+".engine").write_bytes(b"engine");return 0
-        for p in (patch("reverseforge.chainner._side",side),patch("reverseforge.chainner._go",go),patch("reverseforge.chainner.home",return_value=self.base/"c"),patch("reverseforge.chainner._model",return_value=self.weights),patch("reverseforge.chainner.program",return_value={"path":str(self.base/"c.exe"),"version":"0.26.1","settings":"s","python":"p"})):p.start();self.addCleanup(p.stop)
+        self.info={"side":256,"scale":4,"size_was_free":True};self.seam={};tiles=lambda *a:self.asked.append("tiles") or {"pictures":[{"mean":.1,"worst_square":.2,"line":.1,"shift_red_green_blue":[0,0,0],"only_the_engine":[],**self.seam}]}
+        for p in (patch("reverseforge.chainner.tiles",tiles),patch("reverseforge.chainner._side",side),patch("reverseforge.chainner._go",go),patch("reverseforge.chainner.home",return_value=self.base/"c"),patch("reverseforge.chainner._model",return_value=self.weights),patch("reverseforge.chainner.program",return_value={"path":str(self.base/"c.exe"),"version":"0.26.1","settings":"s","python":"p","pytorch":{}})):p.start();self.addCleanup(p.stop)
     def test_each_is_made_once_and_used_again(self):
         r=ch.engines(authorized=True);self.assertEqual([("pbrify-v4","bf16",256),("ultrasharp-v2","bf16",256),("pbrify-span-v4","fp16",512),("realistic-rescaler","fp16",512)],[(e["model"],e["precision"],e["tile"]) for e in r["engines"]]);self.assertTrue(r["ok"]);self.assertEqual(4,self.asked.count("build"));self.assertEqual(("fp16",512,512),(self.numbers["1"],self.numbers["3"],self.numbers["8"]));self.assertEqual(b"w",self.weights.read_bytes())
         self.assertFalse(list((self.base/"c/engines").glob("*.onnx")),"a file of 120 MB that nobody needs again");r=ch.engines(authorized=True);self.assertEqual(4,self.asked.count("build"));self.assertEqual({False},{e["again"] for e in r["engines"]});self.assertEqual("bf16",ch.engine_of("pbrify-v4")["precision"])
@@ -136,6 +168,48 @@ class Engines(unittest.TestCase):
         self.off=3;e=ch.engines(["pbrify-v4"],authorized=True)["engines"][0];self.assertEqual("refused",e["state"]);self.assertRaisesRegex(ValueError,"no engine that passed .refused",ch.engine_of,"pbrify-v4")
         e=ch.engines(["ultrasharp-v2"],numbers="fp16",authorized=True)["engines"][0];self.assertEqual("not convertible",e["state"]);self.here["tensorrt_numbers"]=["fp32"];e=ch.engines(["pbrify-span-v4"],authorized=True)["engines"][0];self.assertIn("no fp16",e["why"]);self.assertEqual(1,self.asked.count("build"),"nothing is made in other numbers instead")
         self.here["tensorrt"]=None;self.assertRaisesRegex(ValueError,"lacks TensorRT",ch.engines,authorized=True)
+    def test_one_that_the_person_made_is_compared_and_used_where_it_lies(self):
+        f=self.base/"meus/4x_BF16_256.engine";f.parent.mkdir();f.write_bytes(b"mine");bring=lambda **k:ch.adopt(f,"pbrify-v4",numbers="bf16",authorized=True,**k)
+        self.assertRaisesRegex(ValueError,"does not tell",ch.adopt,f,"pbrify-v4",numbers=None,authorized=True);self.assertRaisesRegex(ValueError,"authorization",ch.adopt,f,"pbrify-v4",numbers="bf16",authorized=False)
+        r=bring();self.assertEqual((True,"ready","bf16",256,"brought",str(f)),(r["ok"],r["state"],r["precision"],r["tile"],r["origin"],r["file"]));self.assertEqual(["tiles"],[x for x in self.asked if x=="tiles"]);self.assertFalse(list((self.base/"c").rglob("*.engine")),"no second copy")
+        n=len(self.asked);self.assertFalse(bring()["again"]);self.assertNotIn("compare",self.asked[n:]);r=ch.engines(authorized=True);self.assertEqual([str(f)],[e["file"] for e in r["engines"] if e["model"]=="pbrify-v4"]);self.assertEqual(3,self.asked.count("build"),"eighteen minutes that nobody has to wait again");self.assertEqual(str(f),ch.engine_of("pbrify-v4")["file"])
+        self.assertEqual(b"mine",f.read_bytes());f.write_bytes(b"other");self.assertRaisesRegex(ValueError,"changed",ch.engine_of,"pbrify-v4")
+    def test_one_that_does_not_fit_is_kept_out_with_its_reason(self):
+        f=self.base/"a.engine";f.write_bytes(b"mine");bring=lambda:ch.adopt(f,"pbrify-v4",numbers="bf16",again=True,authorized=True)
+        for change,why in ((lambda:self.info.update(scale=2),"enlarges 2 times"),(lambda:(self.info.update(scale=4),setattr(self,"off",3.5)),"away from fp32"),(lambda:(setattr(self,"off",.1),self.seam.update(line=1.9)),"with several tiles, it has a line"),(lambda:self.seam.update(line=.1,only_the_engine=["seam"]),"marks that fp32 does not have: seam"),(lambda:self.info.update(problem="TensorRT does not load this engine"),"does not load")):
+            change();r=bring();self.assertEqual((False,"refused"),(r["ok"],r["state"]));self.assertIn(why,r["why"]);self.assertRaisesRegex(ValueError,"no engine that passed",ch.engine_of,"pbrify-v4")
+        self.assertEqual(1,len(ch._engines()));self.assertTrue(f.is_file())
+    @unittest.skipIf(np is None,"needs numpy")
+    def test_tiles_are_cut_where_the_program_cuts_them(self):
+        from reverseforge import chainner_side as s
+        self.assertEqual([(0,240,0),(240,464,224),(464,619,363)],s.cuts(619,256));self.assertEqual([(0,256,0)],s.cuts(256,256))
+        for n in (257,300,480,481,1000):
+            v=s.cuts(n,256);self.assertEqual((0,n),(v[0][0],v[-1][1]));self.assertTrue(all(a[1]==b[0] and b[2]<=b[0]-16 and b[2]+256<=n and b[2]+256>=b[1] for a,b in zip(v,v[1:])))
+        a=s.pictures(150)[2][:90,:140];twice=lambda x:x.repeat(2,0).repeat(2,1);self.assertLess(abs(s.tiled(a,64,2,twice)-twice(a)).max(),1e-5);self.assertEqual((40,60,3),s.tiled(a[:20,:30],64,2,twice).shape);self.assertLess(abs(s.tiled(a[:20,:30],64,2,twice)-twice(a[:20,:30])).max(),1e-5,"smaller than a tile")
+        b=twice(a)*255;c=b.copy();c[:,100:]+=2;self.assertEqual(0,s.apart(b,b)["line"]);self.assertGreater(s.apart(b,c)["line"],ch.LIMIT["line"]);d=b.copy();d[32:48,32:48]+=20;r=s.apart(b,d);self.assertGreater(r["worst_square"],ch.LIMIT["worst_square"]);self.assertLess(r["mean"],ch.LIMIT["mean"],"a mean does not see it")
+    def timed(self,trt,auto,fixed):
+        """chaiNNer as a stand-in with a given (start, seconds for each million pixels)."""
+        f=self.base/"mine.engine";f.write_bytes(b"mine");ch.adopt(f,"pbrify-v4",numbers="bf16",authorized=True);r=lambda v:{"start_seconds":v[0],"seconds_per_megapixel":v[1]}
+        with patch("reverseforge.chainner.paces",lambda found,ways:(self.assertEqual({"tensorrt":16,"pytorch":0,"pytorch tile 256":0},{k:b for k,(_,b) in ways.items()}),dict(zip(ways,map(r,(trt,auto,fixed)))))[1]):return ch.speed(authorized=True)["models"][0]
+    def test_the_faster_way_is_taken_only_after_it_was_measured(self):
+        self.assertEqual("pytorch",ch.faster("pbrify-v4",9e6)[0]);self.assertRaisesRegex(ValueError,"No engine was approved",ch.speed,authorized=True);self.assertRaisesRegex(ValueError,"authorization",ch.speed,authorized=False)
+        r=self.timed((11,2.),(1,1.5),(1,1.8));self.assertEqual(("pytorch",None),(r["faster_in_a_long_batch"],r["tensorrt_pays_from_megapixels"]));w=ch.faster("pbrify-v4",500e6);self.assertEqual(("pytorch",0),w[:2]);self.assertNotIn("engine",w[2])
+        r=self.timed((11,1.),(1,1.5),(1,1.8));self.assertEqual(("tensorrt",20.0,1.5),(r["faster_in_a_long_batch"],r["tensorrt_pays_from_megapixels"],r["times"]));self.assertEqual("pytorch",ch.faster("pbrify-v4",5e6)[0],"eleven seconds of loading for a small batch");way,_,why=ch.faster("pbrify-v4",50e6);self.assertEqual(("tensorrt",61.0),(way,why["seconds_expected"]["tensorrt"]));self.assertTrue(why["engine"]["file"].endswith("mine.engine"))
+        self.timed((11,2.),(1,1.5),(1,1.2));self.assertEqual(("pytorch",256),ch.faster("pbrify-v4",50e6)[:2],"PyTorch with tiles may be the fastest");self.assertEqual("pytorch",ch.faster("ultrasharp-v2",50e6)[0],"what was measured of one model says nothing of another")
+    @unittest.skipIf(np is None,"needs numpy")
+    def test_the_stages_are_apart_and_both_ways_do_the_same_work(self):
+        from reverseforge import chainner_side as s
+        seen={"a":[],"b":[]}
+        def way(n,ms):
+            def run(x):seen[n].append(x.copy());time.sleep(ms/1000);return x.repeat(4,2).repeat(4,3),ms/1000,.0001
+            return s.Way(lambda:time.sleep(.03) or 1,lambda x:time.sleep(.02) or run)
+        v=s.pictures(64)[:2]+s.pictures(128)[:1]
+        with patch.object(s.time,"perf_counter",time.perf_counter):r=s.race({"a":way("a",4),"b":way("b",1)},v,64,4,self.base/"one.png",rounds=2)
+        for x in r.values():self.assertEqual({"loading","starting","first_tile"},set(x["seconds"]));self.assertGreaterEqual(x["seconds"]["loading"],.029);self.assertEqual({"inference","transfer","joining","reduction","saving","all"},set(x["batch_seconds"]));self.assertEqual(2,len(x["rounds"]));self.assertLessEqual(sum(y for k,y in x["batch_seconds"].items() if k!="all"),x["batch_seconds"]["all"]+.01)
+        self.assertEqual((4,1),(r["a"]["tile_ms"],r["b"]["tile_ms"]));n=(1+1+9)*2;self.assertTrue(all((p==q).all() for p,q in zip(seen["a"][-n:],seen["b"][-n:])));self.assertEqual((128*2,)*2,Image.open(self.base/"one.png").size)
+    def test_what_an_engine_calculates_with(self):
+        from reverseforge.chainner_side import likeness
+        self.assertEqual(["bf16","finer than bf16: fp16, TF32 or fp32","finer than bf16: fp16, TF32 or fp32","unknown"],[likeness(x,2e-5,1e-3) for x in (8e-4,2e-5,1e-7,float("nan"))])
     def test_invalid_numbers_and_moved_colors_do_not_pass(self):
         good={"finite":True,"mean":.1,"shift_red_green_blue":[0,0,.1]};self.assertIsNone(ch.judge({"pictures":[good]}))
         for bad in ({"finite":False},{"mean":1.5},{"shift_red_green_blue":[0,-.9,0]}):self.assertTrue(ch.judge({"pictures":[good,{**good,**bad}]}))
