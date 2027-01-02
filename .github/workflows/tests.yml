@@ -103,6 +103,72 @@ jobs:
         env:
           REVERSEFORGE_TEST_PYTHON: ${{ steps.other.outputs.python-path }}
 
+  # The script that the owner starts on their own computer, both rounds, with the real DINOv2 small and a package that is made here.
+  vision:
+    if: inputs.only == 'vision'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -e ".[textures,bc7]"
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          $lab = "$env:RUNNER_TEMP\meu lab"; New-Item -ItemType Directory $lab | Out-Null; $py = (Get-Command python).Source
+          python scripts/vision-set.py get "$lab\figuras" --each 12
+          python scripts/verify-vision.py make "$lab\figuras" "$lab\own.vbf" "$lab\truth.json"; if ($LASTEXITCODE) { exit 1 }
+          $k = @("-NoProfile","-ExecutionPolicy","Bypass","-File","scripts\validar-visao.ps1","-Projeto","$lab\projeto","-Pacote","$lab\own.vbf","-Saida","$lab\saida","-Modelo","dinov2-small","-Amostra","50","-Folhas","40","-Python",$py)
+          powershell @k; if (-not $LASTEXITCODE) { Write-Host "it began without the model"; exit 1 }
+          powershell @k -Instalar; if ($LASTEXITCODE) { exit 1 }
+          if (Test-Path "$lab\saida\11-final.json") { Write-Host "it measured without a person"; exit 1 }
+          python scripts/verify-vision.py label "$lab\saida\amostra" "$lab\truth.json"; if ($LASTEXITCODE) { exit 1 }
+          python scripts/verify-vision.py label "$lab\saida\folhas" "$lab\truth.json"; if ($LASTEXITCODE) { exit 1 }
+          powershell @k; if ($LASTEXITCODE) { exit 1 }
+          powershell @k; if ($LASTEXITCODE) { exit 1 }
+          python scripts/verify-vision.py check "$lab\saida"; exit $LASTEXITCODE
+
+  # The model with words (Qwen3-VL 4B, Apache-2.0) in llama.cpp, got and driven by the code of the engine, on public pictures. 3 GB, so only when asked for.
+  reader:
+    if: inputs.only == 'reader'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, each: 6}
+          - {os: windows-latest, each: 1}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      PYTHONUTF8: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e ".[textures,bc7]"
+      - run: python scripts/vision-set.py get "$RUNNER_TEMP/vis" --each ${{ matrix.each }}
+      - run: python -m reverseforge.cli texture-vision get qwen3-vl-4b --authorized
+      - run: python scripts/bench-vision.py read "$RUNNER_TEMP/vis" --each ${{ matrix.each }} --to reader-${{ matrix.os }}.json
+      - if: always()
+        run: tail -60 "$HOME/ReverseForge/texture-vectors/llama-server.log" || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reader-${{ matrix.os }}
+          path: reader-*.json
+          retention-days: 14
+
   # Open-source programs from the compiler of Microsoft, with the map of its linker. Only when asked for: scripts/bench-msvc.py measures them elsewhere.
   msvc:
     if: inputs.only == 'msvc'

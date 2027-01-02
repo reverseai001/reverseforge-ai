@@ -16,6 +16,7 @@ param(
   [string]$Modelo, [string[]]$Onde, [string]$Saida, [string]$ChaiNNer,
   [int]$Limite = 50, [int]$Lotes = 0,              # Lotes 0: ate o fim
   [switch]$Mapas, [switch]$Repetir, [switch]$SoInventario,
+  [switch]$SemVisao,                               # nao usa os modelos que olham a imagem, mesmo que estejam prontos
   [string]$Zips, [string]$Titulo = "FF12 2x", [string]$Jogo = "ffxii",
   [string]$Python = "C:\ReverseAI\FF12-Lab\gpu-env\Scripts\python.exe"
 )
@@ -50,6 +51,10 @@ if (-not (Test-Path -LiteralPath $Projeto)) { rf @("project-init",$Projeto,"--sl
 $a = rf @("texture-set","add",$Projeto,$Texturas,"--authorized"); $t = $a.id
 rf @("texture-set","scan",$Projeto,$t,"--authorized") | Out-Null
 rf @("texture-kinds","sort",$Projeto,$t,"--game",$Jogo) | Out-Null
+# Quem olha a imagem so da pistas de material para o que nome, tabelas e pixels deixaram aberto. Nunca diz que mapa e. Cada figura e vista uma vez.
+$olhos = @(); if (-not $SemVisao) { $olhos = @((rf @("texture-vision","status")).used_by_itself | Where-Object { $_ }) }
+if ($olhos) { rf @("texture-vision","look",$Projeto,$t,"--authorized") | Out-Null; Write-Host "Modelos que olharam: $($olhos -join ', ')" }
+elseif (-not $SemVisao) { Write-Host "Nenhum modelo que olha a imagem esta pronto (texture-vision status). Nomes, tabelas e pixels respondem sozinhos" }
 # O plano so e escolhido na primeira vez: o que voce mudou depois continua valendo.
 if ($a.status -eq "added") { rf @("texture-set","settle",$Projeto,$t,"--scale","2","--model","auto","--goal","remaster") | Out-Null }
 if ($SoInventario) {
