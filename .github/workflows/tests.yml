@@ -142,7 +142,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: ubuntu-latest, each: 6}
+          - {os: ubuntu-latest, each: 10}
           - {os: windows-latest, each: 1}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120

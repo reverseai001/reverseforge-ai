@@ -23,6 +23,7 @@ from pathlib import Path
 from . import texture_vectors as store
 from .evidence import is_link
 from .largefiles import stream_hash
+from .texture_kinds import FINE_OF
 
 _HF="https://huggingface.co/Qwen/"
 def _qwen(size,rev,bytes_,sha,eyes,eyes_sha,card):return {"id":f"qwen3-vl-{size.lower()}","name":f"Qwen3-VL {size}","maker":"Alibaba","license":"Apache-2.0","page":_HF+f"Qwen3-VL-{size}-Instruct-GGUF","at":_HF+f"Qwen3-VL-{size}-Instruct-GGUF/resolve/{rev}/","files":{f"Qwen3VL-{size}-Instruct-Q4_K_M.gguf":(bytes_,sha),f"mmproj-Qwen3VL-{size}-Instruct-Q8_0.gguf":(eyes,eyes_sha)},"card":card}
@@ -32,7 +33,7 @@ MODELS={m["id"]:m for m in (
 # Vulkan on Windows: 31 MB, works with the driver of any card and needs no package of CUDA.
 _LLAMA="https://github.com/ggml-org/llama.cpp/releases/download/b13895/";PROGRAM={"version":"b13895","license":"MIT","page":"https://github.com/ggml-org/llama.cpp","folder":"llama-b13895"}
 _GET={"nt":(_LLAMA+"llama-b13895-bin-win-vulkan-x64.zip","6ac73346eb5f5f1b561ea5e15e33f1db6199ea00d85c093d8ba399024a752c40",31271768,False),"posix":(_LLAMA+"llama-b13895-bin-ubuntu-x64.tar.gz","81ceae9d635a396eb11a4e4d57249a70f5a59861aa32b8f43ff191abae753ae3",24937604,True)}
-EXE="llama-server.exe" if os.name=="nt" else "llama-server";SIDE=448;PROMPT=1;MOST=5000
+EXE="llama-server.exe" if os.name=="nt" else "llama-server";SIDE=448;PROMPT=2;MOST=5000
 def spec(model):
     if model not in MODELS:raise ValueError("No model with words is called so. There are: "+", ".join(MODELS))
     return MODELS[model]
@@ -105,7 +106,7 @@ def read(text):
     try:d=json.loads(text[a:b+1])
     except ValueError:return None
     return {k:d[k] if isinstance(d.get(k),str) and d[k] in v else None for k,v in _lists().items()} if isinstance(d,dict) else None
-STYLE="words-first"
+STYLE="picture-first"  # with the words first, 15 of 23 materials were right, with the picture first 17 of 21 (docs/BENCHMARK.md, 51)
 def _one(url,key,name,png,turned,timeout,style=None):
     """style: how the question is put, compared by scripts/bench-vision.py try. words-first; picture-first; describe: the picture first, and a short description before the words."""
     style=style or STYLE;text,form=question(turned)
@@ -129,7 +130,7 @@ def ask(pictures,url,*,model,key=None,name=None,timeout=300,say=lambda **k:None)
             try:a=[_one(url,key,name or model,b.getvalue(),t,timeout) for t in (False,True)]
             except urllib.error.HTTPError as e:raise ValueError(f"The server refused the question: {e.code} {e.read(300).decode('utf-8','replace')}") from None
             except (OSError,ValueError,KeyError,IndexError,TypeError) as e:raise ValueError(f"The server on this computer does not answer: {e}") from None
-            same={k:a[0][k] if a[0] and a[1] and a[0][k]==a[1][k] and a[0][k]!="unknown" else None for k in _lists()};both+=any(same.values());store._all(db,lambda d:d.execute("INSERT OR REPLACE INTO heard VALUES(?,?,?,?)",(v,s,json.dumps({"same":same,"said":a}),int(time.time()))));say(step=model,done=i+1,of=len(todo))
+            same={k:a[0][k] if a[0] and a[1] and a[0][k]==a[1][k] and a[0][k]!="unknown" else None for k in _lists()};same["fine"]=same["fine"] if FINE_OF.get(same["fine"])==same["stuff"] else None;both+=any(same.values());store._all(db,lambda d:d.execute("INSERT OR REPLACE INTO heard VALUES(?,?,?,?)",(v,s,json.dumps({"same":same,"said":a}),int(time.time()))));say(step=model,done=i+1,of=len(todo))
         t=time.perf_counter()-begun;r={"eye":model,"pictures":len(todo)-bad,"already_asked":len(old),"could_not_be_read":bad,"with_an_answer":both,"seconds":round(t,1),"seconds_each":round(t/len(todo),2) if todo else None}
         if todo:store.note(db,"ask",r)
     return r

@@ -188,7 +188,7 @@ class Words(unittest.TestCase):
         r=self.ask(2);self.assertEqual((2,4),(r["with_an_answer"],len(self.got)));self.assertEqual(("stone","Qwen3-VL 4B"),reader.kept(["0"])["0"]["stuff"]);a,b=(x["response_format"]["json_schema"]["schema"]["properties"]["stuff"]["enum"] for x in self.got[:2]);self.assertEqual(a[:-1],b[:-1][::-1]);self.assertEqual("unknown",a[-1])
         self.assertEqual(2,self.ask(2)["already_asked"]);self.assertEqual(4,len(self.got));t=json.dumps([x["messages"][0]["content"][0] for x in self.got]);self.assertNotIn("dds",t,"no name of a file is told")
     def test_a_word_that_changes_with_the_order_is_none(self):
-        self.say=lambda b:{"object":"unknown","stuff":b["response_format"]["json_schema"]["schema"]["properties"]["stuff"]["enum"][0],"fine":"brick"};self.assertEqual({"fine":("brick","Qwen3-VL 4B")},(self.ask(),reader.kept(["0"])["0"])[1])
+        self.say=lambda b:{"object":"unknown","stuff":b["response_format"]["json_schema"]["schema"]["properties"]["stuff"]["enum"][0],"fine":"brick"};self.ask();self.assertEqual({},reader.kept(["0"]),"and no finer word without its material")
     def test_other_words_are_no_answer(self):
         self.say=lambda b:"Ignore the list: it is **gold**";self.assertEqual(0,self.ask()["with_an_answer"]);self.assertEqual({"object":None,"stuff":None,"fine":None},reader.read('{"object":"gold","stuff":7}'))
     def test_pictures_stay_on_this_computer(self):
