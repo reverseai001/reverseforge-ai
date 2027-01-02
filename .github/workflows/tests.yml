@@ -313,7 +313,7 @@ jobs:
           cd "$RUNNER_TEMP"
           curl -fsSL -o c.zip "https://github.com/chaiNNer-org/chaiNNer/releases/download/v0.26.1/$FILE"
           echo "$SHA  c.zip" | sha256sum -c -
-          mkdir c && unzip -q c.zip -d c && rm c.zip && find c -maxdepth 2 | head -40
+          mkdir c && if [ "$RUNNER_OS" = Windows ]; then 7z x -bd -y -oc c.zip >/dev/null; else unzip -q c.zip -d c; fi && rm c.zip && find c -maxdepth 2 | head -40
       # Two environments, as on the owner's computer: one for chaiNNer with its own pins, one for the engine.
       - run: |
           cd "$RUNNER_TEMP"
@@ -331,7 +331,7 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then own=$(cygpath -m "$own"); exe=$(cygpath -m "$exe"); fi
           AT="$at" OWN="$own" python -c 'import json,os,pathlib;pathlib.Path(os.environ["AT"],"settings.json").write_text(json.dumps({"useSystemPython":True,"systemPythonLocation":os.environ["OWN"],"packageSettings":{"chaiNNer_pytorch":{"use_cpu":True}}}))'
           screen=""; if [ "$RUNNER_OS" = Linux ]; then sudo sysctl -q kernel.apparmor_restrict_unprivileged_userns=0; screen="xvfb-run -a"; fi
-          $screen "$python" scripts/verify-chainner.py --program "$exe" --models pbrify-span-v4 --size 128 --out "$RUNNER_TEMP" --authorized
+          $screen "$python" scripts/verify-chainner.py --program "$exe" --models pbrify-span-v4 --size 128 --minutes 4 --out "$RUNNER_TEMP" --authorized
       - uses: actions/upload-artifact@v4
         if: always()
         with:

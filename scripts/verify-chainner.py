@@ -27,14 +27,17 @@ def textures(folder,size):
     p=folder/"gamedata/artdata/map/shared/stone_block_albedo.dds";p.parent.mkdir(parents=True,exist_ok=True);dds.write(Image.fromarray(look((110,120,130),bricks)),p,kind="color",format="bc1");return folder
 
 def main():
-    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("--program");a.add_argument("--engine",choices=("pytorch","tensorrt"),default="pytorch");a.add_argument("--models",nargs="+",choices=FOUR,default=list(FOUR));a.add_argument("--size",type=int,choices=(64,128,256,512),default=256);a.add_argument("--tile",type=int,default=0);a.add_argument("--out",type=Path,default=Path.cwd());a.add_argument("--authorized",action="store_true");a=a.parse_args()
+    a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);a.add_argument("--program");a.add_argument("--engine",choices=("pytorch","tensorrt"),default="pytorch");a.add_argument("--models",nargs="+",choices=FOUR,default=list(FOUR));a.add_argument("--size",type=int,choices=(64,128,256,512),default=256);a.add_argument("--tile",type=int,default=0);a.add_argument("--minutes",type=float,default=180,help="The longest time for one command");a.add_argument("--out",type=Path,default=Path.cwd());a.add_argument("--authorized",action="store_true");a=a.parse_args()
     if not a.authorized:print(__doc__);return 2
     from reverseforge import chainner,needs,upscale
     python=needs.worker_python()
     if not os.environ.get("RF_VERIFY_INSIDE") and not os.path.samefile(python,sys.executable):return subprocess.run([python,*sys.argv],env={**os.environ,"RF_VERIFY_INSIDE":"1","PYTHONPATH":str(ROOT),"PYTHONUTF8":"1"}).returncode
     env={**os.environ,"PYTHONPATH":str(ROOT),"PYTHONUTF8":"1","REVERSEFORGE_MODELS":str(upscale.models_home())};place=Path(needs.chosen() or needs.home()/"venv");where=["--program",a.program] if a.program else [];steps=[];begun=time.strftime("%Y%m%d-%H%M%S");picture=None;problem=None;report={}
     def rf(*args,ok=True):
-        p=subprocess.run([sys.executable,"-m","reverseforge.cli",*map(str,args)],env=env,stdin=subprocess.DEVNULL,capture_output=True);t=p.stdout.decode("utf-8","replace")
+        print("...",*map(str,args[:2]),flush=True)
+        try:p=subprocess.run([sys.executable,"-m","reverseforge.cli",*map(str,args)],env=env,stdin=subprocess.DEVNULL,capture_output=True,timeout=a.minutes*60)
+        except subprocess.TimeoutExpired:raise AssertionError(f"{' '.join(map(str,args[:2]))} took longer than {a.minutes} minutes") from None
+        t=p.stdout.decode("utf-8","replace")
         try:d=json.loads(t)
         except ValueError:d={"error":(p.stderr.decode("utf-8","replace") or t)[-1500:]}
         if ok and ("error" in d or p.returncode):raise AssertionError(f"{' '.join(map(str,args[:2]))}: "+json.dumps(d,ensure_ascii=False)[:2500])
@@ -57,8 +60,9 @@ def main():
             while len(batches)<20:
                 b=rf("chainner","prepare",root,ident,"--out",base/"lotes","--maps","--engine",a.engine,"--tile",a.tile,*where,"--authorized",ok=False)
                 if "batch" not in b:assert "Nothing is left" in json.dumps(b),b;break
-                try:r=rf("chainner","run",b["batch"],*where,"--hours","1","--authorized")
+                try:r=rf("chainner","run",b["batch"],*where,"--hours",a.minutes/75,"--authorized")
                 except AssertionError:
+                    report["said"]=(Path(b["batch"])/"chainner.log").read_text(encoding="utf-8",errors="replace")[-4000:]
                     logs=sorted((Path(e["program"]["settings"]).parent/"logs").glob("*"),key=lambda p:p.stat().st_mtime);report["logs"]={p.name:p.read_text(encoding="utf-8",errors="replace")[-4000:] for p in logs[-3:] if p.is_file()};raise
                 k=rf("chainner","take",b["batch"],*where,"--authorized");rec_=json.loads((Path(b["batch"])/"lote.json").read_text(encoding="utf-8"))
                 from PIL import Image
@@ -81,6 +85,6 @@ def main():
         if picture:f.writestr("folha.png",picture)
         for m in {s["measured"]["picture"] for x in steps if x["step"]=="engines" for s in x["engines"] if s.get("measured")}:
             if Path(m).is_file():f.write(m,"motores/"+Path(m).name)
-    if problem:print(problem);print(json.dumps(report.get("logs",{}),ensure_ascii=False,indent=1))
+    if problem:print(problem);print(report.get("said",""));print(json.dumps(report.get("logs",{}),ensure_ascii=False,indent=1))
     print(f"\n{'CHAINNER_FAILED' if problem else 'CHAINNER_OK'}. Mande este arquivo: {z}");return 1 if problem else 0
 if __name__=="__main__":sys.exit(main())
