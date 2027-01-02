@@ -4591,9 +4591,9 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Command chainner; chainner go and scripts/produzir.ps1 do the whole sequence, stop and go on, and name what is missing. Run by the real chaiNNer 0.26.1 on a processor, Linux and Windows (workflow job chainner). A chain can be changed in the window. Open: the owner's card, a first FFXII batch, and a pack seen in the game.",
+      "note": "Command chainner; chainner go and scripts/produzir.ps1 do the whole sequence, stop and go on, and name what is missing. Run by the real chaiNNer 0.26.1 on a processor, Linux and Windows (workflow job chainner). A chain can be changed in the window. Single textures can be made again, get another model or keep their original. Open: the owner's card, a first FFXII batch, and a pack seen in the game.",
       "proof": "partial",
-      "accept": "Step 6v: produzir.ps1 on the owner's computer ends as finished with a batch of FFXII, and one pack of it is seen in the game.",
+      "accept": "Step 6x: produzir.ps1 on the owner's computer ends as finished with a batch of FFXII, and one pack of it is seen in the game.",
       "evidence": [
         "implemented",
         "own_files"

@@ -131,6 +131,20 @@ class Package(Eyes):
     def test_few_words_reach_the_package(self):
         vision.look_package(self.game,game="ffxii");r=vision.pick(self.game,None,self.base/"f",count=1,root=self.root,game="ffxii",authorized=True);self.assertEqual(4,r["chosen_from"]["pictures_they_stand_for"]);p=self.base/"f"/sample.TABLE;t=p.read_text(encoding="utf-8-sig").splitlines();p.write_text(t[0]+"\n1;folha-01.png;;Metal;;;\n",encoding="utf-8-sig")
         r=vision.teach(self.base/"f",package=self.game,authorized=True);self.assertEqual(1,r["named"]["textures"]);self.assertEqual(["Metal"]*4,[self.rows()[f"thing_{i:02}"]["material"] for i in range(4)]);self.assertGreater(r["answered_now"]["stuff"],r["answered_before"]["stuff"]+2)
+    def test_what_was_taught_while_measuring_is_used_by_another_project(self):
+        """From step 6w to the first batch: another project, another folder, the same knowledge. Nothing is looked at or read twice."""
+        from reverseforge import memory,modpacks,projects,texture_proof
+        self.bank();vision.look_package(self.game,game="ffxii");chainner.inventory(self.game,game="ffxii");r=vision.pick(self.game,None,self.base/"f",count=2,root=self.root,game="ffxii",authorized=True);d=json.loads((self.base/"f"/sample.RECORD).read_text(encoding="utf-8"))
+        t=next(x for x in d["files"] if "lone_" in x["path"]);p=self.base/"f"/sample.TABLE;v=p.read_text(encoding="utf-8-sig").splitlines();self.assertEqual("numero;folha;mapa;material;objeto;submaterial;observacao",v[0]);p.write_text(v[0]+f"\n{t['number']};folha-01.png;;Metal;Parede;Ferrugem;\n",encoding="utf-8-sig");vision.teach(self.base/"f",package=self.game,authorized=True)
+        seen=len(Toy.asked);known={k:x["sha"] for k,x in store.seats(self.game).items()};before=self.rows();other=self.base/"producao";projects.init(other,"ff12","FF12",authorized=True)
+        with patch.object(texture_proof,"read",side_effect=AssertionError("the tables and models of the package were read again")):
+            modpacks.take(self.game,self.base/"texturas",authorized=True);i=sets.add(other,self.base/"texturas",authorized=True)["id"];sets.scan(other,i,authorized=True);kinds.sort(other,i,game="ffxii");looked=vision.look_set(other,i);kinds.sort(other,i)
+        with sets.closing(sets._db(other,i)) as db:here=dict(db.execute("SELECT path,sha FROM files"))
+        self.assertEqual(known,here,"the same bytes in the package and in the folder, so the same key");self.assertEqual(seen,len(Toy.asked));self.assertEqual([0],[x["pictures"] for x in looked["eyes"]])
+        x={r["path"].rsplit("/",1)[-1].split("_0123")[0]:r for r in kinds.listed(other,i,limit=100)["files"]};l=x["lone_00"];self.assertEqual(("metal","same-bytes","walls"),(l["stuff"]["value"],l["stuff"]["by"],l["object"]["value"]),l)
+        with memory._open() as m:self.assertEqual(["rust"],[v for v, in m.execute("SELECT value FROM texture_answers WHERE ask='fine' AND key=?",("sha:"+known[l["path"]],))],"the finer word is kept too; judge() does not read it back for equal bytes yet (HANDOFF)")
+        self.assertEqual("stone",x["thing_01"]["stuff"]["value"]);after={r["caminho"].rsplit("/",1)[-1].split("_0123")[0]:r for r in chainner._set(other,i)[0]}
+        for k in before:self.assertEqual(*([r[k][c] for c in ("categoria","material","submaterial","mapa","fonte_mapa")] for r in (before,after)),k)
     def test_a_model_that_looks_brings_nothing_near_a_model_for_colors(self):
         self.bank();r=sample.draw(self.game,self.root,self.base/"amostra",game="ffxii",authorized=True)["set"];k=lambda:{x["path"]:x["kind"] for x in sets.files(self.root,r)["files"]};a=k();kinds.sort(self.root,r,game="ffxii",look=False);self.assertEqual(a,k());self.assertNotIn("color",{v for n,v in a.items() if "_n_" in n})
 

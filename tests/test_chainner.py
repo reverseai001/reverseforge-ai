@@ -119,6 +119,34 @@ class Batch(Base):
         self.assertEqual("waiting for engines",r["state"]);self.assertFalse(r["ok"]);self.assertEqual(["ultrasharp-v2"],list(r["rest"]["waiting_for_an_engine"]));self.assertEqual({"pbrify-v4"},{x["model"] for _,x in runs.made(self.root,sets.load(self.root,self.ident)).values()})
     def test_a_chain_that_was_changed_by_hand_is_run_by_hand(self):
         b=self.prepare(template="albedo");p=Path(b["chain"]);p.write_text(p.read_text(encoding="utf-8").replace('"x":0','"x":5',1),encoding="utf-8");r=self.produce();self.assertEqual("failed",r["state"]);self.assertIn("window",r["errors"][0]["error"]);made(b["batch"]);self.assertTrue(self.produce()["ok"])
+    def ready(self):return {r["path"]:r for _,r in runs.made(self.root,sets.load(self.root,self.ident)).values()}
+    def test_one_bad_result_is_made_again_and_nothing_else(self):
+        self.assertTrue(self.produce()["ok"]);a=self.ready();self.assertRaisesRegex(ValueError,"--find",self.prepare,again=True);p="map/sav01/stone_floor.png"
+        r=self.produce(find=[p],again=True);self.assertEqual((1,1,[p]),(r["batches"],r["taken"],r["same_as_before"]),"the same settings make the same picture, and it is said")
+        r=self.produce(lambda a,r:np.clip(a.astype(int)+2,0,255).astype(np.uint8),find=[p],again=True,edges="wrap",limit=1);self.assertEqual((True,1,[]),(r["ok"],r["batches"],r["same_as_before"]),r);b=self.ready();self.assertEqual([p],[k for k in a if a[k]["output_sha"]!=b[k]["output_sha"]]);self.assertTrue(runs.audit(self.root,self.ident)["ok"]);self.assertFalse(list((self.base/"lotes").rglob("*.png")))
+        r=self.produce(lambda a,r:255-a,find=[p],again=True);self.assertFalse(r["ok"]);self.assertEqual(b[p]["output_sha"],self.ready()[p]["output_sha"],"what was good stays until something better came");self.assertEqual(0,self.produce()["batches"])
+        m=modpacks.build(self.root,self.ident,self.base/"zips",by="theme",game="none",title="Teste",version="1.0.1",authorized=True);f={f["path"]:f["sha256"] for x in m["packs"] for f in modpacks.manifest(self.base/"zips"/x["file"])["files"]};self.assertIn(b[p]["output_sha"],f.values());self.assertNotIn(a[p]["output_sha"],f.values())
+    def test_a_stopped_remake_keeps_its_untaken_picture(self):
+        self.produce();p="map/sav01/stone_floor.png";b=self.prepare(find=[p],again=True)["batch"];made(b);ch.clean(b,authorized=True);self.assertEqual(1,len(list((Path(b)/"saida").glob("*.png"))),"an older result is no reason to take this one away")
+    def test_single_textures_get_another_model_or_keep_their_original(self):
+        self.produce();a=self.ready();p="map/shared/stone_copy.png";r=sets.one(self.root,self.ident,[p],"ultrasharp-v2");self.assertEqual(["map/sav01/stone_wall.png",p],r["textures"],"the same bytes go together");r=self.produce();self.assertEqual((1,True),(r["taken"],r["ok"]));b=self.ready();self.assertEqual("ultrasharp-v2",b["map/sav01/stone_wall.png"]["model"]);self.assertNotEqual(a["map/sav01/stone_wall.png"]["model"],"ultrasharp-v2")
+        sets.one(self.root,self.ident,[p],"keep");self.assertEqual(2,len(sets.load(self.root,self.ident)["plan"]["rules"]),"one rule for each, never two");self.assertEqual(0,self.produce()["taken"]);z=modpacks.build(self.root,self.ident,self.base/"z",by="theme",game="none",title="Teste",authorized=True);self.assertFalse([f for x in z["packs"] for f in modpacks.manifest(self.base/"z"/x["file"])["files"] if "stone_wall" in f["path"] or "stone_copy" in f["path"]])
+        sets.one(self.root,self.ident,["map/shared/*"],"auto");self.assertEqual([],sets.load(self.root,self.ident)["plan"]["rules"])
+        for paths,m,why in ((["map/sav01/stone_wall_n.png"],"pbrify-v4","Not known to be a color"),(["nada.png"],"keep","No texture"),([p],"nada","--model"),([p],None,"--model")):
+            with self.subTest(why),self.assertRaisesRegex(ValueError,why):sets.one(self.root,self.ident,paths,m)
+    def test_a_rule_for_a_color_ends_when_the_texture_is_another_map(self):
+        p="map/sav01/stone_floor.png";sets.one(self.root,self.ident,[p],"ultrasharp-v2");kinds.correct(self.root,self.ident,{"map":"specular"},paths=[p]);r=self.produce();self.assertTrue(r["ok"],r);self.assertNotIn(p,self.ready());self.assertNotIn(p,[x["path"] for x in runs._wanted(self.root,sets.load(self.root,self.ident),True).values()])
+    def test_a_color_that_the_person_named_is_made_here_and_in_the_next_project(self):
+        """It happened in a rehearsal: 36 of 40 textures that were labelled as color kept their original, because their names say nothing."""
+        from reverseforge import projects
+        f=self.base/"sem/gamedata/d3d11/artdata/map/q01";f.mkdir(parents=True);[Image.fromarray(np.random.default_rng(n).integers(60,200,(24,32,3)).astype(np.uint8)).save(f/f"qq{n}.png") for n in (7,8)];flat(f/"qq9.png",(128,128,255),(32,24))
+        def read(root):i=sets.add(root,self.base/"sem",authorized=True)["id"];sets.scan(root,i,authorized=True);kinds.sort(root,i,game="ffxii");return i,lambda:{Path(r["path"]).stem:s and (s["class"],s["model"]) for r,s,_ in runs._all(root,sets.load(root,i),True)}
+        i,plan=read(self.root);p="gamedata/d3d11/artdata/map/q01/";self.assertEqual({None},set(plan().values()),"nobody knows yet what they are");kinds.correct(self.root,i,{"map":"color"},paths=[p+"qq7.png",p+"qq9.png"]);a=plan();self.assertEqual("color",a["qq7"][0]);self.assertIsNone(a["qq8"]);self.assertIsNone(a["qq9"],"its pixels are vectors: the original stays")
+        other=self.base/"outro";projects.init(other,"b","B",authorized=True);_,plan=read(other);self.assertEqual(a,plan(),"the same picture in a later project")
+    def test_original_and_result_are_shown_side_by_side(self):
+        self.assertRaisesRegex(ValueError,"Nothing of this choice",ch.show,self.root,self.ident,self.base/"ver");self.produce();r=ch.show(self.root,self.ident,self.base/"ver");self.assertEqual((6,2),(r["textures"],r["sheets"]))
+        with (self.base/"ver/conferir.csv").open(encoding="utf-8-sig",newline="") as f:v=list(csv.DictReader(f,delimiter=";"))
+        self.assertEqual([str(i) for i in range(1,7)],[x["numero"] for x in v]);self.assertFalse([x for x in v if "abre" in x["olhar primeiro"]]);self.assertEqual(2,len(list((self.base/"ver").glob("folha-*.png"))));self.assertEqual(1,ch.show(self.root,self.ident,self.base/"um",find=["map/gate/**"])["textures"]);self.assertRaisesRegex(ValueError,"outside",ch.show,self.root,self.ident,Path(self.root)/"x")
     def test_two_windows_do_not_work_on_the_same(self):
         from reverseforge import projects
         (self.base/"lotes").mkdir();fd=projects.open_lock(self.base/"lotes/.lock");self.addCleanup(os.close,fd);projects.lock_file(fd);self.assertRaisesRegex(ValueError,"another window",self.produce)

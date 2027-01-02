@@ -745,7 +745,7 @@ $i = Get-Content $lab\inventario2.json -Raw | ConvertFrom-Json; $i.mapas; $i.pac
 - Em `mapas`, `Normal` deve subir cerca de 3.036 e `Specular` cerca de 3.000. Cor deve cair, e desconhecidos devem subir.
 - Em `package_says`, `tables` deve mostrar dois números. Um texto no lugar do número, `not_read` alto ou `samplers_not_known` diz o que ainda não entendemos: **mande só esse bloco**, que não tem nomes de arquivos.
 
-**3b. Medir a precisão.** Faça a seção [6w](#6w-o-reconhecimento-medido-no-seu-jogo-branch-claudeadvanced-engine-a) antes da produção em massa. O primeiro lote pequeno, abaixo, não precisa esperar.
+**3b. Medir a precisão.** Faça a seção [6w](#6w-o-reconhecimento-medido-no-seu-jogo-branch-claudeadvanced-engine-a) antes da produção em massa. Depois dela, o primeiro lote está na [6x](#6x-o-primeiro-lote-real-2x-branch-claudeadvanced-engine-a), que detalha a parte 4 abaixo.
 
 **4. O primeiro lote.** Pequeno, com materiais conhecidos: troque `Buscar = "**/c1004/**"` por `Primeiro = 12`. Ou escolha um personagem ou mapa em `$k.Buscar`:
 ```powershell
@@ -812,7 +812,98 @@ $v = @{ Projeto = "C:\ReverseAI\FF12-Lab\visao"; Saida = "C:\ReverseAI\FF12-Lab\
 **Passa se** a linha “Mapas que iriam por engano para um modelo de cor” disser 0, com pelo menos 30 mapas rotulados.
 **Não passa se** ela disser outro número. Não produza em massa nesse caso.
 **O que a precisão decide:** se um modelo visual acertar menos de 90% no seu jogo, ele fica desligado (`-SemVisao` em `produzir.ps1`), e isso também é uma resposta.
+**Em seguida:** a [6x](#6x-o-primeiro-lote-real-2x-branch-claudeadvanced-engine-a), que usa o que foi aprendido aqui.
 **Para desfazer:** apague `FF12-Lab\visao` e `FF12-Lab\validacao`. Os modelos ficam na pasta de modelos do ReverseForge; os vetores, em `$HOME\ReverseForge\texture-vectors`.
+
+## 6x. O primeiro lote real 2x (branch `claude/advanced-engine-a`)
+Depois da [6w](#6w-o-reconhecimento-medido-no-seu-jogo-branch-claudeadvanced-engine-a), com a linha “Mapas que iriam por engano para um modelo de cor” em 0. O plano maior é o [PR #80](https://github.com/reverseai001/reverseforge-ai/pull/80), fase B. O jogo só é lido.
+
+**O que já vem da 6w, sem refazer:** os rótulos de `folhas`, as figuras já olhadas e as tabelas e modelos do pacote. Ficam em `$HOME\ReverseForge`, não no projeto. **Não apague essa pasta.** `visao` e `validacao` podem sair depois. Os rótulos de `amostra` só medem e não entram sozinhos (parte 7).
+
+**0. Preparar:** as partes 0 e 1 da [6v](#6v-produção-2x-com-o-chainner-branch-claudeadvanced-engine-a), uma vez. Depois, nesta janela:
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+$lab = "C:\ReverseAI\FF12-Lab\lote1"; New-Item -ItemType Directory -Force $lab | Out-Null
+$vbf = "C:\Program Files (x86)\Steam\steamapps\common\FINAL FANTASY XII THE ZODIAC AGE\FFXII_TZA.vbf"
+$k = @{ Projeto = "$lab\projeto"; Texturas = "$lab\texturas"; Saida = "$lab\lotes"; Pacote = $vbf; Motor = "pytorch" }
+```
+**1. Escolher e conferir, sem usar a placa.** Doze materiais já reconhecidos, com todos os mapas:
+```powershell
+.\scripts\produzir.ps1 @k -Primeiro 12 -SoInventario
+```
+- `dinov2-small: 0 figuras novas` prova que o que foi visto na 6w está sendo usado. Um número maior só quer dizer que a 6w não olhou todas.
+- `PLANO` diz quantas texturas vão para cada modelo; `ORIGINAL`, as que ficam como estão e por quê.
+- `Mapas que nao sao cor e iriam para um modelo de cor` tem de ser **0**. Se não for, pare e mande a linha.
+- `Lista para conferir` é um CSV com a resposta de cada textura. Olhe as colunas `mapa` e `material`; classe errada se corrige agora (parte 5).
+
+Para ver no jogo com facilidade, prefira um personagem ou lugar que você conhece: troque `-Primeiro 12` por `-Buscar "**/c1004/**"`, com outra pasta em `$lab`.
+
+**2. Um lote, e olhar:**
+```powershell
+.\scripts\produzir.ps1 @k -Limite 20 -Lotes 1 -Folhas "$lab\folhas-1"
+```
+Abra `folhas-1`. Cada linha mostra original e resultado, inteiros e no tamanho real. `conferir.csv` diz que número é que arquivo, e a coluna `olhar primeiro` traz o que o motor estranhou.
+
+**3. O resto e os ZIPs.** `-Zips` e `-Folhas` pedem sempre pastas novas:
+```powershell
+.\scripts\produzir.ps1 @k -Limite 20 -Folhas "$lab\folhas-2" -Zips "$lab\zips-1.0.0"
+```
+Parou no meio: repita o comando, com outro nome em `-Folhas` se a pasta já existir.
+
+**4. Aprovar.** Todas as linhas precisam valer:
+
+| O quê | Aprovado | Reprovado |
+| --- | --- | --- |
+| Fim do comando | `Estado: finished`, sem `FALTA`, `RECUSADA` nem `ERRO` | Qualquer uma dessas linhas |
+| Conta fechada | Prontas + `ORIGINAL` explicam todas as texturas do inventário | Alguma textura sem explicação |
+| Mapas técnicos | Nenhum normal, specular ou `_dir` nas folhas | Um só já reprova **a regra**, não só a textura |
+| Cor e brilho | Iguais ao original a olho | Cor mudada, mais claro ou mais escuro |
+| Detalhe | Mais nítido sem inventar | Desenho, letra ou rosto que não existia; halo; grão exagerado |
+| Emendas | Nenhuma linha no meio nem na borda que se repete | Linha visível |
+| Recortes (grades, cabelo, folhas) | Borda limpa, mesmos furos | Franja, furo fechado |
+| ZIP | `Instalam em qualquer ordem: True` | `False` |
+| No jogo, pelo Vortex e External File Loader | Textura nova aparece, sem falha por 10 minutos, e a mudança de área funciona | Textura preta, rosa, trocada ou piscando; travamento |
+| Volta | Desativar o ZIP devolve o original | Não devolve |
+
+**Decisão por modelo:** sem reprovação, o modelo segue para o lote de centenas. Um ou dois defeitos de imagem: corrija só essas (parte 5). O mesmo defeito em três ou mais texturas do mesmo modelo ou material: pare esse grupo e me mande a descrição, porque a causa é a regra. Mapa técnico em modelo de cor: pare tudo.
+
+O automático usa a sua ordem: UltraSharp V2 em geral e em tecido; PBRify V4 em pedra, madeira e metal. **PBRify SPAN V4 e RealisticRescaler não entram sozinhos:** são as alternativas da parte 5.
+
+**5. Corrigir só o que saiu ruim.** `$x` é o caminho copiado de `conferir.csv`. Cópias com o mesmo conteúdo vão junto:
+```powershell
+$p = $k.Projeto; $t = (rf texture-set add $p $k.Texturas --authorized | ConvertFrom-Json).id
+$x = "gamedata/.../nome.dds"
+```
+| Problema | Comando |
+| --- | --- |
+| Classe errada | `rf texture-kinds correct $p $t --paths $x --to map=normal` (ou `stuff=metal`, `object=walls`). Vale também para os próximos projetos |
+| Emenda na borda de algo que se repete | `.\scripts\produzir.ps1 @k -Refazer $x -Bordas repetir -Folhas "$lab\folhas-r1"` |
+| Outro modelo | `rf texture-set settle $p $t --paths $x --model realistic-rescaler` (`pbrify-v4`, `pbrify-span-v4`, `ultrasharp-v2`) |
+| Nenhum modelo serve | `rf texture-set settle $p $t --paths $x --model keep` |
+| Voltar atrás nas duas últimas | `rf texture-set settle $p $t --paths $x --model auto` |
+| `RECUSADA` ou `FALTA` | `.\scripts\produzir.ps1 @k -Repetir`. Se voltar, troque o modelo ou use `keep` |
+
+Depois, refaça só o que mudou e monte a versão seguinte:
+```powershell
+.\scripts\produzir.ps1 @k -Folhas "$lab\folhas-3" -Zips "$lab\zips-1.0.1" -Versao 1.0.1
+```
+- O que estava pronto não é refeito. Os ZIPs são remontados dos resultados guardados; no Vortex, troque só o da categoria corrigida.
+- `IGUAL` quer dizer que a mesma configuração deu a mesma imagem: mude as bordas ou o modelo.
+- Enquanto o novo resultado não é aceito, vale o anterior.
+
+**6. Mande** as linhas `PLANO`, `ORIGINAL` e `Mapas que nao sao cor…` da parte 1, a tabela da parte 4 preenchida e a saída disto, que só tem números:
+```powershell
+Get-Content "$lab\lotes\producao.json" -Raw | ConvertFrom-Json | Select-Object state,batches,taken,seconds,seconds_for_each_texture | ConvertTo-Json
+```
+**Não mande** texturas, folhas nem CSV.
+
+**7. Só depois da minha resposta sobre a 6w**, para os rótulos de `amostra` também ensinarem:
+```powershell
+rf texture-sample score C:\ReverseAI\FF12-Lab\validacao\amostra --learn --authorized
+```
+Depois disso a amostra não mede mais nada. Se o classificador ainda precisar de correção, ela é a única régua: espere.
+
+**Para desfazer:** tire o ZIP pelo Vortex e apague `FF12-Lab\lote1`. O que foi aprendido fica em `$HOME\ReverseForge`.
 
 ## 6o. O especialista guiado no Skyrim (branch `claude/advanced-engine-a`, sem instalador ainda)
 **Antes:** a 6n feita, e o Skyrim instalado pela Steam. O motor não escreve na pasta do jogo: quem copia é você.

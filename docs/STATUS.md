@@ -1080,6 +1080,14 @@ Pedido T do dono ([DIRETRIZES.md](DIRETRIZES.md)). Uso, regras e limites: [RECON
 - **Achados pelos ensaios:** um segundo modelo calava os rótulos do primeiro; um material sem exemplo virava o mais parecido; limites de um autor só não valiam em um jogo; a pergunta antes da imagem piorava o Qwen3-VL. Corrigidos.
 - **Não validado:** nada rodou na RTX 5070 nem no FFXII. Etapa 6w de [TESTES_REAIS.md](TESTES_REAIS.md).
 
+## Da validação ao primeiro lote (02/01/2027, branch `claude/advanced-engine-a`)
+Pedido U do dono. Roteiro: etapa 6x de [TESTES_REAIS.md](TESTES_REAIS.md). O classificador não foi alterado.
+- **Conferido:** o que é ensinado e visto na 6w vale em outro projeto. Os bytes de uma textura são os mesmos no pacote, na amostra e na pasta de produção. Nenhuma figura é olhada de novo, e tabelas e modelos do pacote não são relidos. Teste automático e ensaio com 204 texturas nossas, DINOv2 e DINOv3 reais.
+- **Corrigido:** o plano ignorava uma cor dita pela pessoa quando o nome não dizia nada (36 de 40 no ensaio ficavam com o original); `produzir.ps1` perdia `-Onde` ao usar `-Primeiro`, e usava modelos visuais que a 6w não mede.
+- **Novo:** refazer uma textura, trocar o modelo de uma textura ou deixar o original, e folhas de original e resultado.
+- **Conhecido, à espera do resultado da 6w:** o submaterial ensinado fica guardado, mas não é lido de volta por conteúdo igual em outro projeto. Não muda mapa nem modelo.
+- **Não validado:** nada disto rodou na RTX 5070 nem no FFXII.
+
 ## ReverseForge + chaiNNer, mods de textura 2x (02/01/2027, branch `claude/advanced-engine-a`, sem número de versão novo)
 - Pedidos do dono de 02/01/2027 ([DIRETRIZES.md](DIRETRIZES.md)). Uso, ambiente e limites: [CHAINNER.md](CHAINNER.md). Comando novo: `chainner`. Nenhuma tela.
 - **Precisão:** `fp32`, `fp16` e `bf16` pelo nome. A volta automática para `fp32` saiu: números inválidos viram o problema daquela textura, e cada resultado diz a precisão usada.

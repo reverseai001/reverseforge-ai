@@ -133,7 +133,12 @@ jobs:
           python scripts/verify-vision.py label "$lab\saida\folhas" "$lab\truth.json"; if ($LASTEXITCODE) { exit 1 }
           powershell @k; if ($LASTEXITCODE) { exit 1 }
           powershell @k; if ($LASTEXITCODE) { exit 1 }
-          python scripts/verify-vision.py check "$lab\saida"; exit $LASTEXITCODE
+          python scripts/verify-vision.py check "$lab\saida"; if ($LASTEXITCODE) { exit 1 }
+          # From the validation to the first batch: another project takes its textures out of the same package and looks at none of them again.
+          $r = powershell -NoProfile -ExecutionPolicy Bypass -File scripts\produzir.ps1 -Projeto "$lab\producao" -Texturas "$lab\texturas" -Saida "$lab\lotes" -Pacote "$lab\own.vbf" -Primeiro 12 -Buscar "**" -Python $py -SoInventario; if ($LASTEXITCODE) { $r; exit 1 }
+          $r | Select-Object -First 30
+          if (-not ($r -match "^dinov2-small: 0 figuras novas, [1-9]") -or -not ($r -match "modelo de cor: 0$") -or -not (Test-Path "$lab\lotes\antes-*.csv")) { Write-Host "the knowledge did not arrive"; exit 1 }
+          exit 0
 
   # The model with words (Qwen3-VL 4B, Apache-2.0) in llama.cpp, got and driven by the code of the engine, on public pictures. 3 GB, so only when asked for.
   reader:
@@ -460,6 +465,12 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           .\scripts\produzir.ps1 @um -Zips "$lab\zips2"
           if ($LASTEXITCODE -or -not (Get-ChildItem "$lab\zips2\*.zip")) { exit 1 }
+          # One bad result: the same settings say that nothing changed, other edges make it again, and a texture can keep its original.
+          $pr = rf chainner show "$lab\outro projeto" $t2 --out "$lab\folhas" | ConvertFrom-Json; $uma = (Import-Csv "$lab\folhas\conferir.csv" -Delimiter ";" -Encoding utf8)[0].caminho; Write-Host "$($pr.textures) $uma"
+          $s = .\scripts\produzir.ps1 @um -Refazer $uma 6>&1 | Out-String -Width 4096; $s; if ($LASTEXITCODE -or $s -notmatch "IGUAL" -or $s -notmatch "prontas agora: 1") { exit 1 }
+          $s = .\scripts\produzir.ps1 @um -Refazer $uma -Bordas repetir -Folhas "$lab\folhas2" 6>&1 | Out-String -Width 4096; $s; if ($LASTEXITCODE -or $s -match "IGUAL" -or $s -notmatch "1 folhas de 1") { exit 1 }
+          rf texture-set settle "$lab\outro projeto" $t2 --paths $uma --model keep; if ($LASTEXITCODE) { exit 1 }
+          .\scripts\produzir.ps1 @um -Zips "$lab\zips3" -Versao 1.0.1; if ($LASTEXITCODE -or -not (Get-ChildItem "$lab\zips3\*.zip")) { exit 1 }
           exit 0
       - uses: actions/upload-artifact@v4
         if: always()

@@ -21,6 +21,8 @@ pacote do jogo ─ take ─ sort ─ inventory ─ prepare ─ run (chaiNNer) �
 | `run LOTE` | Roda o chaiNNer sem janela. Abrir `chain.chn` e apertar Run dá no mesmo |
 | `take LOTE` | Confere o que voltou, grava como o plano manda e guarda como resultado |
 | `clean LOTE` | Apaga só o que estes passos gravaram e que continua igual |
+| `show PROJETO T-… --out PASTA` | Original e resultado lado a lado, em folhas numeradas, para aprovar a olho |
+| `go … --find CAMINHO --again` | Refaz só essas texturas. Vale o resultado mais novo; o anterior fica até lá |
 
 ## 1. Ambiente
 **Não reutilize o `gpu-env` no chaiNNer.** O chaiNNer instala no Python que usa, e fixa versões próprias (`numpy 1.24.4`, `Pillow 9.2.0`, `torch 2.7.0+cu128`, `onnx 1.16.0`). Ligado ao `gpu-env`, ele trocaria os pacotes do motor. Fique com o **Python integrado** do chaiNNer e instale nele, pelo Dependency Manager, PyTorch, ONNX e TensorRT. Os modelos não são copiados: a chain aponta para a pasta onde eles já estão.
@@ -134,6 +136,7 @@ Os tiles são um ponto de partida para 12 GB, **não uma medida da RTX 5070**. `
 - **Limpeza:** só depois de um lote completo, e só arquivos que ele gravou e que continuam iguais. Modelos, engines e texturas originais nunca entram.
 - **Ajuste manual:** `--batches 1` para depois de um lote. Ou use `prepare`, abra `chain.chn`, mude o que quiser, aperte Run e chame `go`: ele recebe o que a janela fez. Uma chain alterada não é rodada por ele.
 - Uma janela por vez: a segunda avisa e sai.
+- **Um resultado ruim:** `texture-set settle … --paths CAMINHO --model ID`, `keep` ou `auto` muda só essa textura e as cópias iguais. Só uma cor provada recebe modelo, e a regra perde o efeito se a textura for corrigida para outro mapa. Roteiro, comandos e critérios: [TESTES_REAIS, 6x](TESTES_REAIS.md#6x-o-primeiro-lote-real-2x-branch-claudeadvanced-engine-a).
 
 ## 4. Modelos de chain
 O formato foi lido no código do chaiNNer 0.26.1 (`4c4ca34ae8a2`): JSON com `version`, `content`, `timestamp`, `checksum` (MD5 do conteúdo) e `migration` 45. O motor escreve o próprio arquivo; nenhum código do chaiNNer (GPL-3.0) foi copiado.

@@ -461,6 +461,7 @@ def run(ctx):
             if stream_hash(src)["sha256"]!=r["sha"]:raise ValueError("The texture changed since the plan was made. Read the folder again")
             if place.exists():shutil.rmtree(place)
             x=before.get(_key(r))
+            if x and got_ and x[1].get("given_sha")!=r["given_sha"]:x=None  # another picture of the same texture, made again
             if x and x[0].is_file() and stream_hash(x[0])=={"size":x[1]["size"],"sha256":x[1]["output_sha"]}:
                 place.mkdir(parents=True);shutil.copyfile(x[0],place/"image");out=place/"image";row={**x[1],**base,"reused":True}
             else:

@@ -203,6 +203,11 @@ def _target(kind,form,alpha,wide,want):
     if old=="bc4" and kind=="data" and not alpha:return "bc4"
     if old in ("bc3","bc7","rgba8") or old=="bc1" and not alpha:return old
     return "bc7"
+COLOR=("color","emissive")  # the maps that a model for colors may touch
+def treated(r):
+    """What a texture is made as. Where its name says nothing, the word of the person for this very picture does, here or in an earlier project (texture-sample, texture-vision teach). Pixels that are unit vectors stand against it: then the original stays."""
+    if (k:=r["own"] or r["kind"]) or r["map"] not in COLOR or "look like a normal map" in (r["why"] or "") or (json.loads(r["seen"] or "{}").get("pixels") or {}).get("vectors"):return k
+    return "color" if (json.loads(r["told"] or "{}").get("map") or {}).get("by") in ("person","same-bytes") else None
 def steps(d,rows,ai):
     """(group key, settings) for every texture; None when it is left out, with the reason. ai: the model can run here."""
     from .upscale import MAX_OUT,MODELS,WITH_MODEL,backend_of,found
@@ -226,7 +231,7 @@ def steps(d,rows,ai):
         if r["map"] not in SCALARS or json.loads(r["told"] or "{}").get("channels") or not r["gray"]:return None,"map_packed"
         v=x.get("models") or [x["model"]];m=pick(v,"data",k,here) if ai else None;return m,None if m else "no_model" if ai else "no_ai"
     for r in rows:
-        kind=r["own"] or r["kind"];k=p["scale"];asked=said=None;keep=False;tones=p.get("tones","source");goal=p.get("goal","remaster")
+        kind=treated(r);k=p["scale"];asked=said=None;keep=False;tones=p.get("tones","source");goal=p.get("goal","remaster")
         for i,x in enumerate(rules):  # the last one that fits decides, each setting by itself
             if match(r,x["where"]):
                 if ("models" in x or "model" in x) and not (i<first and mine and kind in WITH_MODEL):asked=x
@@ -371,6 +376,23 @@ def plan_rule(root,ident,where,rule):
         if rule:v.append({"where":where,**rule})
         v.sort(key=lambda x:"path" in x["where"]);d["plan"]["rules"]=check_rules(v);_save(root,d)
     return d["plan"]
+def one(root,ident,paths,model):
+    """Single textures another way than the plan: an id of texture-models, keep (the original stays), or auto (the plan decides again). Every copy with the same bytes goes with them. Only a proven color gets a model here, and the rule ends by itself when the texture turns out to be another map."""
+    from .texture_kinds import check_choice,fits
+    from .upscale import MODELS
+    if model not in ("auto","keep") and "color" not in MODELS.get(model,{}).get("for",()):raise ValueError("Say --model with a model for colors (texture-models), keep for the original, or auto for the plan")
+    with projects._lock(root):
+        d=load(root,ident)
+        with closing(_db(root,ident)) as db:rows=[dict(r) for r in db.execute("SELECT path,sha,map,own,kind,why,told,seen FROM files WHERE looked=1 AND problem IS NULL")]
+        hit={p:[r for r in rows if r["path"].lower()==p.lower() or fits(r["path"],p)] for p in paths}
+        if lost:=[p for p,v in hit.items() if not v]:raise ValueError("No texture of this folder has this path: "+", ".join(lost[:5]))
+        shas={r["sha"] for v in hit.values() for r in v};all_=[r for r in rows if r["sha"] in shas]
+        if model not in ("auto","keep") and (no:=[r["path"] for r in all_ if r["map"] not in COLOR or treated(r) not in ("color","cutout")]):raise ValueError("Not known to be a color, so no model for colors touches it. If it is one, say so first (texture-kinds correct): "+", ".join(no[:5]))
+        mine={r["path"].lower() for r in all_};v=[x for x in d["plan"].get("rules") or [] if not ("path" in x["where"] and set(x["where"])<={"path","map"} and x["where"]["path"].lower() in mine)]
+        if model!="auto":v+=[{"where":{"path":r["path"]},"keep":True} if model=="keep" else {"where":{"path":r["path"],"map":list(COLOR)},"model":model} for r in all_]
+        for x in v:check_choice(x["where"])
+        d["plan"]["rules"]=check_rules(v);_save(root,d)
+    return {"textures":sorted(r["path"] for r in all_),"model":model,"rules":len(v)}
 def propose(root,ident,what):
     """A plan of an agent for the person to look at. It changes nothing until the person takes it (texture-set settle --proposed)."""
     from .texture_advice import GOALS
@@ -520,6 +542,9 @@ def main(args):
             from .stdio import take_input
             source=os.fdopen(take_input(),"rb");threading.Thread(target=lambda:(source.read(),stop.set()),daemon=True).start()  # see stdio: a plain read here stops NumPy from loading on Windows
         return scan(args.root,args.what,authorized=args.authorized,stop=stop.is_set,say=(lambda **k:print(json.dumps(k),flush=True)) if args.follow else lambda **k:None)
+    if a=="settle" and args.paths:
+        if args.proposed or any(x is not None for x in (args.scale,args.goal,args.normal_model,args.format,args.rules,args.maps,args.profile,args.method)):raise ValueError("--paths goes with --model alone. The plan of the whole folder is another command")
+        return one(args.root,args.what,args.paths,args.model)
     if a=="settle":return accept(args.root,args.what) if args.proposed else settle(args.root,args.what,scale=args.scale,model=args.model,goal=args.goal,normal_model=args.normal_model,format=args.format,rules=json.loads(args.rules.read_text(encoding="utf-8")) if args.rules else None,maps=args.maps,profile=args.profile,method=args.method)
     if a=="clean" and not args.kinds:return texture_runs.room(args.root,args.what)
     if a=="clean":return texture_runs.clean(args.root,args.what,args.kinds or (),zips=args.zips or (),approve=args.approve,authorized=args.authorized)

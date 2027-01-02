@@ -1080,3 +1080,26 @@ Texto integral:
 **Decisão do dono no mesmo dia, sobre o DINOv3:**
 
 > Eu aceito os termos do dinov3, execute o comando.
+
+# Pedido do dono de 02/01/2027: da validação ao primeiro lote real
+Texto integral:
+
+> Já estou disponível para iniciar os testes reais no meu computador com a RTX 5070.
+>
+> Leia também o novo plano de produção e modernização gráfica que o GPT publicou:
+>
+> https://github.com/reverseai001/reverseforge-ai/pull/80
+>
+> Esse documento norteará nosso trabalho no FFXII e futuramente em outras engines.
+>
+> Enquanto realizo a etapa 6w de validação do reconhecimento, prepare a transição para o primeiro lote real de produção 2x, revisando a integração entre o classificador visual, a memória de reconhecimento, os quatro modelos de upscale escolhidos e o chaiNNer.
+>
+> Confirme que as classificações aprendidas durante a validação serão aproveitadas na produção, sem repetir análises ou perder o conhecimento acumulado.
+>
+> Prepare os comandos exatos para o primeiro lote pequeno, os critérios de aprovação e o procedimento de correção pontual de resultados defeituosos.
+>
+> Não repita benchmarks já concluídos, não inicie novas pesquisas longas e não comece ainda as etapas de modernização da iluminação.
+>
+> Nossa prioridade agora é validar, produzir e obter o primeiro pacote funcional.
+>
+> Aguarde meus resultados reais antes de alterar novamente o classificador.
