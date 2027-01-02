@@ -271,6 +271,12 @@ jobs:
           python="$RUNNER_TEMP/rf/venv/bin/python"; [ -x "$python" ] || python="$RUNNER_TEMP/rf/venv/Scripts/python.exe"
           "$python" scripts/verify-upscale.py --device cpu --authorized
           "$python" scripts/verify-dds.py --need-texconv
+      # The engine without the Studio: commands, queue, pause, a killed process, packs and MCP, with one of the owner's four models (CC0).
+      - run: |
+          export REVERSEFORGE_HOME="$RUNNER_TEMP/rf" REVERSEFORGE_MODELS="$RUNNER_TEMP/rf/models" PYTHONPATH=.
+          python="$RUNNER_TEMP/rf/venv/bin/python"; [ -x "$python" ] || python="$RUNNER_TEMP/rf/venv/Scripts/python.exe"
+          "$python" -m reverseforge.cli texture-models --download --only pbrify-span-v4 --authorized
+          "$python" scripts/verify-engine.py --device cpu --models pbrify-span-v4 --size 64 --out "$RUNNER_TEMP" --authorized || { cat "$RUNNER_TEMP"/motor-*.json; exit 1; }
       # The same models through the engine of the Studio, which has another Python than the worker.
       - uses: actions/setup-python@v5
         with:
