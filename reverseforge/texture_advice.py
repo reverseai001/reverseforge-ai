@@ -64,7 +64,7 @@ def learned(rows,*,form_of):
     n=0
     for r in rows:
         x=r.get("reference")
-        if r.get("problem") or not x or "unlike" not in x:continue
+        if r.get("problem") or not x or "unlike" not in x or r.get("class","color") not in ("color","cutout"):continue
         memory.ran(tool=r.get("model") or "lanczos",job=JOB,size=r["pixels"],format=stored(form_of(r["path"]))[0],settings={"kind":"color","scale":r["scale"],"tones":r.get("tones"),"family":family(Path(r["path"]).name),"device":r.get("device"),**{k:x[k] for k in ("mean_difference","ssim","unlike","detail")}},state="done",seconds=r.get("seconds"),memory=r.get("gpu_peak_bytes") or r.get("ram_peak_bytes"));n+=1
     return n
 def chosen(method,scale):

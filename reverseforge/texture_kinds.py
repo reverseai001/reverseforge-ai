@@ -317,23 +317,26 @@ def suggest(root,ident,said):
         d["agent"]=list(now.values());sets._save(root,d)
     with closing(sets._db(root,ident)) as db:paths=[r[0] for r in db.execute("SELECT path FROM files WHERE looked=1")]
     k=sort(root,ident)["kinds"]["object"];return {"kept":len(d["agent"]),"fit_no_texture":[g for g,x in said.items() if x and not any(fits(p,g) for p in paths)],"still_open":k.get("unknown",{}).get("files",0),"note":"Kept as hints of an agent. The person can correct each of them."}
-def correct(root,ident,answers,*,paths=None,choice=None,learn=True):
-    """The person says what textures are: {object, map, stuff} with a value, or "auto" to take it back. learn: the same bytes get the answer in later projects, and folders like this one of the same game a hint."""
+def correct(root,ident,answers,*,paths=None,choice=None,learn=True,together=False):
+    """The person says what textures are: {object, map, stuff} with a value, or "auto" to take it back. learn: the same bytes get the answer in later projects, and folders like this one of the same game a hint. together: the other maps of the same material show the same thing and are made of the same, so object and stuff count for them too."""
     if not isinstance(answers,dict) or not answers or any(k not in ASKS or v not in (*ASKS[k],"auto") for k,v in answers.items()):raise ValueError("Say object, map or stuff with a word of its list, or auto")
     if bool(paths)==bool(choice):raise ValueError("Choose textures: paths, or a choice")
     d=sets.load(root,ident);up=_above(d["folder"]);now=int(time.time())
     if choice:check_choice(choice)
     with closing(sets._db(root,ident)) as db:
-        rows=[r for r in db.execute("SELECT path,sha,object,map,stuff,told,own_kinds,game FROM files WHERE looked=1 AND problem IS NULL") if (r["path"] in paths if paths else match(r,choice))]
+        rows=[r for r in db.execute("SELECT path,sha,object,map,stuff,told,own_kinds,game,material FROM files WHERE looked=1 AND problem IS NULL")];every=rows;rows=[r for r in rows if (r["path"] in paths if paths else match(r,choice))]
         if not rows:raise ValueError("No texture of this folder fits")
+        chosen={r["path"] for r in rows};wide={k:v for k,v in answers.items() if k!="map"}
+        if together and wide:sets_={r["material"] for r in rows};rows=[r for r in every if r["path"] in chosen or r["material"] in sets_]
+        of=lambda r:answers if r["path"] in chosen else wide
         for r in rows:
-            own=json.loads(r["own_kinds"] or "{}");own.update({k:v for k,v in answers.items() if v!="auto"});[own.pop(k,None) for k,v in answers.items() if v=="auto"];db.execute("UPDATE files SET own_kinds=? WHERE path=?",(json.dumps(own) if own else None,r["path"]))
+            answers_=of(r);own=json.loads(r["own_kinds"] or "{}");own.update({k:v for k,v in answers_.items() if v!="auto"});[own.pop(k,None) for k,v in answers_.items() if v=="auto"];db.execute("UPDATE files SET own_kinds=? WHERE path=?",(json.dumps(own) if own else None,r["path"]))
         db.commit()
     if learn:
         with memory._open() as m:
             m.execute(_TABLE)
             for r in rows:
-                for k,v in answers.items():
+                for k,v in of(r).items():
                     for key,game in ((("sha:"+r["sha"]),""),*(((("at:"+_seat(up,r["path"])),r["game"]),) if r["game"] else ())):
                         if key[:4]=="sha:" or v=="auto":m.execute("DELETE FROM texture_answers WHERE game=? AND key=? AND ask=?",(game,key,k))
                         if v!="auto":m.execute("INSERT INTO texture_answers VALUES(?,?,?,?,1,?) ON CONFLICT(game,key,ask,value) DO UPDATE SET files=files+1,at=excluded.at",(game,key,k,v,now))

@@ -78,7 +78,7 @@ def _path(ident,env):
         t=tool();return Path(t["path"]) if t and t.get("path") else None
     if ident in (*needs.NETS,"x4plus","x2plus"):
         from . import upscale as u
-        return u.models_home()/u.MODELS[ident]["file"]
+        return u.at(ident)
     v=_exe(ident,env);return Path(v) if v else None
 def _folder():return needs.chosen() or (needs.home()/"venv" if needs.worker_python()!=needs.engine_python() else None)
 def _packages():return needs.versions(_folder())

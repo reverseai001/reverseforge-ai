@@ -23,7 +23,7 @@ class TheList(unittest.TestCase):
     def test_a_model_is_only_taken_for_what_it_was_made_for(self):
         ok=lambda kind,model,backend="model",scale=2:upscale.check(kind,scale,backend,"mirror",model=model)
         ok("color","pbrify-v4");ok("normal","normal-rg0");ok("color","x4plus","realesrgan")
-        for bad in (("data","pbrify-v4"),("normal","pbrify-v4"),("color","normal-rg0"),("color","x4plus"),("color","pbrify-v4","realesrgan"),("color","no-such-model"),("color",None),("color","pbrify-normal-v3")):
+        for bad in (("data","x4plus"),("normal","pbrify-v4"),("color","normal-rg0"),("color","x4plus"),("color","pbrify-v4","realesrgan"),("color","no-such-model"),("color",None),("color","pbrify-normal-v3")):
             with self.subTest(bad),self.assertRaises(ValueError):ok(*bad)
         with self.assertRaises(ValueError):upscale.match("hdcube-compact",4)
 

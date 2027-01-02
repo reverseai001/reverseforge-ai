@@ -13,7 +13,7 @@ from .evidence import is_link
 from .largefiles import stream_hash
 
 MAX_OUT=8192
-CLASSES={"color":"colors; alpha is enlarged on its own","cutout":"colors with holes such as leaves or fences; the covered area is kept","data":"roughness, height, masks and other values for each channel",
+CLASSES={"color":"colors; alpha is enlarged on its own","cutout":"colors with holes such as leaves or fences; the covered area is kept","data":"roughness, height, masks and other values for each channel; one channel of values can be tried with a model that a person names",
          "normal":"normal map with X, Y and Z","normal-xy":"normal map with only X and Y in red and green","ui":"text and symbols"}
 WITH_MODEL=("color","cutout")
 # Every model that may be used, with its origin, license, purpose and pinned hash. Weights are no part of the program. Before one is loaded, its bytes are checked.
@@ -23,13 +23,68 @@ def known():return {**MODELS,**MAPS}
 for _m in MAPS:assert MAPS[_m]["does"] in ("normal","roughness","height")  # they make a map from a color; they never enlarge
 FIRST=("x4plus","x2plus")  # Real-ESRGAN: only where a person names it
 DEFAULT=("pbrify-v4","pbrify-span-v4")  # what a setup gets: both CC0-1.0; every other one only by its name
-OWN="own-models.json"
+OWN="own-models.json";FOLDERS="model-folders.json"
 NETS=("realesrgan","model")  # the two backends that calculate with a model: Real-ESRGAN keeps the name that older plans and receipts have
 def backend_of(name):return "realesrgan" if name in FIRST else "model"
+def reads(name,kind):
+    """Whether a model may get this kind of texture. One made for colors may also be tried on a map with one value for each pixel, never on vectors or on channels that hold different things: _values looks at the pixels."""
+    m=MODELS.get(name);return bool(m) and (kind in m["for"] or kind=="data" and "color" in m["for"] and name not in FIRST)
 
 # ---- models
 
 def models_home():return Path(os.environ.get("REVERSEFORGE_MODELS") or Path.home()/"ReverseForge"/"models")
+
+def _listed():
+    """Folders with models that the person already had: [{path, files: {id: place in it}}]. Nothing is copied out of them, and every file is still held against its hash before it is loaded."""
+    p=models_home()/FOLDERS
+    try:
+        if not p.is_file() or is_link(p):return []
+        d=json.loads(p.read_text(encoding="utf-8"));return [{"path":f["path"],"files":{str(k):str(v) for k,v in f["files"].items() if not Path(v).is_absolute() and ".." not in Path(v).parts}} for f in d["folders"] if isinstance(f["path"],str) and isinstance(f["files"],dict)]
+    except (OSError,ValueError,KeyError,TypeError,AttributeError):return []
+def _write(name,d):
+    at=models_home()/name;at.parent.mkdir(parents=True,exist_ok=True);new=at.with_name(name+".new");new.write_text(json.dumps({"schema_version":1,**d},ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n");os.replace(new,at)
+def at(name):
+    """Where the file of a model lies: in the folder of the engine, or in one that the person named."""
+    m=known()[name];home=Path(m["at"]) if m.get("at") else models_home()/m["file"]
+    if home.is_file() and not is_link(home) and home.stat().st_size==m["size"]:return home
+    for f in _listed():
+        if name in f["files"] and (p:=Path(f["path"])/f["files"][name]).is_file() and not is_link(p):return p
+    return home
+MOST_LOOKED=5000
+def look_in(folder):
+    """The model files of a folder and the ones below it: known ones by their bytes, whatever their name is, and the others by name only. Nothing is changed."""
+    top=Path(folder)
+    if not top.is_dir() or is_link(top):raise ValueError("Expected a real folder")
+    _brought();size={};files={};others=[];n=0
+    for k,m in known().items():size.setdefault(m["size"],[]).append((k,m["sha256"]))
+    for where,below,names in os.walk(top):
+        deep=len(Path(where).relative_to(top).parts);below[:]=sorted(d for d in below if deep<4 and not d.startswith("."))
+        for x in sorted(names):
+            p=Path(where)/x
+            if p.suffix.lower() not in (".pth",".safetensors") or is_link(p):continue
+            n+=1
+            if n>MOST_LOOKED:raise ValueError("This folder holds too many model files. Choose the one with your upscalers")
+            try:b=p.stat().st_size;sha=stream_hash(p)["sha256"] if b in size else None
+            except OSError:continue
+            hit=next((k for k,s in size.get(b,()) if s==sha),None)
+            if hit:files.setdefault(hit,p.relative_to(top).as_posix())
+            elif len(others)<50:others.append({"file":p.relative_to(top).as_posix(),"size":b})
+    return {"path":str(top.resolve()),"files":files,"others":others}
+def _remember(path,files,*,more=False):
+    now=_listed();old=next((f["files"] for f in now if f["path"]==path),{})
+    if len(now)>=20 and not any(f["path"]==path for f in now):raise ValueError("At most 20 folders")
+    _write(FOLDERS,{"folders":[*(f for f in now if f["path"]!=path),{"path":path,"files":{**(old if more else {}),**files}}]})
+def folder(path,*,authorized,away=False):
+    """Use the models of a folder where they are, or stop using them. No file is copied, moved or removed."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    now=_listed()
+    if away:
+        rest=[f for f in now if f["path"]!=str(path)]
+        if len(rest)==len(now):raise ValueError("This folder is not in the list")
+        _write(FOLDERS,{"folders":rest});return {"status":"left","path":str(path),"note":"The files stay where they are"}
+    r=look_in(path)
+    if not r["files"]:return {"status":"nothing",**r}
+    _remember(r["path"],r["files"]);return {"status":"used",**r}
 
 def _brought():
     """Models that the person brought from their own disk: a list beside the weights, read each time, because a worker and the window are two programs."""
@@ -37,33 +92,35 @@ def _brought():
     try:
         if p.is_file() and not is_link(p):
             d=json.loads(p.read_text(encoding="utf-8"))
-            v={m["id"]:{**m,"own":True} for m in d["models"] if re.fullmatch(r"own-[a-z0-9-]{1,40}",m["id"]) and re.fullmatch(r"[\w .()+-]{1,120}\.(?:pth|safetensors)",m["file"]) and re.fullmatch(r"[0-9a-f]{64}",m["sha256"]) and m["scale"] in (2,4) and set(m["for"])<={"color","cutout","normal","normal-xy"} and all(isinstance(m.get(k),str) for k in ("name","license","author","page","made_for","origin","architecture"))}
+            v={m["id"]:{**m,"own":True} for m in d["models"] if isinstance(m.get("at",""),str) and re.fullmatch(r"own-[a-z0-9-]{1,40}",m["id"]) and re.fullmatch(r"[\w .()+-]{1,120}\.(?:pth|safetensors)",m["file"]) and re.fullmatch(r"[0-9a-f]{64}",m["sha256"]) and m["scale"] in (2,4) and set(m["for"])<={"color","cutout","normal","normal-xy"} and all(isinstance(m.get(k),str) for k in ("name","license","author","page","made_for","origin","architecture"))}
     except (OSError,ValueError,KeyError,TypeError):v={}
     for k in [k for k,m in MODELS.items() if m.get("own") and k not in v]:del MODELS[k]
     MODELS.update(v)
 _LIKE=(("realistic-rescaler",r"realistic.?rescaler"),("ultrasharp-v2-lite",r"ultrasharp.?v2.?lite"),("ultrasharp-v2",r"ultrasharp.?v2"),("pbrify-span-v4",r"pbrify.?upscaler.?span.?v4"),("pbrify-v4",r"pbrify.?upscaler.?v4"))
-def bring(file,*,authorized,license=None,name=None,scale=None,reads=None):
-    """Take a model file that the person has. One of the list is known by its bytes. Another one gets an entry of this computer, with the license that the person names. The file is copied beside the others and goes nowhere else."""
+def bring(file,*,authorized,license=None,name=None,scale=None,reads=None,stay=False):
+    """Take a model file that the person has. One of the list is known by its bytes. Another one gets an entry of this computer, with the license that the person names. The file is copied beside the others and goes nowhere else; with stay it is used where it is, and nothing is copied."""
     if not authorized:raise ValueError("Explicit authorization required")
     import shutil
     p=Path(file)
     if is_link(p) or not p.is_file() or p.suffix.lower() not in (".pth",".safetensors"):raise ValueError("Expected a model file: .pth or .safetensors")
     h=stream_hash(p);home=models_home();home.mkdir(parents=True,exist_ok=True);_brought();m=next((m for m in known().values() if m["sha256"]==h["sha256"]),None)
     def put(to):
+        if stay:return
         if (home/to).exists() and stream_hash(home/to)==h:return
         if (home/to).exists():raise ValueError(f"Another file is called {to} there already. Rename yours")
         if shutil.disk_usage(home).free<h["size"]+256*1024*1024:raise ValueError("Not enough free disk space for this model")
         new=home/f".get-{h['sha256'][:16]}";shutil.copyfile(p,new)
         if stream_hash(new)!=h:new.unlink();raise ValueError("The copy differs from the file")
         os.replace(new,home/to)
+    if m and stay:_remember(str(p.resolve().parent),{m["id"]:p.name},more=True)
     if m:put(m["file"]);return {"status":"known","id":m["id"],"name":m["name"],"license":m["license"],"page":m["page"],"note":"These are the bytes of the list, so nothing else is needed"}
     if not license or not license.strip() or len(license)>300 or not license.isprintable():raise ValueError("This file is not in the list. Say under which license you have it, with --license (for example \"CC-BY-NC-SA-4.0\", or \"only for myself\")")
     if scale not in (2,4):raise ValueError("This file is not in the list. Say how many times it enlarges, with --scale 2 or 4")
     reads=list(reads or ("color","cutout"))
     if set(reads)-{"color","cutout","normal","normal-xy"}:raise ValueError("A model reads color, cutout, normal or normal-xy")
     like=next((i for i,r in _LIKE if re.search(r,p.stem.lower()) and MODELS[i]["scale"]==scale),None);name=(name or p.stem)[:80];ident="own-"+(re.sub(r"[^a-z0-9]+","-",name.lower()).strip("-")[:30] or "model")+"-"+h["sha256"][:6]
-    e={"id":ident,"name":name,"author":"not said","does":"upscale","for":reads,"scale":scale,"architecture":"read from the file","file":p.name,**h,"url":"","license":license.strip(),"page":"","origin":"unclear","made_for":"what the person who brought it says","released":None,**({"stands_for":like} if like else {})}
-    put(p.name);at=home/OWN;now=[{k:v for k,v in m.items() if k!="own"} for m in MODELS.values() if m.get("own")];new=at.with_name(OWN+".new");new.write_text(json.dumps({"schema_version":1,"models":[*now,e]},ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n");os.replace(new,at);_brought()
+    e={"id":ident,"name":name,"author":"not said","does":"upscale","for":reads,"scale":scale,"architecture":"read from the file","file":p.name,**h,"url":"","license":license.strip(),"page":"","origin":"unclear","made_for":"what the person who brought it says","released":None,**({"stands_for":like} if like else {}),**({"at":str(p.resolve())} if stay else {})}
+    put(p.name);_write(OWN,{"models":[*({k:v for k,v in m.items() if k!="own"} for m in list(MODELS.values()) if m.get("own") and m["id"]!=ident),e]});_brought()
     if ident not in MODELS:raise ValueError("The name of this file cannot be used. Use letters, digits, spaces, dots and -")
     return {"status":"added","id":ident,"name":name,"license":e["license"],**({"stands_for":like} if like else {}),"note":"Its bytes are pinned from now on. That it calculates is known only when it is used; it stays on this computer and in no pack"}
 
@@ -71,7 +128,7 @@ def found():
     """IDs of the models that are here. The hash is checked when a model is loaded."""
     out=[];_brought()
     for m in known().values():
-        p=models_home()/m["file"]
+        p=at(m["id"])
         try:
             if not is_link(p) and p.is_file() and p.stat().st_size==m["size"]:out.append(m["id"])
         except OSError:pass
@@ -83,7 +140,7 @@ def ready(packages,tools=None):
     return {"torch","spandrel"}<=set(packages) and any(m in MODELS and "color" in MODELS[m]["for"] for m in (here if tools is None else tools))
 
 def weights(name):
-    m=known()[name];p=models_home()/m["file"]
+    m=known()[name];p=at(name)
     if is_link(p) or not p.is_file():raise ValueError(f"{m['name']} is not in {models_home()}. Get it with texture-models --download --authorized"+("" if name in DEFAULT else f" --only {name}")+", or bring your own copy with texture-models --import")
     if stream_hash(p)!={"size":m["size"],"sha256":m["sha256"]}:raise ValueError(f"{m['file']} does not have the pinned SHA-256; delete it and download it again")
     return p
@@ -106,7 +163,7 @@ def download(*,authorized,only=None,stop=None,out=None,index=0,of=None):
 def models():
     """The upscalers, with the four that the owner puts first on top, and apart from them the ones that make a map from a color."""
     have=found();first=_LIST["preferred"]["models"];place=lambda s:first.index(s) if s in first else len(first)
-    return {"folder":str(models_home()),"list":_LIST["version"],"first":first,"maps_from_color":list(MAPS),"models":[{"id":s,"group":"makes a map" if s in MAPS else "enlarges",**({"first":first.index(s)+1} if s in first else {}),**{k:m[k] for k in ("own","stands_for") if k in m},**{k:m[k] for k in ("does","for","scale","name","architecture","size","sha256","url","license","page","origin","made_for")},"present":s in have} for s,m in sorted(known().items(),key=lambda x:(x[0] in MAPS,place(x[0])))],"looked_at_and_left_out":_LIST["looked_at_and_left_out"]}
+    return {"folder":str(models_home()),"folders":[{"path":f["path"],"models":sorted(f["files"]),"here":Path(f["path"]).is_dir()} for f in _listed()],"list":_LIST["version"],"first":first,"maps_from_color":list(MAPS),"models":[{"id":s,"group":"makes a map" if s in MAPS else "enlarges",**({"first":first.index(s)+1} if s in first else {}),**{k:m[k] for k in ("own","stands_for") if k in m},**{k:m[k] for k in ("does","for","scale","name","architecture","size","sha256","url","license","page","origin","made_for")},"present":s in have,**({"at":str(at(s))} if s in have else {})} for s,m in sorted(known().items(),key=lambda x:(x[0] in MAPS,place(x[0])))],"looked_at_and_left_out":_LIST["looked_at_and_left_out"]}
 
 def match(name,scale):
     """The own scale of a model, if it can produce this scale."""
@@ -298,7 +355,7 @@ def check(kind,scale,backend,edges,format="png",model=None,**dds):
     if backend in NETS:
         if model is None and backend=="model":raise ValueError("Say which model of the list (texture-models)")
         if model is not None and (model not in MODELS or backend_of(model)!=backend):raise ValueError("This model is not in the list, or belongs to another backend: realesrgan for x4plus and x2plus, model for the others")
-        if kind not in (reads:=WITH_MODEL if model is None else MODELS[model]["for"]):raise ValueError("The model is only for "+" and ".join(reads)+" textures. It would invent wrong values in "+kind)
+        if not (kind in WITH_MODEL if model is None else reads(model,kind)):raise ValueError("The model is only for "+" and ".join(WITH_MODEL if model is None else MODELS[model]["for"])+" textures. It would invent wrong values in "+kind)
 
 def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=None,parts=None,tick=lambda done,total:None):
     """Enlarge a Pillow image in RGB or RGBA. Returns the image and measurements. parts is a folder that keeps finished strips. tones="model" leaves the colors as the model makes them."""
@@ -316,6 +373,7 @@ def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=No
         out=_bytes((big+1)*127.5)
         if xy:out[...,2:]=_bytes(_resize(a[...,2:3].astype(np.float32),k,edges,"BICUBIC"))
         s=_shrink(big,k);s/=np.maximum(np.sqrt((s**2).sum(-1,keepdims=True)),1e-6);angle=np.degrees(np.arccos(np.clip((s*v).sum(-1),-1,1)));facts={"angle_after_shrinking_degrees":{"mean":round(float(angle.mean()),3),"max":round(float(angle.max()),3)},"pixels_without_direction":none}
+    elif kind=="data" and model:out,facts=_values(rgb,model,limit,edges,parts,tick)
     else:
         source=_fill(rgb,a[...,3]) if kind=="cutout" and has else rgb
         if model:out=_with_model(source,model,limit,edges,parts,tick)
@@ -333,6 +391,24 @@ def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=No
     # Without a model the rules above were measured to leave no defect, except where holes cannot be kept (docs/BENCHMARK.md).
     if model or kind=="cutout":facts["defects"]=defects.look(a,out,kind)
     return Image.fromarray(out),facts
+
+MOST_DRIFT=2.0  # of 255, after the steps below. In 27 measured cases (three models, maps of Poly Haven) the worst was 1.3, and the exact method without them 0.4 to 4.9
+def _values(rgb,model,limit,edges,parts,tick):
+    """An experiment that a person asked for: one value for each pixel (roughness, occlusion, height, metalness) through a model made for colors.
+    The model adds only what is finer than a pixel of the map. Three times the difference from the map is put back, so each pixel keeps its value as the mean of the new ones, and no new pixel leaves the range that the map has around it. What still moved is refused, and the original stays."""
+    import numpy as np
+    from PIL import Image,ImageFilter
+    k=model.scale;spread=int((rgb.max(2).astype(int)-rgb.min(2)).max())
+    if spread>2:raise ValueError("The channels of this map hold different values. A model for pictures would mix them, so the original stays")
+    plane=rgb[...,1];low,high=int(plane.min()),int(plane.max());h,w=plane.shape
+    if low==high:return np.full((h*k,w*k,3),low,np.uint8),{"mean_difference_after_shrinking":0.0,"values":{"flat":True}}
+    small=lambda x:_shrink(x[...,None].astype(np.float32),k)[...,0];b=2;around=Image.fromarray(tiles.extend(plane[...,None],b,b,edges)[...,0]);least,most=(np.repeat(np.repeat(np.asarray(around.filter(f(2*b+1)))[b:b+h,b:b+w],k,0),k,1) for f in (ImageFilter.MinFilter,ImageFilter.MaxFilter))
+    x=made=_with_model(np.dstack([plane]*3),model,limit,edges,parts,tick).astype(np.float32).mean(2)
+    for _ in range(3):x=np.clip(x+_resize((plane-small(x))[...,None].astype(np.float32),k,edges,"BICUBIC")[...,0],least,most)
+    out=_bytes(x);off=abs(small(out)-plane);drift=round(float(off.mean()),3)
+    facts={"mean_difference_after_shrinking":drift,"values":{"range":[low,high],"range_after":[int(out.min()),int(out.max())],"mean":[round(float(plane.mean()),2),round(float(out.mean()),2)],"largest_difference":round(float(off.max()),1),"model_alone":round(float(abs(small(made)-plane).mean()),3)}}
+    if drift>MOST_DRIFT:raise ValueError(f"The model moved the values of this map by {drift} of 255 on the average, more than {MOST_DRIFT}. The original stays")
+    return np.dstack([out]*3),facts
 
 def _with_model(source,model,limit,edges,parts,tick):
     import numpy as np

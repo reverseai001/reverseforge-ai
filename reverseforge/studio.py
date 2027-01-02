@@ -1050,20 +1050,20 @@ class Service:
     def texture_set(self,project,set):root=self.projects.root(project);return {**texture_sets.show(root,set),"work":self.sets.work(root,set),"ready":{"look":{"pillow","numpy"}<={*self.tools()["packages"]},"ai":self._ai()}}
     def texture_set_plan(self,project,set):return texture_sets.plan(self.projects.root(project),set,ai=self._ai())
     def texture_set_files(self,project,set,limit=50,offset=0,only=None,find=None,kind=None,trust=None,by=None,value=None,paths=None):return texture_runs.listed(self.projects.root(project),set,ai=self._ai(),only=only,limit=limit,offset=offset,find=find,kind=kind,trust=trust,by=by,value=value,paths=paths)
-    def texture_set_methods(self,project,set):return texture_runs.methods(self.projects.root(project),set,ai=self._ai())
+    def texture_set_methods(self,project,set,subject="color",paths=None,models=None,scale=None):return texture_runs.methods(self.projects.root(project),set,ai=self._ai(),subject=subject,paths=paths,models=models,scale=scale)
     def texture_versions(self,project):return filecare.versions(self.projects.root(project))
-    def texture_set_preview(self,project,set,path):
-        """A page with every method of the comparison on a lit surface, in the browser of the person."""
+    def texture_set_preview(self,project,set,path,results=False):
+        """A page with every method of the comparison, or the original and every ready result, on a lit surface, in the browser of the person."""
         from . import texture_trial
-        p=texture_trial.of_set(self.projects.root(project),set,path);filecare.show(p,page=True);return {"path":str(p)}
+        p=texture_trial.of_set(self.projects.root(project),set,path,results=results);filecare.show(p,page=True);return {"path":str(p)}
     def texture_set_open(self,project,set):
         """The folder of the last copy. Only the engine knows it, so no path is taken."""
         w=self.sets.work(self.projects.root(project),set) or {}
-        if w.get("phase")!="exported" or not Path(w["folder"]).is_dir():raise ValueError("The folder of the copy is not there now")
+        if w.get("phase") not in ("exported","packed") or not Path(w["folder"]).is_dir():raise ValueError("The folder of the copy is not there now")
         filecare.show(Path(w["folder"]));return {"path":w["folder"]}
-    def texture_set_run(self,project,set,device,sample=False,compare=False,control=False):
+    def texture_set_run(self,project,set,device,sample=False,compare=False,control=False,scale=None,paths=None,subject="color",models=None):
         """Queue what is missing in the plan. The device is a choice of the person and is never exchanged."""
-        with self.write:return texture_runs.begin(self.projects.root(project),set,authorized=True,device=device,ai=self._ai(),sample=sample,compare=compare,control=control)
+        with self.write:return texture_runs.begin(self.projects.root(project),set,authorized=True,device=device,ai=self._ai(),sample=sample,compare=compare,control=control,scale=scale,paths=paths,subject=subject,models=models)
     def texture_set_compared(self,project,set):return texture_runs.compared(self.projects.root(project),set)
     def texture_set_state(self,project,set,device=None):
         c=self.tools();return {**texture_runs.state(self.projects.root(project),set,ai=self._ai(),device=device),"device":needs.device(c,"auto",True),"export":self.sets.work(self.projects.root(project),set)}
@@ -1081,10 +1081,69 @@ class Service:
     def texture_set_decide(self,project,set,what,kind=None,trust=None,by=None,value=None,paths=None):return texture_sets.decide(self.projects.root(project),set,what,kind=kind,trust=trust,by=by,value=value,paths=paths)
     def texture_set_wish(self,project,set,text):return texture_sets.wish(self.projects.root(project),set,text)
     def texture_set_wish_take(self,project,set,text):return texture_sets.wish(self.projects.root(project),set,text,apply=True)
-    def texture_set_settle(self,project,set,scale=None,method=None,format=None,off=None,model=None,tones=None,normal_model=None,maps=None):return texture_sets.settle(self.projects.root(project),set,scale=scale,method=method,format=format,off=off,model=model,tones=tones,normal_model=normal_model,maps=maps)
+    def texture_set_settle(self,project,set,scale=None,method=None,format=None,off=None,model=None,tones=None,normal_model=None,maps=None,goal=None,profile=None):return texture_sets.settle(self.projects.root(project),set,scale=scale,method=method,format=format,off=off,model=model,tones=tones,normal_model=normal_model,maps=maps,goal=goal,profile=profile)
     def texture_models(self):
         from . import upscale
-        m=upscale.models();return {"models":[{k:x[k] for k in ("id","does","for","scale","name","present","size","license","made_for")} for x in m["models"]],"classes":upscale.CLASSES}
+        m=upscale.models();return {"models":[{**{k:x[k] for k in ("id","does","for","scale","name","present","size","license","made_for","page")},**{k:x[k] for k in ("at","own","first") if k in x}} for x in m["models"]],"classes":upscale.CLASSES,"folder":m["folder"],"folders":m["folders"]}
+    def texture_model_folder(self,path,away=False):
+        """Use the models of a folder where they lie, or stop using them. Nothing is copied or downloaded."""
+        from . import upscale
+        with self.write:r=upscale.folder(path,authorized=True,away=away)
+        self.tools(again=True);return r
+    def texture_model_bring(self,path,license=None,scale=None,title=None):
+        """One model file of the person, used where it lies."""
+        from . import upscale
+        with self.write:r=upscale.bring(path,authorized=True,license=license,scale=scale,name=title,stay=True)
+        self.tools(again=True);return r
+    def texture_profiles(self):
+        from . import texture_advice,texture_profiles as t
+        return {"profiles":[{"id":k,**v} for k,v in t.profiles().items()],"goals":list(texture_advice.GOALS)}
+    def texture_profile_copy(self,profile,title):
+        from . import texture_profiles as t
+        with self.write:return t.copy(profile,title)
+    def texture_profile_save(self,profile,title=None,goal=None,scale=None,models=None,maps=None,note=None):
+        from . import texture_profiles as t
+        with self.write:return t.edit(profile,name=title,goal=goal,scale=scale,models=models,maps=maps,note=note)
+    def texture_profile_rule(self,profile,where=None,rule=None,number=None):
+        """Add a rule, put one in the place of another, or with a number alone take it out."""
+        from . import texture_profiles as t
+        with self.write:return t.drop(profile,number) if rule is None else t.edit(profile,where=where,rule=rule,number=number)
+    def texture_profile_remove(self,profile):
+        from . import texture_profiles as t
+        with self.write:return t.remove(profile)
+    def texture_set_rule(self,project,set,where,rule=None):
+        with self.write:return texture_sets.plan_rule(self.projects.root(project),set,where,rule)
+    def texture_set_answers(self,project,set):
+        """What the textures show, which maps they are and what they are made of, counted, with the knowledge packs there are."""
+        from . import texture_kinds as t
+        root=self.projects.root(project);return {**t.overview(root,set),"asks":{k:list(v) for k,v in t.ASKS.items()},"game":texture_sets.load(root,set).get("game"),"games":[{"id":k,"name":d["name"]} for k,d in t.packs().items()]}
+    def texture_set_sorted(self,project,set,object=None,map=None,stuff=None,find=None,limit=50,offset=0):
+        from . import texture_kinds as t
+        return t.listed(self.projects.root(project),set,limit=limit,offset=offset,find=find,**{k:v for k,v in (("object",object),("map",map),("stuff",stuff)) if v is not None})
+    def texture_set_correct(self,project,set,answers,paths=None,choice=None,learn=True,together=False):
+        from . import texture_kinds as t
+        with self.write:return t.correct(self.projects.root(project),set,answers,paths=paths,choice=choice,learn=learn,together=together)
+    def texture_set_sort(self,project,set,game=None):
+        from . import texture_kinds as t
+        with self.write:return t.sort(self.projects.root(project),set,game=game)
+    def texture_set_packs(self,project,set,by="category",scales=None,maps=None,only=None,game=None,base=None,package=None):
+        from . import modpacks
+        return modpacks.plan(self.projects.root(project),set,by=by,scales=scales,maps=maps,only=only,game=game,base=base,package=package,ai=self._ai())
+    def texture_set_pack(self,project,set,folder,title=None,version="1.0.0",partial=False,fomod=False,by="category",scales=None,maps=None,only=None,game=None,base=None,package=None):
+        """Write the packs into a new folder inside the one that the person chose."""
+        from . import modpacks
+        root=self.projects.root(project);name=modpacks.slug(title or texture_sets.load(root,set)["name"])
+        if not name:raise ValueError("Give the mod a title with letters")
+        at=Path(folder)
+        if not at.is_dir():raise ValueError("Expected a real directory")
+        out=next(p for i in range(1000) if not (p:=at/(f"{name}-pacotes"+(f"-{i+1}" if i else ""))).exists());return self.sets.pack(root,set,out,title=title,version=version,partial=partial,fomod=fomod,by=by,scales=scales,maps=maps,only=only,game=game,base=base,package=package,ai=self._ai())
+    def texture_packs_check(self,paths,game=None):
+        from . import modpacks
+        return modpacks.check(paths,game=game)
+    def texture_set_room(self,project,set):return texture_runs.room(self.projects.root(project),set,ai=self._ai())
+    def texture_set_clean_plan(self,project,set,what,zips=None):return texture_runs.clean(self.projects.root(project),set,what,zips=zips or ())
+    def texture_set_clean(self,project,set,what,approve,zips=None):
+        with self.write:return texture_runs.clean(self.projects.root(project),set,what,zips=zips or (),approve=approve,authorized=True)
 
 def picture(path,side,region=None,channel=None):
     try:from PIL import Image
@@ -1321,19 +1380,30 @@ def _several(check,most):
         if not isinstance(v,list) or len(v)>most:raise ValueError(f"Choose at most {most}")
         return [check(x) for x in v]
     return f
-def _nets(kind):
-    from .upscale import MODELS
-    return [k for k,m in MODELS.items() if kind in m["for"]]
-TSET=_match("T-[0-9a-f]{16}","texture folder");_CLASS=("color","cutout","data","normal","normal-xy","ui");_WHICH={"kind":_one(*_CLASS,"unknown"),"trust":_one("sure","likely","unknown","unreadable"),"by":_one("word","folder"),"value":lambda v:v if v=="" else _text(400,"value")(v),"paths":_several(_text(400,"name"),200)}
+def _net(kind,*also):
+    """A model of the list for this kind, asked each time, because a person can bring one while the window is open."""
+    def f(v):
+        from .upscale import MODELS,known
+        known()
+        if v not in also and not (v in MODELS and kind in MODELS[v]["for"]):raise ValueError("Unknown model for these textures")
+        return v
+    return f
+def _kinds_of(ask):
+    """One answer or some of one question of texture_kinds; the engine checks the words."""
+    return lambda v:[_text(40,ask)(x) for x in v] if isinstance(v,list) and 0<len(v)<=30 else _text(40,ask)(v)
+TSET=_match("T-[0-9a-f]{16}","texture folder");TPROFILE=_match("[a-z0-9][a-z0-9-]{0,40}","profile");_GOAL=_one("faithful","detailed","fast","remaster","creative");_MAPS=_one("keep","exact","ai");_CLEAN=_one("comparisons","old","variants","packed","unfinished","previews")
+_CLASS=("color","cutout","data","normal","normal-xy","ui");_WHICH={"kind":_one(*_CLASS,"unknown"),"trust":_one("sure","likely","unknown","unreadable"),"by":_one("word","folder"),"value":lambda v:v if v=="" else _text(400,"value")(v),"paths":_several(_text(400,"name"),200)}
+def _folder(v):
+    """A folder inside a game. Empty means the folder of the game itself."""
+    if not isinstance(v,str) or len(v)>200 or not v.isprintable():raise ValueError("Invalid folder")
+    return v.strip()
+_TRIAL={"subject":_one("color","values"),"paths":_several(_text(400,"name"),200),"models":_several(_net("color"),9),"scale":_one(2,4)}
+_PACKS={"by":_one("category","object","map","stuff","group","scale","all"),"scales":_several(_one(2,4),2),"maps":_several(_text(40,"map"),20),"only":_several(_match("[a-z0-9-]{1,80}","pack"),200),"game":_match("[a-z0-9][a-z0-9-]{0,40}","game"),"base":_folder,"package":_path}
 def _found(v):
     """A mod as the search told it. modlibrary.py checks the address and the parts again."""
     if not isinstance(v,dict) or not {"provider","url","title"}<=set(v)<={"provider","url","title","id","game"} or v["provider"] not in modlibrary.HOSTS and v["provider"]!="steam":raise ValueError("Invalid mod")
     return {k:_text(1500 if k=="url" else 200,k)(x) for k,x in v.items() if x is not None}
 INSTALL=_match("I-[0-9a-f]{16}","installation");REPAIR=_match("P-[0-9a-f]{16}","repair")
-def _folder(v):
-    """A folder inside a game. Empty means the folder of the game itself."""
-    if not isinstance(v,str) or len(v)>200 or not v.isprintable():raise ValueError("Invalid folder")
-    return v.strip()
 def _note(v):
     if not isinstance(v,str) or len(v)>2000 or any(ord(c)<32 and c!="\n" for c in v):raise ValueError("Invalid text")
     return v.strip()
@@ -1410,10 +1480,14 @@ METHODS={
     "cloud.status":Method("cloud_status",project=PROJECT,online=_flag),"cloud.limit":Method("cloud_limit",True,usd=_whole(0,300)),"cloud.ready":Method("cloud_ready",project=PROJECT,cloud_project=CLOUD,machine=_one(*cloud.HOUR),online=_flag),"cloud.plan":Method("cloud_plan",project=PROJECT,cloud_project=CLOUD,machine=_one(*cloud.HOUR),hours=_whole(1,12)),"cloud.create":Method("cloud_create",True,project=PROJECT,cloud_project=CLOUD,commit=_match("[0-9a-f]{40}","commit"),machine=_one(*cloud.HOUR),hours=_whole(1,12),approve=_match("[0-9a-f]{12}","approval")),"cloud.remove-plan":Method("cloud_remove_plan",project=PROJECT),"cloud.remove":Method("cloud_remove",True,project=PROJECT,approve=_match("[0-9a-f]{12}","approval")),
     "knowledge.overview":Method("knowledge",project=PROJECT),"knowledge.search":Method("search",project=PROJECT,text=_text(200),offset=_whole(0,100000),kind=_one("function","class","type","fact"),binary=BINARY,run=BINARY),"knowledge.browse":Method("browse",project=PROJECT,kind=_one("function","class","type","fact"),offset=_whole(0,10**7),binary=BINARY,run=BINARY),"apps.list":Method("apps",project=PROJECT),"apps.show":Method("app",project=PROJECT,app=APP),"apps.begin":Method("app_begin",True,project=PROJECT,file=ARTIFACT,title=_text(40,"name"),package=_text(120,"package")),"apps.save":Method("app_save",True,project=PROJECT,app=APP,part=_part),"apps.ask":Method("app_ask",project=PROJECT,app=APP,what=_one("functions","logic")),"apps.take":Method("app_take",True,project=PROJECT,app=APP,text=_answer),"apps.project":Method("app_project",True,project=PROJECT,app=APP),"apps.freeze":Method("app_freeze",True,project=PROJECT,app=APP),"apps.tasks":Method("app_tasks",True,project=PROJECT),"files.unpack":Method("apk_unpack",True,project=PROJECT,file=ARTIFACT),"files.parts":Method("apk_parts",project=PROJECT,file=ARTIFACT),"files.native":Method("apk_native",project=PROJECT,file=ARTIFACT),"files.native-take":Method("apk_native_take",True,project=PROJECT,file=ARTIFACT,library=_text(300)),
     "guide.steps":Method("guide_steps",project=PROJECT,file=ARTIFACT),"guide.look":Method("guide_look",project=PROJECT,file=ARTIFACT,goal=_one(*explore.GOALS),subject=_text(200)),"knowledge.coverage":Method("coverage",project=PROJECT,binary=BINARY,run=BINARY),"guide.report":Method("guide_report",True,project=PROJECT,file=ARTIFACT),"knowledge.show":Method("entry",project=PROJECT,id=_match("[ -~]{1,80}","entry"),binary=BINARY,run=BINARY,since=BINARY,offset=_whole(0,10**8)),"knowledge.changes":Method("changes",project=PROJECT,binary=BINARY,since=BINARY,offset=_whole(0,10**6)),"notes.carry":Method("note_carry",True,project=PROJECT,binary=BINARY,since=BINARY),"knowledge.gather":Method("gather",True,project=PROJECT,job=JOB),
-    "textures.models":Method("texture_models"),
+    "textures.models":Method("texture_models"),"textures.model-folder":Method("texture_model_folder",True,path=_path,away=_flag),"textures.model-bring":Method("texture_model_bring",True,path=_path,license=_text(300,"license"),scale=_one(2,4),title=_text(80,"name")),
+    "textures.profiles":Method("texture_profiles"),"textures.profile-copy":Method("texture_profile_copy",True,profile=TPROFILE,title=_text(80,"name")),"textures.profile-save":Method("texture_profile_save",True,profile=TPROFILE,title=_text(80,"name"),goal=_GOAL,scale=_one(2,4),models=_several(_net("color"),20),maps=_MAPS,note=_note),"textures.profile-rule":Method("texture_profile_rule",True,profile=TPROFILE,where=_object,rule=_object,number=_whole(1,200)),"textures.profile-remove":Method("texture_profile_remove",True,profile=TPROFILE),
+    "textures.rule":Method("texture_set_rule",True,project=PROJECT,set=TSET,where=_object,rule=_object),"textures.answers":Method("texture_set_answers",project=PROJECT,set=TSET),"textures.sorted":Method("texture_set_sorted",project=PROJECT,set=TSET,object=_kinds_of("object"),map=_kinds_of("map"),stuff=_kinds_of("stuff"),find=_text(200),limit=_whole(1,200),offset=_whole(0,10**6)),"textures.correct":Method("texture_set_correct",True,project=PROJECT,set=TSET,answers=_object,paths=_several(_text(400,"name"),200),choice=_object,learn=_flag,together=_flag),"textures.sort":Method("texture_set_sort",True,project=PROJECT,set=TSET,game=_match("[a-z0-9][a-z0-9-]{0,40}","game")),
+    "textures.packs":Method("texture_set_packs",project=PROJECT,set=TSET,**_PACKS),"textures.pack":Method("texture_set_pack",True,project=PROJECT,set=TSET,folder=_path,title=_text(120,"title"),version=_text(40,"version"),partial=_flag,fomod=_flag,**_PACKS),"textures.pack-check":Method("texture_packs_check",paths=_several(_path,50),game=_path),
+    "textures.room":Method("texture_set_room",project=PROJECT,set=TSET),"textures.clean-plan":Method("texture_set_clean_plan",project=PROJECT,set=TSET,what=_several(_CLEAN,6),zips=_several(_path,50)),"textures.clean":Method("texture_set_clean",True,project=PROJECT,set=TSET,what=_several(_CLEAN,6),approve=_match("[0-9a-f]{12}","approval"),zips=_several(_path,50)),
     "textures.sets":Method("texture_sets",project=PROJECT),"textures.set":Method("texture_set",project=PROJECT,set=TSET),"textures.plan":Method("texture_set_plan",project=PROJECT,set=TSET),"textures.files":Method("texture_set_files",project=PROJECT,set=TSET,limit=_whole(1,200),offset=_whole(0,10**6),only=_one("planned","ready","missing","failed","out","hidden"),find=_text(200),**_WHICH),
-    "textures.preview":Method("texture_set_preview",True,project=PROJECT,set=TSET,path=_text(400,"name")),"textures.state":Method("texture_set_state",project=PROJECT,set=TSET,device=_one("cpu","gpu")),"textures.results":Method("texture_set_results",project=PROJECT,set=TSET,limit=_whole(1,200),offset=_whole(0,10**6)),"textures.run":Method("texture_set_run",True,project=PROJECT,set=TSET,device=_one("cpu","gpu"),sample=_flag,compare=_flag,control=_flag),"textures.wish":Method("texture_set_wish",project=PROJECT,set=TSET,text=_text(500)),"textures.wish-take":Method("texture_set_wish_take",True,project=PROJECT,set=TSET,text=_text(500)),"textures.versions":Method("texture_versions",project=PROJECT),"textures.methods":Method("texture_set_methods",project=PROJECT,set=TSET),"textures.open-copy":Method("texture_set_open",project=PROJECT,set=TSET),"textures.compared":Method("texture_set_compared",project=PROJECT,set=TSET),"textures.pause":Method("texture_set_pause",True,project=PROJECT,set=TSET),"textures.go-on":Method("texture_set_go_on",True,project=PROJECT,set=TSET),"textures.export":Method("texture_set_export",True,project=PROJECT,set=TSET,folder=_path),"textures.add":Method("texture_set_add",True,project=PROJECT,path=_path),"textures.scan":Method("texture_set_scan",True,project=PROJECT,set=TSET),"textures.stop":Method("texture_set_stop",True,project=PROJECT,set=TSET),"textures.forget":Method("texture_set_forget",True,project=PROJECT,set=TSET),
-    "textures.decide":Method("texture_set_decide",True,project=PROJECT,set=TSET,what=_one(*_CLASS,"skip","back","hide","auto","classic","plan"),**_WHICH),"textures.settle":Method("texture_set_settle",True,project=PROJECT,set=TSET,scale=_one(1,2,4),method=_one("best","classic"),format=_one("same","png","dds"),off=_several(_one(*_CLASS),6),maps=_one("keep","exact"),model=_one("auto",*_nets("color")),tones=_one("source","model"),normal_model=_one("none",*_nets("normal"))),
+    "textures.preview":Method("texture_set_preview",True,project=PROJECT,set=TSET,path=_text(400,"name"),results=_flag),"textures.state":Method("texture_set_state",project=PROJECT,set=TSET,device=_one("cpu","gpu")),"textures.results":Method("texture_set_results",project=PROJECT,set=TSET,limit=_whole(1,200),offset=_whole(0,10**6)),"textures.run":Method("texture_set_run",True,project=PROJECT,set=TSET,device=_one("cpu","gpu"),sample=_flag,compare=_flag,control=_flag,**_TRIAL),"textures.wish":Method("texture_set_wish",project=PROJECT,set=TSET,text=_text(500)),"textures.wish-take":Method("texture_set_wish_take",True,project=PROJECT,set=TSET,text=_text(500)),"textures.versions":Method("texture_versions",project=PROJECT),"textures.methods":Method("texture_set_methods",project=PROJECT,set=TSET,**_TRIAL),"textures.open-copy":Method("texture_set_open",project=PROJECT,set=TSET),"textures.compared":Method("texture_set_compared",project=PROJECT,set=TSET),"textures.pause":Method("texture_set_pause",True,project=PROJECT,set=TSET),"textures.go-on":Method("texture_set_go_on",True,project=PROJECT,set=TSET),"textures.export":Method("texture_set_export",True,project=PROJECT,set=TSET,folder=_path),"textures.add":Method("texture_set_add",True,project=PROJECT,path=_path),"textures.scan":Method("texture_set_scan",True,project=PROJECT,set=TSET),"textures.stop":Method("texture_set_stop",True,project=PROJECT,set=TSET),"textures.forget":Method("texture_set_forget",True,project=PROJECT,set=TSET),
+    "textures.decide":Method("texture_set_decide",True,project=PROJECT,set=TSET,what=_one(*_CLASS,"skip","back","hide","auto","classic","plan"),**_WHICH),"textures.settle":Method("texture_set_settle",True,project=PROJECT,set=TSET,scale=_one(1,2,4),method=_one("best","classic"),format=_one("same","png","dds"),off=_several(_one(*_CLASS),6),maps=_MAPS,goal=_GOAL,profile=TPROFILE,model=_net("color","auto"),tones=_one("source","model"),normal_model=_net("normal","none")),
     "diagnostics.overview":Method("diagnostics_overview",hours=_whole(1,720)),"diagnostics.search":Method("diagnostics_search",level=_one(*diagnostics.LEVELS),part=_one(*diagnostics.PARTS),project=PROJECT,task=_match("[A-Za-z0-9-]{1,60}","task"),op=_match("[0-9a-f]{12}","operation"),text=_text(200),hours=_whole(1,8760),before=_match(r"[0-9.]{1,20}@[A-Za-z0-9-]{8,80}:[0-9]{1,9}","place"),limit=_whole(1,500)),
     "diagnostics.around":Method("diagnostics_around",ref=REF),"diagnostics.crash":Method("diagnostics_crash",crash=_match("S-[0-9]{8}-[0-9]{6}-[a-z]+-[0-9]+-[0-9a-f]{4}","report")),"diagnostics.report":Method("diagnostics_report",error=lambda v:_object(v,40000)),"diagnostics.open":Method("diagnostics_open"),
     **{f"diagnostics.{n}":Method(f"diagnostics_{n.replace('-','_')}",n=="clear",**({"until":_moment} if n=="clear" else {}),level=_one(*diagnostics.LEVELS),part=_one(*diagnostics.PARTS),project=PROJECT,op=_match("[0-9a-f]{12}","operation"),text=_text(200),hours=_whole(1,8760),older=_whole(1,87600)) for n in ("clear-plan","clear")},

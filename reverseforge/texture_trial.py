@@ -71,17 +71,35 @@ def run(source,folder,*,kind="color",scale=2,models=None,form="bc7",device="auto
     page(folder/"preview.html",shown,normal=maps[0],green=green,rough=maps[1],numbers={r["name"]:{"error":r.get("mean_difference"),**{k:r.get(k) for k in ("seconds","unlike","detail","defects")}} for r in rows if "name" in r})
     r={"schema_version":1,"kind":"texture-trial","engine":__version__,"class":kind,"scale":scale,"from":list(image.size),"card":next((x for x in [_card(device)] if x),None),"methods":rows,"scope":"mean_difference and ssim: fidelity; unlike and detail: kind of surface. Both from the texture made smaller, enlarged again and held against itself. No file name and no picture is in this report. What looks best is for the eyes, in preview.html"}
     (folder/"report.json").write_text(json.dumps(r,indent=1)+"\n",encoding="utf-8",newline="\n");return {**r,"folder":str(folder)}
-def of_set(root,ident,path):
-    """The page for one texture of the newest comparison of a folder, with the normal map of the same material if the folder has one. It is kept in the project."""
+def _ready(root,d,path):
+    """{name: picture} of the original and of every result of it that is here, newest first."""
+    from PIL import Image
+    from . import dds,texture_runs,texture_sets as sets
+    from .artifacts import _inside
+    from .textureforge import _read
+    from .upscale import MODELS
+    row=next((f for f in texture_runs.listed(root,d["id"],paths=[path])["files"]),None)
+    if row is None:raise ValueError("This texture is not in the list")
+    if sets._linked(Path(d["folder"]),path):raise ValueError("Links are not followed")
+    out={"Original":_read(Path(d["folder"])/path)[0]}
+    for x in row["results"]:
+        p=_inside(root,f"runs/jobs/{x['job']}/out/files/{x['output']}")[1];m=x.get("model");name=(MODELS[m]["name"] if m in MODELS else m or "Cálculo, sem IA")+f" · {x['scale']}x"
+        if len(out)>=MOST or not p.is_file() or is_link(p) or max(x["width"],x["height"])>MOST_SIDE:continue
+        while name in out:name+=" ·"
+        out[name]=Image.fromarray(dds.decode(dds.read(p),0)) if p.suffix==".dds" else Image.open(p).copy()
+    if len(out)<2:raise ValueError("This texture has no result here yet, or none that the page can show")
+    return out
+def of_set(root,ident,path,results=False):
+    """The page for one texture of the newest comparison of a folder, or with results: the original beside every result of it that is ready. With the normal map of the same material if the folder has one. It is kept in the project."""
     import numpy as np
     from PIL import Image
     from . import artifacts,texture_maps,texture_runs,texture_sets as sets
     from .artifacts import _inside
     from .texture_names import words
     from .textureforge import _read
-    d=sets.load(root,ident);c=texture_runs.compared(root,ident);row=next((t for t in c["textures"] if t["path"]==path),None)
+    d=sets.load(root,ident);c={"methods":[],"textures":[]} if results else texture_runs.compared(root,ident);row={"results":{}} if results else next((t for t in c["textures"] if t["path"]==path),None)
     if row is None:raise ValueError("This texture is in no comparison of this folder")
-    numbers={m["name"]:{"seconds":row["results"][m["name"]]["seconds"],"error":row["results"][m["name"]]["difference"],"unlike":m.get("unlike"),"detail":m.get("detail"),"defects":[]} for m in c["methods"] if m["name"] in row["results"]};pictures={}
+    numbers={m["name"]:{"seconds":row["results"][m["name"]]["seconds"],"error":row["results"][m["name"]]["difference"],"unlike":m.get("unlike"),"detail":m.get("detail"),"defects":[]} for m in c["methods"] if m["name"] in row["results"]};pictures=_ready(root,d,path) if results else {}
     for name,x in list(row["results"].items())[:MOST]:
         p=_inside(root,f"runs/jobs/{x['job']}/out/files/{x['output']}")[1]
         if p.is_file() and not is_link(p):pictures[name]=Image.open(p).copy()
@@ -94,7 +112,7 @@ def of_set(root,ident,path):
             a=_read(Path(d["folder"])/near[0])[0].convert("RGB");green=texture_maps.green(np.asarray(a))["points"]
             if green and max(a.size)<=MOST_SIDE:normal=a
         except (ValueError,OSError,SyntaxError):pass  # the page is good without it
-    place=_inside(root,"private/previews")[1];artifacts._make(root,place);return page(place/f"{ident}.html",pictures,normal=normal,green=green,numbers=numbers,note=("A luz usa o mapa normal do mesmo material. " if normal else "")+"O zoom e a luz são iguais para todos. Arraste para girar, use a roda para o zoom e Shift com arrastar para mover a luz. As teclas de 1 a 9 mostram um método só. A distância da aparência e o detalhe são a média de todas as texturas do teste.")
+    place=_inside(root,"private/previews")[1];artifacts._make(root,place);return page(place/f"{ident}{'-resultados' if results else ''}.html",pictures,normal=normal,green=green,numbers=numbers or None,note=("A luz usa o mapa normal do mesmo material. " if normal else "")+"O zoom e a luz são iguais para todos. Arraste para girar, use a roda para o zoom e Shift com arrastar para mover a luz. As teclas de 1 a 9 mostram um método só."+("" if results else " A distância da aparência e o detalhe são a média de todas as texturas do teste."))
 def _card(device):
     if device=="cpu":return None
     try:import torch

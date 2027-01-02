@@ -22,11 +22,14 @@ from .artifacts import _inside
 from .evidence import is_link,load_object
 from .largefiles import MIB
 
-BY=("object","map","stuff","group","scale","all");SOURCE="textures-out.json";MOST_PACKS=200;MOST_BYTES=1536*MIB;MOST_FILES=9000  # what modinstall and mod_scout take in one ZIP
+BY=("category","object","map","stuff","group","scale","all");SOURCE="textures-out.json";MOST_PACKS=200;MOST_BYTES=1536*MIB;MOST_FILES=9000  # what modinstall and mod_scout take in one ZIP
 NAMES={"ground":"Chão e terrenos","sky":"Céu e nuvens","architecture":"Arquitetura","walls":"Paredes","vegetation":"Vegetação","water":"Água","characters":"Personagens","skin":"Pele, rostos e cabelos","clothes":"Roupas e armaduras","weapons":"Armas","creatures":"Criaturas","objects":"Objetos","interface":"Interface","effects":"Efeitos visuais","other":"Outros","unknown":"Não identificados",
     "color":"Cores","normal":"Normal maps","roughness":"Roughness","metallic":"Metalness","ao":"Ambient occlusion","height":"Altura","specular":"Specular","emissive":"Emissive","opacity":"Opacidade","subsurface":"Subsurface","packed":"Mapas multicanal","mask":"Máscaras",
     "stone":"Pedra","wood":"Madeira","fabric":"Tecido","metal":"Metal","hair":"Cabelo","leather":"Couro","glass":"Vidro","sand":"Areia","earth":"Terra","plant":"Plantas"}
 SCOPE="The files are whole and lie where this game looks for them, as far as is known here. Whether the game shows them is only known from the running game."
+# What a player chooses together. Every kind of object is in exactly one, so these packs never hold the same file.
+CATEGORIES={"chao-e-terreno":("Chão e terreno",["ground"]),"arquitetura":("Arquitetura",["architecture","walls"]),"ceu-e-nuvens":("Céu e nuvens",["sky"]),"vegetacao":("Vegetação",["vegetation"]),"personagens-pele-e-cabelo":("Personagens, pele e cabelo",["characters","skin"]),"roupas-armas-e-equipamentos":("Roupas, armas e equipamentos",["clothes","weapons"]),"interface-e-efeitos":("Interface e efeitos",["interface","effects"]),
+    "criaturas":("Criaturas",["creatures"]),"objetos":("Objetos",["objects"]),"agua":("Água",["water"]),"outros":("Outros",["other"]),"nao-identificados":("Não identificados",["unknown"])}
 slug=lambda t:re.sub(r"[^a-z0-9]+","-",t.casefold().translate(str.maketrans("áàâãéêíóôõúüç","aaaaeeiooouuc"))).strip("-")[:50]
 sha=lambda b:hashlib.sha256(b).hexdigest()
 
@@ -102,8 +105,8 @@ def _into(old,new):
 
 # ---- which packs
 
-def _wishes(rows,by,scales,custom,model):
-    """[{id, title, parts, scale}] before anything is looked up. parts: [{where, scale, model}]; the first that takes a texture has it."""
+def _wishes(rows,by,scales,custom,model,maps=None,only=None):
+    """maps: these kinds of map and no others. only: ids of packs. [{id, title, parts, scale}] before anything is looked up. parts: [{where, scale, model}]; the first that takes a texture has it."""
     if custom is not None:
         if not isinstance(custom,list) or not 0<len(custom)<=MOST_PACKS:raise ValueError("The list of packs is empty or too long")
         out=[]
@@ -118,24 +121,28 @@ def _wishes(rows,by,scales,custom,model):
             out.append({"id":i,"title":c["title"],"parts":c["parts"],"group":slug(c.get("instead_of","")) or None})
     else:
         if by not in BY:raise ValueError("Choose by: "+", ".join(BY))
-        if by in ("all","scale"):one=[("completo","Completo",{"path":"**"})]
+        if maps:sets.check_rules([{"where":{"map":maps},"keep":True}])
+        if by=="category":here={r["object"] or "unknown" for r in rows};one=[(i,t,{"object":v}) for i,(t,v) in CATEGORIES.items() if here&set(v)]
+        elif by in ("all","scale"):one=[("completo","Completo",{"path":"**"})]
         else:
             have=sorted({(json.loads(r["told"] or "{}").get("group") if by=="group" else r[by]) or "unknown" for r in rows});one=[(("" if by=="object" else {"map":"mapa-","stuff":"material-","group":"grupo-"}[by])+slug(NAMES.get(v,v)),NAMES.get(v,v),{by:v}) for v in have]
+        if maps:one=[(i,t,w) if by=="map" and w["map"] in maps else (i,t,{**w,"map":maps}) for i,t,w in one if by!="map" or w["map"] in maps]
         use=scales or [None];out=[{"id":i+(f"-{k}x" if k else ""),"title":t+(f" {k}x" if k else ""),"parts":[{"where":w,"scale":k,"model":model}],"group":i if len(use)>1 else None} for i,t,w in one for k in use]
     if len({p["id"] for p in out})!=len(out):raise ValueError("Two packs have the same id")
+    if only:
+        if lost:=set(only)-{p["id"] for p in out}:raise ValueError("No such pack in this plan: "+", ".join(sorted(lost))[:300])
+        out=[p for p in out if p["id"] in only]
     return out
-def _look(root,ident,*,by,scales,custom,model,game,base,package,ai):
+def _look(root,ident,*,by,scales,custom,model,game,base,package,ai,maps=None,only=None):
     d=sets.load(root,ident);above=kinds._above(d["folder"]);have=runs.made(root,d)
     if scales and (set(scales)-{2,4} or len(set(scales))!=len(scales)):raise ValueError("Scales are 2 and 4")
     with sets.closing(sets._db(root,ident)) as db:rows=[dict(r) for r in db.execute("SELECT * FROM files WHERE looked=1 AND skip=0 AND problem IS NULL ORDER BY path")]
     if any(r["told"] is None for r in rows):raise ValueError("These textures were not sorted yet: texture-kinds sort")
     lay=_layout(d,game or d.get("game") or next((r["game"] for r in rows if r["game"]),None));packs=[];seen={}
-    for w in _wishes(rows,by,scales,custom,model):
+    for w in _wishes(rows,by,scales,custom,model,maps,only):
         files={};left=[];problems=[]
         for part in w["parts"]:
-            k=part.get("scale");rules=[{a:b for a,b in r.items() if a!="scale" or not k or b==1} for r in d["plan"].get("rules") or []];rules=[r for r in rules if len(r)>1]
-            if part.get("model"):rules.append({"where":{"path":"**"},"model":part["model"]})
-            that={**d,"plan":{**d["plan"],**({"scale":k} if k else {}),"rules":rules}}
+            that=runs.at_scale(d,part.get("scale"),part.get("model"))
             for r,s,why in runs._all(root,that,ai):
                 if s is None or s["scale"]==1 and s["format"]=="png" or r["path"] in files or part.get("where") and not kinds.match(r,part["where"]):continue
                 got=have.get(runs._key({"sha":r["sha"],**s}))
@@ -166,8 +173,8 @@ def _short(p):
     sets_={}
     for f in p["files"].values():sets_.setdefault(f["is"]["material"],0);sets_[f["is"]["material"]]+=1
     return {"id":p["id"],"title":p["title"],"files":len(p["files"]),"materials":len(sets_),"bytes":sum(f["row"]["size"] for f in p["files"].values()),"missing":len(p["left"]),"missing_examples":p["left"][:3],"problems":len(p["problems"]),"problem_examples":p["problems"][:3],"models":sorted({f["row"].get("model") or "lanczos" for f in p["files"].values()}),"scales":sorted({f["row"]["scale"] for f in p["files"].values()}),"instead_of":p["group"],"clashes_with":p["clash"]}
-def plan(root,ident,*,by="object",scales=None,custom=None,model=None,game=None,base=None,package=None,ai=True):
-    d,lay,packs,source=_look(root,ident,by=by,scales=scales,custom=custom,model=model,game=game,base=base,package=package,ai=ai)
+def plan(root,ident,*,by="object",scales=None,custom=None,model=None,game=None,base=None,package=None,ai=True,maps=None,only=None):
+    d,lay,packs,source=_look(root,ident,by=by,scales=scales,custom=custom,model=model,game=game,base=base,package=package,ai=ai,maps=maps,only=only)
     return {"kind":"texture-packs","game":lay["name"],"layout":{k:lay[k] for k in ("id","to","files","needs","note")},"packs":[_short(p) for p in packs],"any_order":not any(p["clash"] for p in packs),**({"originals":bool(source[0]) and Path(source[0]).exists()} if source else {}),"places":[next(iter(p["files"].values()))["to"] for p in packs if p["files"]][:5],"scope":SCOPE}
 
 # ---- the files
@@ -196,10 +203,10 @@ def _bytes(root,lay,originals,path,f):
     p=_inside(root,f"runs/jobs/{f['job']}/out/files/{f['row']['to'][0]}")[1];b=p.read_bytes()
     if len(b)!=f["row"]["size"] or sha(b)!=f["row"]["output_sha"]:raise ValueError("A result was changed: "+path[:200])
     return _into(originals.read(path,f["to"][len(lay["to"])+1 if lay["to"] else 0:]),b) if lay["files"]=="phyre" else b
-def build(root,ident,out,*,title=None,version="1.0.0",by="object",scales=None,custom=None,model=None,game=None,base=None,package=None,ai=True,partial=False,fomod=False,authorized,say=lambda n,of:None):
+def build(root,ident,out,*,title=None,version="1.0.0",by="object",scales=None,custom=None,model=None,game=None,base=None,package=None,ai=True,partial=False,fomod=False,authorized,say=lambda n,of:None,maps=None,only=None,stop=lambda:False):
     if not authorized:raise ValueError("Explicit authorization required")
     if not isinstance(version,str) or not re.fullmatch(r"\d{1,4}\.\d{1,4}\.\d{1,4}(-[0-9A-Za-z.]{1,20})?",version):raise ValueError("Write the version as 1.0.0")
-    out=Path(out);d,lay,packs,source=_look(root,ident,by=by,scales=scales,custom=custom,model=model,game=game,base=base,package=package,ai=ai);title=title or d["name"];name=slug(title)
+    out=Path(out);d,lay,packs,source=_look(root,ident,by=by,scales=scales,custom=custom,model=model,game=game,base=base,package=package,ai=ai,maps=maps,only=only);title=title or d["name"];name=slug(title)
     if not name or len(title)>120 or not title.isprintable():raise ValueError("Give the mod a title with letters")
     if out.exists() or not out.parent.is_dir():raise ValueError("Name a new folder in one that is there")
     if out.resolve().is_relative_to(Path(d["folder"]).resolve()) or out.resolve().is_relative_to(Path(root).resolve()):raise ValueError("Choose a folder outside of the project and of the textures")
@@ -224,6 +231,7 @@ def build(root,ident,out,*,title=None,version="1.0.0",by="object",scales=None,cu
                 full=everyone[p["id"]]+(f"-parte{i}" if len(parts)>1 else "");temp=work/(full+".zip.part");files=[];bad=list(p["problems"]) if i==1 else []
                 with zipfile.ZipFile(temp,"w",allowZip64=True) as z:
                     for path,f in part:
+                        if stop():raise ValueError("Stopped")
                         n+=1;r=f["row"];x=f["is"]
                         try:b=_bytes(root,lay,originals,path,f)
                         except ValueError as e:
@@ -343,7 +351,7 @@ def main(args):
     from .upscale import ready
     if not args.set:raise ValueError("Name the ID of the texture folder")
     ai=ready(capabilities.discover(args.what)["packages"])
-    o={"by":args.by,"scales":args.scales,"custom":json.loads(args.custom.read_text(encoding="utf-8")) if args.custom else None,"model":args.model,"game":args.game,"base":args.base,"package":args.package,"ai":ai}
+    o={"by":args.by,"scales":args.scales,"custom":json.loads(args.custom.read_text(encoding="utf-8")) if args.custom else None,"model":args.model,"maps":args.maps,"only":args.only,"game":args.game,"base":args.base,"package":args.package,"ai":ai}
     if a=="plan":return plan(args.what,args.set,**o)
     if not args.out:raise ValueError("Say where: --out with a new folder")
     return build(args.what,args.set,args.out,title=args.title,version=args.version,partial=args.partial,fomod=args.fomod,authorized=args.authorized,**o)

@@ -193,7 +193,7 @@ def _habits(db):
 
 _KIND="COALESCE(own,kind)"
 _TRUST="CASE WHEN problem IS NOT NULL THEN 'unreadable' WHEN own IS NOT NULL OR why IN ('agrees','material') THEN 'sure' WHEN kind IS NOT NULL THEN 'likely' ELSE 'unknown' END"
-FORMATS=("same","png","dds")
+FORMATS=("same","png","dds");SCALARS=("roughness","ao","height","metallic")  # one value for each pixel; only these may be tried with a model, where a person asks for it
 def _target(kind,form,alpha,wide,want):
     """Format of the result. DDS stays DDS with the same compression where that fits this kind; PNG is what loses nothing."""
     if want=="png" or want=="same" and not form.startswith("DDS"):return "png"
@@ -205,24 +205,34 @@ def _target(kind,form,alpha,wide,want):
     return "bc7"
 def steps(d,rows,ai):
     """(group key, settings) for every texture; None when it is left out, with the reason. ai: the model can run here."""
-    from .upscale import MAX_OUT,WITH_MODEL,backend_of,found
+    from .upscale import MAX_OUT,MODELS,WITH_MODEL,backend_of,found
     from .texture_kinds import match
     from .texture_profiles import fits,pick
     # Plans of earlier versions have no "maps" and name x4plus: they stay what the person saw.
     p=d["plan"];own=p.get("profile") or {};rules=[*own.get("rules",[]),*(p.get("rules") or [])];maps=p.get("maps","exact");here=tuple(found()) if ai else ()
+    first=len(own.get("rules",[]));mine=p.get("model","x4plus") not in ("auto",None)  # a model that the person names for the colors of the folder stands above the profile, and below the rules of the folder
     def net(r,kind,k,asked,goal):
         """The model for this texture, or None. A rule speaks first, then the plan, then the order of the profile. Nothing that none of them names is taken."""
         for m in (asked,(p.get("normal_model") or ("auto" if own else None)) if kind in ("normal","normal-xy") else p.get("model","x4plus")):
             if isinstance(m,list):
                 if x:=pick(m,kind,k,here):return x
                 if any(fits(x,kind,k) for x in m):return None  # an order for this kind, and none of it is here
-            elif m=="auto":return pick(own["models"],kind,k,here) if own.get("models") and goal==own.get("goal",goal) else _advised(r,kind,k,goal)
+            elif m=="auto":return pick(own["models"],kind,k,here) if own.get("models") and goal==own.get("goal",goal) else pick(v,kind,k,here) if (v:=(own.get("alternatives") or {}).get(goal)) else _advised(r,kind,k,goal)
             elif m and fits(m,kind,k):return m
         return None
+    def scalar(r,k,x):
+        """The model for a map with one value for each pixel, and why none. Only a rule that names this map, or this very texture, lets a model near it."""
+        if x is None or maps!="ai" and "path" not in x["where"]:return None,"map_unnamed" if maps=="ai" else "map_kept"
+        if r["map"] not in SCALARS or json.loads(r["told"] or "{}").get("channels") or not r["gray"]:return None,"map_packed"
+        v=x.get("models") or [x["model"]];m=pick(v,"data",k,here) if ai else None;return m,None if m else "no_model" if ai else "no_ai"
     for r in rows:
-        kind=r["own"] or r["kind"];k=p["scale"];asked=None;keep=False;tones=p.get("tones","source");goal=p.get("goal","remaster")
-        for x in rules:  # the last one that fits decides, each setting by itself
-            if match(r,x["where"]):k=x.get("scale",k);asked=x.get("models",x.get("model",asked));keep=x.get("keep",keep);tones=x.get("tones",tones);goal=x.get("goal",goal)
+        kind=r["own"] or r["kind"];k=p["scale"];asked=said=None;keep=False;tones=p.get("tones","source");goal=p.get("goal","remaster")
+        for i,x in enumerate(rules):  # the last one that fits decides, each setting by itself
+            if match(r,x["where"]):
+                if ("models" in x or "model" in x) and not (i<first and mine and kind in WITH_MODEL):asked=x
+                if ("models" in x or x.get("model") in MODELS) and (x["where"].keys()&{"map","path"}):said=x
+                k=x.get("scale",k);keep=x.get("keep",keep and not ("models" in x or "model" in x));tones=x.get("tones",tones);goal=x.get("goal",goal)
+        if asked:asked=asked.get("models",asked.get("model")) if "alternatives" not in asked or goal==own.get("goal",goal) else asked["alternatives"].get(goal)
         if r["skip"]:yield r,None,"left_out" if r["skip"]==1 else "hidden"
         elif r["problem"]:yield r,None,"unreadable"
         elif not r["looked"]:yield r,None,"not_looked"
@@ -233,7 +243,11 @@ def steps(d,rows,ai):
         else:
             f=_target(kind,r["form"] or "",r["alpha"],(r["width"]*k)%4 or (r["height"]*k)%4,p["format"])
             if k==1 and f=="png":yield r,None,"nothing_to_do";continue
-            exact=k==1 or p["method"]=="classic" or r["way"]=="classic" or asked=="none";m=None if exact else net(r,kind,k,asked,goal) if ai else None
+            exact=k==1 or p["method"]=="classic" or r["way"]=="classic" or asked=="none"
+            if kind=="data" and not exact and k>1:
+                m,why=scalar(r,k,said)
+                if m is None and (maps!="exact" or why!="map_kept"):yield r,None,why;continue
+            else:m=None if exact else net(r,kind,k,asked,goal) if ai else None
             # An exact method is made only where somebody asked for it. Everything else without a model keeps its original, and the plan says why.
             if m is None and not exact and (kind in WITH_MODEL or maps!="exact"):yield r,None,("no_model" if ai else "no_ai") if kind in WITH_MODEL else "map_kept";continue
             yield r,{"class":kind,"scale":k,"backend":backend_of(m) if m else "lanczos","format":f,"model":m,"tones":(tones if kind in WITH_MODEL else "source") if m else None},None
@@ -241,7 +255,7 @@ def way_of(s):
     """How a texture is made, in plain words. The backend lanczos is the old name of everything that needs no model, and for most maps it is another calculation."""
     from .upscale import MODELS
     if s["model"]:
-        n=MODELS[s["model"]]["scale"];return f"{MODELS[s['model']]['name']}, {n}x by the model"+(f", then reduced to {s['scale']}x by the mean of {n//s['scale']} x {n//s['scale']} pixels" if n!=s["scale"] else "")
+        n=MODELS[s["model"]]["scale"];return f"{MODELS[s['model']]['name']}, {n}x by the model"+(f", then reduced to {s['scale']}x by the mean of {n//s['scale']} x {n//s['scale']} pixels" if n!=s["scale"] else "")+(", held to the values of the map: an experiment" if s["class"]=="data" else "")
     return "only another format, the same pixels" if s["scale"]==1 else "directions, bicubic and made unit vectors again" if s["class"] in ("normal","normal-xy") else "each channel by itself, bicubic" if s["class"]=="data" else "Lanczos, because it was asked for"
 def _advised(r,kind,k,goal):
     """The model that the advice names for this texture among the ones that are here, or None when it names the exact method."""
@@ -303,15 +317,16 @@ def decide(root,ident,what,**which):
     return {"changed":n}
 MOST_RULES=200
 def check_rules(v):
-    """Rules for some textures: [{"where": {object, map, stuff, group or path}, "scale": 1, 2 or 4, "model": an id, auto or none (the exact method), "models": ids in their order, "goal": what auto looks for, "tones": source or model, "keep": true to leave the original, "note": words}]. The last that fits decides."""
+    """Rules for some textures: [{"where": {object, map, stuff, group or path}, "scale": 1, 2 or 4, "model": an id, auto or none (the exact method), "models": ids in their order, "alternatives": {goal: models} for another goal of the folder, "goal": what auto looks for, "tones": source or model, "keep": true to leave the original, "note": words}]. The last that fits decides."""
     from .texture_advice import GOALS
-    from .texture_profiles import order
+    from .texture_profiles import order,others
     from .texture_kinds import check_choice
     from .upscale import MODELS
     if not isinstance(v,list) or len(v)>MOST_RULES:raise ValueError(f"At most {MOST_RULES} rules for a folder")
     for r in v:
-        if not isinstance(r,dict) or set(r)-{"where","scale","model","models","goal","tones","keep","note"} or len(set(r)-{"note"})<2 or "model" in r and "models" in r:raise ValueError("A rule has where and at least one of scale, model, models, goal, tones and keep")
+        if not isinstance(r,dict) or set(r)-{"where","scale","model","models","alternatives","goal","tones","keep","note"} or len(set(r)-{"note","alternatives"})<2 or "model" in r and "models" in r:raise ValueError("A rule has where and at least one of scale, model, models, goal, tones and keep")
         check_choice(r.get("where"))
+        if "alternatives" in r:others(r["alternatives"])
         if "models" in r:
             order(r["models"])
             if not r["models"]:raise ValueError("Name at least one model")
@@ -319,8 +334,8 @@ def check_rules(v):
         if r.get("scale",2) not in (1,2,4) or type(r.get("scale",2)) is bool or r.get("model","auto") not in ("auto","none",*MODELS) or r.get("tones","source") not in ("source","model") or type(r.get("keep",True)) is not bool:raise ValueError("A rule asks for a scale, model or colors that do not exist")
     return v
 def settle(root,ident,*,scale=None,method=None,format=None,off=None,model=None,tones=None,normal_model=None,goal=None,rules=None,maps=None,profile=None):
-    """What is made of the whole folder, and rules for some of it. model "auto": the order of the profile, or the advice for each texture for the goal. maps: keep leaves every map that no model was made for (normal, roughness, data, writing) as it is; exact enlarges them by calculation. profile: an id of texture_profiles, copied into the plan as it is now, or none."""
-    if maps not in (None,"keep","exact"):raise ValueError("Maps: keep or exact")
+    """What is made of the whole folder, and rules for some of it. model "auto": the order of the profile, or the advice for each texture for the goal. maps: keep leaves every map that no model was made for (normal, roughness, data, writing) as it is; exact enlarges them by calculation; ai lets a model try roughness, occlusion, height and metalness where a rule names the map, held to the values of the original. profile: an id of texture_profiles, copied into the plan as it is now, or none."""
+    if maps not in (None,"keep","exact","ai"):raise ValueError("Maps: keep, exact or ai")
     given=_profile(profile) if profile not in (None,"none") else {"profile":None} if profile=="none" or goal is not None else {}
     from .upscale import CLASSES,MODELS
     if goal is not None or rules is not None:
@@ -346,7 +361,16 @@ def _profile(ident):
     except (ValueError,OSError):
         if ident!=START:raise
         p={"id":START,**texture_profiles._engine()[START]}  # a damaged file of the person stops no new folder
-    return {"profile":{k:p[k] for k in ("id","name","models","rules","goal") if p.get(k)},"model":"auto","method":"best","goal":p.get("goal","remaster"),"maps":p.get("maps","keep"),"scale":p.get("scale",2)}
+    return {"profile":{k:p[k] for k in ("id","name","models","alternatives","rules","goal") if p.get(k)},"model":"auto","method":"best","goal":p.get("goal","remaster"),"maps":p.get("maps","keep"),"scale":p.get("scale",2)}
+def plan_rule(root,ident,where,rule):
+    """One rule of this folder alone: for an object, a material, a map, or single textures (path). None takes it away. Single textures stand last, because the last that fits decides."""
+    from .texture_kinds import check_choice
+    check_choice(where)
+    with projects._lock(root):
+        d=load(root,ident);v=[x for x in d["plan"].get("rules") or [] if x["where"]!=where]
+        if rule:v.append({"where":where,**rule})
+        v.sort(key=lambda x:"path" in x["where"]);d["plan"]["rules"]=check_rules(v);_save(root,d)
+    return d["plan"]
 def propose(root,ident,what):
     """A plan of an agent for the person to look at. It changes nothing until the person takes it (texture-set settle --proposed)."""
     from .texture_advice import GOALS
@@ -435,15 +459,21 @@ class Sets:
     def export(self,root,ident,folder,ai):
         """Copy the ready results into a new folder. The state says how far it is, and then where they are."""
         from .texture_runs import export
+        return self.later(root,ident,"export",lambda stop,say:export(root,ident,folder,authorized=True,ai=ai,stop=stop,say=say),"exported")
+    def pack(self,root,ident,out,**how):
+        """Write the ZIPs of modpacks.build. The state says how far it is, and then what was written."""
+        from .modpacks import build
+        return self.later(root,ident,"pack",lambda stop,say:build(root,ident,out,authorized=True,stop=stop,say=lambda n,of:say(done=n,total=of),**how),"packed")
+    def later(self,root,ident,phase,do,ended):
         with self.lock:
             key=(str(root),ident)
             if self.closing or key in self.active:raise ValueError("This folder is being read or copied")
-            run={"stop":threading.Event(),"since":int(time.time()),"state":{"phase":"export","done":0,"total":None}};self.active[key]=run;self.failed.pop(key,None);op=diagnostics.current()
+            run={"stop":threading.Event(),"since":int(time.time()),"state":{"phase":phase,"done":0,"total":None}};self.active[key]=run;self.failed.pop(key,None);op=diagnostics.current()
             def work():
                 end=None
                 try:
-                    with diagnostics.operation("textures.export",part="textures",task=ident,op=op,expected=(ValueError,OSError)):r=export(root,ident,folder,authorized=True,ai=ai,stop=run["stop"].is_set,say=lambda **k:run["state"].update(k));end={"phase":"exported",**r}
-                except (OSError,ValueError) as e:end={"phase":"failed","what":"export","problem":str(e)[:300] if isinstance(e,ValueError) else type(e).__name__}
+                    with diagnostics.operation("textures."+phase,part="textures",task=ident,op=op,expected=(ValueError,OSError)):r=do(run["stop"].is_set,lambda **k:run["state"].update(k));end={**r,"phase":ended}
+                except (OSError,ValueError) as e:end={"phase":"failed","what":phase,"problem":str(e)[:600] if isinstance(e,ValueError) else type(e).__name__}
                 finally:
                     with self.lock:self.active.pop(key,None);self.failed[key]=end
             run["thread"]=threading.Thread(target=work,daemon=True);run["thread"].start()
@@ -481,7 +511,7 @@ def main(args):
     if a in ("plan","run","status","files","methods"):
         from . import capabilities
         from .upscale import ready
-        ai=ready(capabilities.discover(args.root)["packages"]);return plan(args.root,args.what,ai=ai) if a=="plan" else texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample,compare=args.compare,control=args.control,models=args.models) if a=="run" else texture_runs.listed(args.root,args.what,ai=ai,find=args.find,only=args.only,limit=AT_ONCE) if a=="files" else texture_runs.methods(args.root,args.what,ai=ai,control=args.control,models=args.models) if a=="methods" else texture_runs.state(args.root,args.what,ai=ai)
+        ai=ready(capabilities.discover(args.root)["packages"]);return plan(args.root,args.what,ai=ai) if a=="plan" else texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample,compare=args.compare,control=args.control,models=args.models,scale=args.scale,paths=args.paths,subject=args.subject) if a=="run" else texture_runs.listed(args.root,args.what,ai=ai,find=args.find,only=args.only,limit=AT_ONCE) if a=="files" else texture_runs.methods(args.root,args.what,ai=ai,control=args.control,models=args.models,scale=args.scale,paths=args.paths,subject=args.subject) if a=="methods" else texture_runs.state(args.root,args.what,ai=ai)
     if a=="scan":
         stop=threading.Event()
         if args.follow:
@@ -489,6 +519,7 @@ def main(args):
             source=os.fdopen(take_input(),"rb");threading.Thread(target=lambda:(source.read(),stop.set()),daemon=True).start()  # see stdio: a plain read here stops NumPy from loading on Windows
         return scan(args.root,args.what,authorized=args.authorized,stop=stop.is_set,say=(lambda **k:print(json.dumps(k),flush=True)) if args.follow else lambda **k:None)
     if a=="settle":return accept(args.root,args.what) if args.proposed else settle(args.root,args.what,scale=args.scale,model=args.model,goal=args.goal,normal_model=args.normal_model,format=args.format,rules=json.loads(args.rules.read_text(encoding="utf-8")) if args.rules else None,maps=args.maps,profile=args.profile,method=args.method)
+    if a=="clean" and not args.kinds:return texture_runs.room(args.root,args.what)
     if a=="clean":return texture_runs.clean(args.root,args.what,args.kinds or (),zips=args.zips or (),approve=args.approve,authorized=args.authorized)
     if a=="add":return add(args.root,args.what,authorized=args.authorized)
     return listing(args.root) if a=="list" else show(args.root,args.what)

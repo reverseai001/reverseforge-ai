@@ -535,6 +535,163 @@
    "pbrify-span-v4",
    "realistic-rescaler"
   ],
-  "by": "The owner of this project, by eye, on textures of FINAL FANTASY XII on their own computer. The record of it is not in the project, so it is a preference and no measurement"
+  "by": "The owner of this project, by eye, on their own computer: the general order on textures of FINAL FANTASY XII, the views by material on public materials of Poly Haven (docs/TESTES_REAIS.md, 6p). It is a preference and no measurement, and it speaks for no other game",
+  "alternatives": {
+   "fast": [
+    "pbrify-span-v4"
+   ]
+  },
+  "views": [
+   {
+    "stuff": "stone",
+    "map": "color",
+    "models": [
+     "pbrify-v4",
+     "ultrasharp-v2"
+    ]
+   },
+   {
+    "stuff": "wood",
+    "map": "color",
+    "models": [
+     "pbrify-v4",
+     "ultrasharp-v2"
+    ]
+   },
+   {
+    "stuff": "fabric",
+    "map": "color",
+    "models": [
+     "ultrasharp-v2"
+    ],
+    "only": true,
+    "note": "O único resultado satisfatório para tecido"
+   },
+   {
+    "stuff": "metal",
+    "map": "color",
+    "models": [
+     "pbrify-v4",
+     "ultrasharp-v2",
+     "realistic-rescaler"
+    ],
+    "alternatives": {
+     "faithful": [
+      "ultrasharp-v2"
+     ],
+     "creative": [
+      "realistic-rescaler"
+     ]
+    },
+    "note": "UltraSharp V2 é a alternativa fiel; RealisticRescaler, a criativa"
+   },
+   {
+    "stuff": "wood",
+    "map": "roughness",
+    "models": [
+     "ultrasharp-v2"
+    ]
+   },
+   {
+    "stuff": "wood",
+    "map": "ao",
+    "models": [
+     "ultrasharp-v2"
+    ]
+   },
+   {
+    "stuff": "wood",
+    "map": "height",
+    "models": [
+     "ultrasharp-v2",
+     "pbrify-v4"
+    ]
+   },
+   {
+    "stuff": "stone",
+    "map": "ao",
+    "models": [
+     "ultrasharp-v2",
+     "pbrify-v4"
+    ]
+   },
+   {
+    "stuff": "stone",
+    "map": "height",
+    "models": [
+     "pbrify-v4",
+     "pbrify-span-v4"
+    ]
+   },
+   {
+    "stuff": "fabric",
+    "map": "roughness",
+    "models": [],
+    "note": "Nenhum resultado satisfatório: fica o original"
+   },
+   {
+    "stuff": "fabric",
+    "map": "ao",
+    "models": [
+     "pbrify-v4"
+    ],
+    "note": "Ainda faltou informação"
+   },
+   {
+    "stuff": "fabric",
+    "map": "height",
+    "models": [
+     "pbrify-v4",
+     "ultrasharp-v2"
+    ]
+   },
+   {
+    "stuff": "metal",
+    "map": "roughness",
+    "models": [
+     "ultrasharp-v2"
+    ]
+   },
+   {
+    "stuff": "metal",
+    "map": "ao",
+    "models": [
+     "pbrify-v4",
+     "ultrasharp-v2"
+    ]
+   },
+   {
+    "stuff": "metal",
+    "map": "height",
+    "models": [
+     "ultrasharp-v2",
+     "pbrify-v4"
+    ]
+   },
+   {
+    "stuff": "metal",
+    "map": "metallic",
+    "models": [
+     "pbrify-v4"
+    ]
+   }
+  ],
+  "views_not_used_by_themselves": [
+   {
+    "about": "synthetic material",
+    "map": "metallic",
+    "models": [
+     "ultrasharp-v2",
+     "pbrify-span-v4"
+    ]
+   },
+   {
+    "about": "synthetic material",
+    "map": "roughness",
+    "models": [
+     "pbrify-v4"
+    ]
+   }
+  ]
  }
 }
