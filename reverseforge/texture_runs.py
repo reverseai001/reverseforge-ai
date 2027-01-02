@@ -45,8 +45,8 @@ def results(root,job):
     v=_read(str(p),p.stat().st_mtime_ns);away=filecare.gone(root,job);return [r for r in v if r.get("problem") or not away.intersection("files/"+t for t in r["to"])] if away else v
 def _jobs(d):return [j for r in d.get("runs",[]) for j in r["jobs"]]
 def made(root,d):
-    """{key: (job, row)} of everything that is ready for this folder."""
-    return {_key(r):(j,r) for j in _jobs(d) for r in results(root,j) if not r.get("problem")}
+    """{key: (job, row)} of everything that is ready for this folder. What a comparison made counts only where the plan itself did not make the same."""
+    return {_key(r):(j,r) for x in sorted(d.get("runs",[]),key=lambda x:not x.get("compare")) for j in x["jobs"] for r in results(root,j) if not r.get("problem")}
 
 # ---- what is missing
 
@@ -280,9 +280,10 @@ CLEAN=("comparisons","old","variants","packed","unfinished","previews")
 def _spare(root,d,what,ai,inside=()):
     """{(job, output): (kind, row)} of the results that are only in the way. variants: what this very plan gives at the other scale; never counted as old, because packs may offer both."""
     out={};have=[(j,x,bool(r.get("compare"))) for r in d.get("runs",[]) for j in r["jobs"] for x in results(root,j) if not x.get("problem")]
-    if "comparisons" in what:out.update({(j,x["to"][0]):("comparisons",x) for j,x,c in have if c})
+    ready=made(root,d);uses=lambda p:{(ready[k][0],ready[k][1]["to"][0]) for k in _wanted(root,p,ai) if k in ready};used=uses(d)
+    if "comparisons" in what:out.update({(j,x["to"][0]):("comparisons",x) for j,x,c in have if c and (j,x["to"][0]) not in used})  # one that the plan takes as its own result stays
     if {"old","variants","packed"}&set(what):
-        ready=made(root,d);uses=lambda p:{(ready[k][0],ready[k][1]["to"][0]) for k in _wanted(root,p,ai) if k in ready};used=uses(d);other=set().union(*(uses(at_scale(d,k)) for k in (2,4)))-used if {"old","variants"}&set(what) else set()
+        other=set().union(*(uses(at_scale(d,k)) for k in (2,4)))-used if {"old","variants"}&set(what) else set()
         if "old" in what and any(w in ("no_ai","no_model") for _,_,w in _all(root,d,ai)):raise ValueError("The plan names models that are not on this computer now, so which results are old cannot be said")
         for j,x,c in have:
             k=(j,x["to"][0])

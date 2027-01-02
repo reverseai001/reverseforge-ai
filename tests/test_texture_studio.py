@@ -123,6 +123,10 @@ class Work(Base):
             with self.assertRaisesRegex(ValueError,"authorization"):runs.clean(self.root,self.ident,["variants","unfinished","previews"],approve=p["approve"])
             r=runs.clean(self.root,self.ident,["variants","unfinished","previews"],approve=p["approve"],authorized=True);self.assertEqual(("removed",p["bytes"]),(r["status"],r["bytes"]))
         self.assertFalse(work.exists() or any(page.iterdir()));self.assertEqual({2},{x["scale"] for x in runs.pairs(self.root,self.ident)["results"]});self.assertEqual(0,runs.state(self.root,self.ident)["missing"])
+    def test_a_result_of_the_plan_is_never_an_old_one_because_of_a_test(self):
+        self.take(self.four());sets.settle(self.root,self.ident,method="classic");self.go();d=sets.load(self.root,self.ident);j=runs._jobs(d)[0];rows=runs.results(self.root,j);copy=[{**r,"to":["lanczos/"+r["to"][0]+".png"]} for r in rows[:3]];real=runs.results;extra={"jobs":["J-"+"9"*24],"at":1,"sample":False,"files":3,"compare":True}
+        with patch.object(runs,"results",lambda root,k:copy if k==extra["jobs"][0] else real(root,k)):
+            d["runs"].append(extra);self.assertEqual({j},{x[0] for x in runs.made(self.root,d).values()});self.assertEqual(["comparisons"]*3,[k for k,_ in runs._spare(self.root,d,("comparisons","old"),False).values()]);d["runs"]=[extra];self.assertEqual({},runs._spare(self.root,d,("comparisons","old"),False),"the plan has no other copy of them")
     def test_a_comparison_is_about_what_was_chosen(self):
         self.take(self.four());s=lambda **k:runs.methods(self.root,self.ident,ai=True,**k)
         with patch("reverseforge.upscale.found",lambda:[*FOUR,"x4plus"]):
@@ -150,6 +154,13 @@ class Window(Base):
         d=call("textures.settle",**a,profile=p["id"],goal="fast",maps="ai");self.assertEqual((p["id"],"fast","ai"),(d["profile"]["id"],d["goal"],d["maps"]));call("textures.rule",**a,where={"path":"wood_floor_ao.png"},rule={"keep":True});call("textures.rule",**a,where={"path":"wood_floor_ao.png"});self.assertEqual([],sets.load(self.root,i)["plan"]["rules"]);call("textures.profile-rule",profile=p["id"],number=1);call("textures.profile-remove",profile=p["id"])
         call("textures.settle",**a,method="classic",maps="exact");r=call("textures.packs",**a,by="category",scales=[2]);self.assertTrue(all(x["missing"] and not x["files"] for x in r["packs"]));self.assertEqual(0,sum(x["bytes"] for x in call("textures.room",**a)["kinds"].values()));self.assertEqual("nothing",call("textures.clean-plan",**a,what=["old"])["status"])
         self.assertEqual("nothing",call("textures.model-folder",path=str(self.base/"novos"))["status"]);self.assertIn("folders",call("textures.models"));self.assertEqual("sorted",call("textures.sort",**a,game="none")["status"])
+        runs.begin(self.root,i,authorized=True,device="cpu",ai=False);worker.work(self.root,location="local",authorized=True,max_jobs=5,keep_free=1);(self.base/"mods").mkdir()
+        def ends(phase):
+            end=time.monotonic()+30
+            while (w:=call("textures.set",**a)["work"])["phase"]==phase and time.monotonic()<end:time.sleep(.02)
+            return w
+        call("textures.pack",**a,folder=str(self.base/"mods"),title="Teste");w=ends("pack");self.assertEqual("packed",w["phase"],w);z=sorted(str(x) for x in Path(w["folder"]).glob("*.zip"));self.assertEqual(len(w["packs"]),len(z))
+        call("textures.pack-check",**a,paths=z,game=str(self.base/"novos"));w=ends("check");self.assertEqual(("checked",[True]*len(z),{"not installed"}),(w["phase"],[x["ok"] for x in w["packs"]],{x["means"] for x in w["in_game"]}),w)
         for m in ("textures.rule","textures.profile-rule","textures.clean","textures.pack","textures.model-folder","textures.correct"):self.assertTrue(studio.METHODS[m].changes,"a change needs the word of the person: "+m)
 
 if __name__=="__main__":unittest.main()
