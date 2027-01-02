@@ -146,7 +146,7 @@ class Batch(Base):
     def test_original_and_result_are_shown_side_by_side(self):
         self.assertRaisesRegex(ValueError,"Nothing of this choice",ch.show,self.root,self.ident,self.base/"ver");self.produce();r=ch.show(self.root,self.ident,self.base/"ver");self.assertEqual((6,2),(r["textures"],r["sheets"]))
         with (self.base/"ver/conferir.csv").open(encoding="utf-8-sig",newline="") as f:v=list(csv.DictReader(f,delimiter=";"))
-        self.assertEqual([str(i) for i in range(1,7)],[x["numero"] for x in v]);self.assertFalse([x for x in v if "abre" in x["olhar primeiro"]]);self.assertEqual(2,len(list((self.base/"ver").glob("folha-*.png"))));self.assertEqual(1,ch.show(self.root,self.ident,self.base/"um",find=["map/gate/**"])["textures"]);self.assertRaisesRegex(ValueError,"outside",ch.show,self.root,self.ident,Path(self.root)/"x")
+        self.assertEqual([str(i) for i in range(1,7)],[x["numero"] for x in v]);self.assertFalse([x for x in v if "abre" in x["olhar primeiro"]]);self.assertEqual({""},{x["sua nota"] for x in v});self.assertEqual(2,len(list((self.base/"ver").glob("folha-*.png"))));self.assertEqual(1,ch.show(self.root,self.ident,self.base/"um",find=["map/gate/**"])["textures"]);self.assertRaisesRegex(ValueError,"outside",ch.show,self.root,self.ident,Path(self.root)/"x")
     def test_two_windows_do_not_work_on_the_same(self):
         from reverseforge import projects
         (self.base/"lotes").mkdir();fd=projects.open_lock(self.base/"lotes/.lock");self.addCleanup(os.close,fd);projects.lock_file(fd);self.assertRaisesRegex(ValueError,"another window",self.produce)

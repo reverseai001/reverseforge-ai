@@ -705,7 +705,7 @@ def show(root,ident,out,*,find=None):
     have=runs.made(root,d);rows=[(r,have[k]) for k,r in runs._wanted(root,d,True).items() if k in have and (not find or any(kinds.fits(r["path"],g) for g in find))];rows.sort(key=lambda x:x[0]["path"])
     if not rows:raise ValueError("Nothing of this choice is ready yet")
     with sets.closing(sets._db(root,ident)) as db:about={r["path"]:dict(r) for r in db.execute("SELECT * FROM files")}
-    work=out.with_name(out.name+".part-"+uuid.uuid4().hex[:8]);work.mkdir();S=300;G=12;DOWN=3;font=ImageFont.load_default(size=16);table=[]
+    work=out.with_name(out.name+".part-"+uuid.uuid4().hex[:8]);work.mkdir();S=400;G=12;DOWN=3;font=ImageFont.load_default(size=16);table=[]
     def put(page,im,x,y):
         """Holes are seen as holes: on a checkerboard."""
         if im.mode=="RGBA":
@@ -715,15 +715,15 @@ def show(root,ident,out,*,find=None):
         for s in range(0,len(rows),DOWN):
             page=Image.new("RGB",(4*(S+G)+G,DOWN*(S+G+46)+G),(64,64,64));c=ImageDraw.Draw(page)
             for i,(r,(job,x)) in enumerate(rows[s:s+DOWN]):
-                n=s+i+1;y=G+i*(S+G+46);a=about[r["path"]];c.text((G,y),f"{n}   {a['width']}x{a['height']} -> {x['width']}x{x['height']}   {x.get('model') or 'sem modelo'}",fill=(255,255,255),font=font);c.text((G,y+20),"original                                      resultado                                     original, meio, 1:1 com o resultado      resultado, meio, 1:1",fill=(190,190,190),font=font);why=""
+                n=s+i+1;y=G+i*(S+G+46);a=about[r["path"]];c.text((G,y),f"{n}   {a['width']}x{a['height']} -> {x['width']}x{x['height']}   {x.get('model') or 'sem modelo'}",fill=(255,255,255),font=font);[c.text((G+j*(S+G),y+20),t,fill=(190,190,190),font=font) for j,t in enumerate(("original","resultado","original, meio","resultado, meio"))];why=""
                 try:
                     was=_read(folder/r["path"])[0];new=_read(runs._inside(root,f"runs/jobs/{job}/out/files/{x['to'][0]}")[1])[0];big=was.resize(new.size,Image.Resampling.NEAREST);w,h=min(S,new.width),min(S,new.height);l,t=(new.width-w)//2,(new.height-h)//2
                     for j,im in enumerate((big,new,big.crop((l,t,l+w,t+h)),new.crop((l,t,l+w,t+h)))):
-                        im=im.copy();im.thumbnail((S,S));put(page,im,G+j*(S+G),y+42)
+                        z=S//max(im.size);im=im.resize((im.width*z,im.height*z),Image.Resampling.NEAREST) if z>1 else im.copy();im.thumbnail((S,S));put(page,im,G+j*(S+G),y+42)
                 except (ValueError,OSError,SyntaxError,NotImplementedError) as e:why="não abre: "+str(e)[:200];c.text((G,y+60),"nao abre",fill=(255,210,120),font=font)
                 table.append([n,f"folha-{s//DOWN+1:03}.png",r["path"],MAP.get(a["map"] or "unknown",a["map"] or ""),x.get("model") or "",", ".join(z["defect"] for z in (x.get("measured") or {}).get("defects") or []) or why,""])
             page.save(work/f"folha-{s//DOWN+1:03}.png")
-        with (work/REVIEW).open("w",encoding="utf-8-sig",newline="") as f:v=csv.writer(f,delimiter=";");v.writerow(["numero","folha","caminho","mapa","modelo","olhar primeiro","sua nota"]);v.writerows([[("'"+str(z) if str(z)[:1] in "=+-@" else z) for z in t] for t in table])
+        with (work/REVIEW).open("w",encoding="utf-8-sig",newline="") as f:v=csv.writer(f,delimiter=";");v.writerow(["numero","folha","caminho","mapa","modelo","olhar primeiro","sua nota"]);v.writerows([[("'"+str(z) if str(z)[:1] in tuple("=+-@") else z) for z in t] for t in table])
         work.rename(out)
     except BaseException:shutil.rmtree(work,ignore_errors=True);raise  # made here, a moment ago
     return {"kind":"chainner-show","folder":str(out),"textures":len(rows),"sheets":-(-len(rows)//DOWN),"marked":sum(bool(t[5]) for t in table),"table":str(out/REVIEW),"scope":"Numbers and marks are hints. Only a person, and the game, say whether a result is good."}
