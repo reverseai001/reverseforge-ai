@@ -105,8 +105,13 @@ def read(text):
     try:d=json.loads(text[a:b+1])
     except ValueError:return None
     return {k:d[k] if isinstance(d.get(k),str) and d[k] in v else None for k,v in _lists().items()} if isinstance(d,dict) else None
-def _one(url,key,name,png,turned,timeout):
-    text,form=question(turned);body={"model":name,"temperature":0,"max_tokens":120,"stream":False,"response_format":{"type":"json_schema","json_schema":{"name":"texture","strict":True,"schema":form}},"messages":[{"role":"user","content":[{"type":"text","text":text},{"type":"image_url","image_url":{"url":"data:image/png;base64,"+base64.b64encode(png).decode()}}]}]}
+STYLE="words-first"
+def _one(url,key,name,png,turned,timeout,style=None):
+    """style: how the question is put, compared by scripts/bench-vision.py try. words-first; picture-first; describe: the picture first, and a short description before the words."""
+    style=style or STYLE;text,form=question(turned)
+    if style=="describe":text+='\nFirst write in "seen", in at most 20 words, which colors, pattern and things you see. Then choose the words that fit it.';form={**form,"properties":{"seen":{"type":"string","maxLength":200},**form["properties"]},"required":["seen",*form["required"]]}
+    parts=[{"type":"text","text":text},{"type":"image_url","image_url":{"url":"data:image/png;base64,"+base64.b64encode(png).decode()}}];parts=parts if style=="words-first" else parts[::-1]
+    body={"model":name,"temperature":0,"max_tokens":220,"stream":False,"response_format":{"type":"json_schema","json_schema":{"name":"texture","strict":True,"schema":form}},"messages":[{"role":"user","content":parts}]}
     q=urllib.request.Request(url+"/chat/completions",json.dumps(body).encode(),{"Content-Type":"application/json",**({"Authorization":"Bearer "+key} if key else {})})
     with _DIRECT.open(q,timeout=timeout) as r:d=json.loads(r.read(1<<20))
     return read(d["choices"][0]["message"]["content"] or "")

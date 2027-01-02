@@ -169,6 +169,25 @@ jobs:
           path: reader-*.json
           retention-days: 14
 
+  # Ways to put the question to that model, on pictures that nothing is measured with.
+  reader-try:
+    if: inputs.only == 'reader-try'
+    strategy:
+      fail-fast: false
+      matrix:
+        style: [words-first, picture-first, describe]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e ".[textures,bc7]"
+      - run: python scripts/vision-set.py get "$RUNNER_TEMP/vis" --each 4 --use learn
+      - run: python -m reverseforge.cli texture-vision get qwen3-vl-4b --authorized
+      - run: python scripts/bench-vision.py try "$RUNNER_TEMP/vis" --each 4 --style ${{ matrix.style }}
+
   # Open-source programs from the compiler of Microsoft, with the map of its linker. Only when asked for: scripts/bench-msvc.py measures them elsewhere.
   msvc:
     if: inputs.only == 'msvc'

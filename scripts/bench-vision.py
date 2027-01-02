@@ -3,10 +3,11 @@
     python scripts/bench-vision.py see FOLDER --eye dinov2-small [...]      looks at every picture, as it is and as an old game keeps it (128 pixels, BC1), and keeps the vectors in FOLDER/seen
     python scripts/bench-vision.py tell FOLDER [--to RESULT.json]           learns from ambientCG, sets the limits with one part of Poly Haven, measures with the other part and with a real game (0 A.D.)
     python scripts/bench-vision.py read FOLDER --model qwen3-vl-4b          asks a model with words about a few of them (slow without a card)
+    python scripts/bench-vision.py try FOLDER --style describe             compares ways to put the question to it, on pictures that do not measure
     python scripts/bench-vision.py bank FOLDER --eye dinov2-small           writes the examples and limits that the engine uses: vectors, words and sources, no picture
 
 The result has counts only. Nothing here says how right an answer is for another game: texture-sample measures that."""
-import argparse,json,re,sys,time
+import argparse,io,json,re,sys,time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -110,6 +111,21 @@ def bank(folder,names,to):
         v=np.concatenate([seen(folder,name,f,L) for f in FORMS]);v=np.round(v/np.abs(v).max(1,keepdims=True)*127).astype(np.int8);np.savez_compressed(to/f"{name}.npz",rows=v,**{a:at(f,words[a]) for a,f in ways.items()})
         about={"version":eyes.version(name),"words":words,"limits":{a:{k:[float(y) for y in x] for k,x in t[a]["limits"].items()} for a in ways},"examples":{"from":"ambientCG (ambientcg.com), CC0 1.0","pictures":len(L),"each_seen_as":["it is","128 pixels, BC1"]},"limits_hold_for":"Poly Haven (one part, CC0 1.0) and one part of 0 A.D.; counts only, nothing of those pictures is in here","made_by":"scripts/bench-vision.py bank","list":"benchmarks/vision-set.json"}
         (to/f"{name}.json").write_text(json.dumps(about,indent=1)+"\n",encoding="utf-8",newline="\n");print(name,len(L),{a:len(x) for a,x in about["limits"].items()},(to/f"{name}.npz").stat().st_size)
+def try_(folder,model,each,to,style):
+    """How a question is best put, on pictures that nothing is measured with (ambientCG), with all that the model says."""
+    import importlib.util
+    from reverseforge import texture_ask as reader
+    s=importlib.util.spec_from_file_location("vision_set",ROOT/"scripts"/"vision-set.py");m=importlib.util.module_from_spec(s);s.loader.exec_module(m);here={r["from"]+"/"+r["id"] for r in rows_of(folder)};rows=[r for r in m.part(json.loads(LIST.read_text(encoding="utf-8"))["rows"],each,("learn",)) if r["from"]+"/"+r["id"] in here];told=[];heard=reader.read
+    def keep(text):told.append(text);return heard(text)
+    reader.read=keep;out=[]
+    with reader.Program(model,device="cpu") as p:
+        for r in rows:
+            png=io.BytesIO();Image.fromarray(picture(folder,r,"clean",reader.SIDE)).save(png,"PNG");told.clear();a=[reader._one(p.url,p.key,model,png.getvalue(),t,600,style) for t in (False,True)];out.append({"id":r["id"],"stuff":r["stuff"],"fine":r.get("fine"),"said":a,"text":list(told)});print(json.dumps(out[-1]),flush=True)
+    d={"style":style}
+    for k in ("stuff","fine"):
+        v=[r for r in out if r[k]];truth=[r[k] for r in v]
+        for how,f in (("twice",lambda a:a[0][k] if a[0] and a[1] and a[0][k]==a[1][k] else None),("first",lambda a:(a[0] or {}).get(k))):d[k+" "+how]=rate([(lambda x:None if x=="unknown" else x)(f(r["said"])) for r in v],truth)
+    print("TRIED "+json.dumps(d))
 def read(folder,model,each,to,server=None):
     """A model with words, asked by the code of the engine about a few pictures that no other step learned from."""
     import importlib.util,platform
@@ -127,9 +143,10 @@ def read(folder,model,each,to,server=None):
     if to:to.write_text(s,encoding="utf-8",newline="\n")
     print(s)
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("do",choices=("see","tell","bank","read"));a.add_argument("folder",type=Path);a.add_argument("--eye",nargs="+",default=["dinov2-small"]);a.add_argument("--form",nargs="+",default=list(FORMS),choices=FORMS);a.add_argument("--device",default="auto");a.add_argument("--to",type=Path);a.add_argument("--model",default="qwen3-vl-4b");a.add_argument("--each",type=int,default=6)
+    a=argparse.ArgumentParser();a.add_argument("do",choices=("see","tell","bank","read","try"));a.add_argument("folder",type=Path);a.add_argument("--eye",nargs="+",default=["dinov2-small"]);a.add_argument("--form",nargs="+",default=list(FORMS),choices=FORMS);a.add_argument("--device",default="auto");a.add_argument("--to",type=Path);a.add_argument("--model",default="qwen3-vl-4b");a.add_argument("--each",type=int,default=6);a.add_argument("--style",default="words-first")
     x=a.parse_args()
     if x.do=="see":see(x.folder,x.eye,x.form,x.device)
     elif x.do=="tell":print(json.dumps(tell(x.folder,x.eye,x.to),indent=1))
     elif x.do=="read":read(x.folder,x.model,x.each,x.to)
+    elif x.do=="try":try_(x.folder,x.model,x.each,x.to,x.style)
     elif x.do=="bank":bank(x.folder,x.eye,x.to or ROOT/"reverseforge"/"vision")

@@ -90,14 +90,14 @@ def choose(most):
         old={(r["from"],r["id"]):r for r in json.loads(LIST.read_text(encoding="utf-8"))["rows"]}
         for r in rows:r.update({k:x[k] for x in [old.get((r["from"],r["id"]),{})] for k in ("url","sha256") if k in x})
     LIST.write_text(json.dumps({"schema_version":1,"kind":"vision-set","licences":{"ambientcg":"CC0-1.0","polyhaven":"CC0-1.0","0ad":"CC-BY-SA-3.0, Wildfire Games"},"rows":rows},separators=(",",":"),ensure_ascii=False).replace('{"id"','\n{"id"')+"\n",encoding="utf-8",newline="\n");print(len(rows))
-def part(rows,each):
-    """The same few of each answer, for what is too slow for all: only pictures that measure."""
+def part(rows,each,uses=("evaluate","game")):
+    """The same few of each answer, for what is too slow for all: only pictures that measure, if nothing else is said."""
     by={}
     for r in rows:
-        if r["use"] in ("evaluate","game"):by.setdefault((r["use"],r.get("object") or r.get("stuff")),[]).append(r)
+        if r["use"] in uses:by.setdefault((r["use"],r.get("object") or r.get("stuff")),[]).append(r)
     return [r for k in sorted(by,key=str) for r in even(sorted(by[k],key=lambda r:hashlib.sha256(r["id"].encode()).digest()),each)]
 def where(folder,r):return folder/r["from"]/(re.sub(r"[^\w-]","_",r["id"])+".png")
-def get(folder,learn,only,each=0):
+def get(folder,learn,only,each=0,uses=("evaluate","game")):
     from PIL import Image
     d=json.loads(LIST.read_text(encoding="utf-8"));shut=set();bad=[]
     def one(r):
@@ -116,10 +116,10 @@ def get(folder,learn,only,each=0):
             if isinstance(e,urllib.error.HTTPError) and e.code in (429,503,508):shut.add(r["from"])
             bad.append(f"{r['from']} {r['id']}: {e!r}"[:200]);return
         to.parent.mkdir(parents=True,exist_ok=True);im.save(to);r["sha256"]=sha
-    with ThreadPoolExecutor(4) as p:list(p.map(one,part(d["rows"],each) if each else d["rows"]))
+    with ThreadPoolExecutor(4) as p:list(p.map(one,part(d["rows"],each,uses) if each else d["rows"]))
     if learn:
         d["rows"]=[r for r in d["rows"] if r.get("sha256") or only and r["from"] not in only];LIST.write_text(json.dumps(d,separators=(",",":"),ensure_ascii=False).replace('{"id"','\n{"id"')+"\n",encoding="utf-8",newline="\n")
     print("\n".join(bad) or "all pictures are there");return bool(bad)
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("do",choices=("choose","get"));a.add_argument("where",type=Path,nargs="?");a.add_argument("--most",type=int,default=45,help="of each finer material for learning");a.add_argument("--only",nargs="*");a.add_argument("--each",type=int,default=0,help="get: only so many of each answer, of the pictures that measure");a.add_argument("--learn",action="store_true",help="Write the hashes of what is fetched into the list")
-    x=a.parse_args();sys.exit(choose(x.most) if x.do=="choose" else get(x.where,x.learn and not x.each,x.only,x.each))
+    a=argparse.ArgumentParser();a.add_argument("do",choices=("choose","get"));a.add_argument("where",type=Path,nargs="?");a.add_argument("--most",type=int,default=45,help="of each finer material for learning");a.add_argument("--only",nargs="*");a.add_argument("--each",type=int,default=0,help="get: only so many of each answer, of the pictures that measure");a.add_argument("--use",nargs="+",default=["evaluate","game"],help="get --each: of these parts of the list");a.add_argument("--learn",action="store_true",help="Write the hashes of what is fetched into the list")
+    x=a.parse_args();sys.exit(choose(x.most) if x.do=="choose" else get(x.where,x.learn and not x.each,x.only,x.each,x.use))
