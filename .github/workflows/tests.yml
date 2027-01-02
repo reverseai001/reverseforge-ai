@@ -11,6 +11,9 @@ on:
       new:
         description: 'For the job update: the run with the newer installer'
         default: ''
+      words:
+        description: 'For the job studio: only the tests of the window with these words in their name'
+        default: ''
       nets:
         description: 'For texture-ai and texture-ai-families: a JSON list of some methods, or all when empty'
         default: ''
@@ -926,7 +929,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(inputs.words != '' && '["ubuntu-latest"]' || '["ubuntu-latest","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     env:
@@ -952,6 +955,8 @@ jobs:
           path: ${{ runner.temp }}/3d
           retention-days: 7
       - run: node studio/tests/ui.test.js --shots "$RUNNER_TEMP/shots"
+        env:
+          ONLY: ${{ inputs.words }}
       - if: runner.os == 'Windows'
         id: rust
         uses: actions/cache/restore@v4
