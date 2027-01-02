@@ -46,7 +46,8 @@ def _read(path):
     Image,version=_pillow()
     import io
     # Decode the exact bytes hashed in the receipt, not a second mutable read.
-    raw=read_bounded(_source(path),MAX_INPUT)
+    if isinstance(path,bytes) and len(path)>MAX_INPUT:raise ValueError("Expected a bounded regular texture file")
+    raw=path if isinstance(path,bytes) else read_bounded(_source(path),MAX_INPUT)
     decoded=_opened(raw)
     with decoded as im:
         if im.format not in TYPES or im.width>MAX_SIDE or im.height>MAX_SIDE or im.width*im.height>MAX_PIXELS:

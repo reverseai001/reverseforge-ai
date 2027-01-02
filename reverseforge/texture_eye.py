@@ -42,7 +42,7 @@ class Eye:
         try:
             import torch
             from transformers import AutoImageProcessor,AutoModel,AutoTokenizer
-        except ImportError:raise ValueError("Looking needs PyTorch and transformers; see docs/TEXTURE_PACKS.md") from None
+        except ImportError:raise ValueError("Looking needs PyTorch and transformers: pip install -e \".[eyes]\" in the environment that has PyTorch") from None
         o={"local_files_only":True,"trust_remote_code":False};self.torch=torch;self.net=AutoModel.from_pretrained(place(),use_safetensors=True,**o).eval();self.eyes=AutoImageProcessor.from_pretrained(place(),**o);words=AutoTokenizer.from_pretrained(place(),**o);self.names=[];rows=[]
         for k,v in (*SAY.items(),(None,ELSE)):
             self.names+=[k]*len(v);rows+=[f"a seamless texture of {w}" if k else w for w in v]

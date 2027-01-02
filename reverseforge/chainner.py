@@ -39,6 +39,7 @@ TEMPLATES={"albedo":"Cor sem transparência","rgba":"Cor com transparência trat
 PEOPLE=("personagens","npcs","monstros")
 MOST_OFF=40  # of 255 on the average after shrinking back. The four models stay below 10 on what was measured; another picture, or red and blue exchanged, does not
 MATERIAL={"stone":"Pedra","wood":"Madeira","metal":"Metal","fabric":"Tecido","leather":"Couro","skin":"Pele","hair":"Cabelo","plant":"Vegetação","glass":"Vidro"}
+FINE={"brick":"Tijolo","concrete":"Concreto","plaster":"Reboco","marble":"Mármore","tiles":"Ladrilho","paving":"Calçamento","asphalt":"Asfalto","rock":"Rocha","rooftiles":"Telha","terrazzo":"Granilite","gravel":"Cascalho","planks":"Tábuas","grain":"Veio de madeira","bark":"Casca de árvore","wicker":"Vime","plain":"Metal liso","painted":"Metal pintado","plates":"Chapa","corrugated":"Metal corrugado","rust":"Ferrugem","cloth":"Pano","carpet":"Tapete","knit":"Tricô","grass":"Grama","leaves":"Folhas","moss":"Musgo","soil":"Solo","mud":"Lama","snow":"Neve","plastic":"Plástico","paper":"Papel"}
 MAP={"color":"Diffuse/albedo","normal":"Normal","specular":"Specular","roughness":"Roughness","ao":"Ambient occlusion","height":"Height/displacement","metallic":"Metalness","opacity":"Opacity/alpha","emissive":"Emissive","packed":"Mapas combinados"}
 
 # ---- the document of a chain
@@ -176,8 +177,10 @@ def _row(path,size,object,stuff,map_,told,**more):
     if t=="nao-identificados":why.append("categoria")
     if map_ is None or map_ not in MAP:why.append("mapa")
     if stuff is None:why.append("material")
-    why+=[{"object":"categoria","stuff":"material","map":"mapa"}[a]+" em conflito" for a in kinds.ASKS if (told.get(a) or {}).get("against")]
-    return {"caminho":path,"bytes":size,"categoria":kinds.THEMES[t],"material":MATERIAL.get(stuff,"Outros" if stuff else "Revisar"),"mapa":MAP.get(map_,"Desconhecido"),"grupo":told.get("group") or "","confianca_categoria":"nenhuma" if t=="nao-identificados" else _level(told["object"]) if object else "média","confianca_material":_level(told.get("stuff") or {}) if stuff else "nenhuma","confianca_mapa":_level(told.get("map") or {}) if map_ in MAP else "nenhuma","revisar":"; ".join(why),"fonte_categoria":(told.get("object") or {}).get("by") or "","fonte_material":(told.get("stuff") or {}).get("by") or "","fonte_mapa":(told.get("map") or {}).get("by") or "",**more}
+    for a,w in (("object","categoria"),("stuff","material"),("map","mapa")):
+        # A model that looked never outweighs a name or a table, but the person is told that it saw something else.
+        if x:=(told.get(a) or {}).get("against"):why.append("a visão discorda: "+w if told[a].get("by") and all(s["by"] in kinds._LOOKS for s in x) else w+" em conflito")
+    return {"caminho":path,"bytes":size,"categoria":kinds.THEMES[t],"material":MATERIAL.get(stuff,"Outros" if stuff else "Revisar"),"mapa":MAP.get(map_,"Desconhecido"),"grupo":told.get("group") or "","confianca_categoria":"nenhuma" if t=="nao-identificados" else _level(told["object"]) if object else "média","confianca_material":_level(told.get("stuff") or {}) if stuff else "nenhuma","confianca_mapa":_level(told.get("map") or {}) if map_ in MAP else "nenhuma","revisar":"; ".join(why),"fonte_categoria":(told.get("object") or {}).get("by") or "","fonte_material":(told.get("stuff") or {}).get("by") or "","fonte_mapa":(told.get("map") or {}).get("by") or "","submaterial":FINE.get((told.get("fine") or {}).get("value"),""),"fonte_submaterial":(told.get("fine") or {}).get("by") or "",**more}
 def _count(rows):
     """Numbers, and the folders where a person decides most with one answer."""
     n={k:dict(Counter(r[k] for r in rows).most_common()) for k in ("categoria","material","mapa")};look=Counter((str(Path(r["caminho"]).parent.as_posix()),r["revisar"]) for r in rows if r["revisar"])
@@ -204,7 +207,7 @@ def first(rows,n):
     return {"materials":[{"material":k,"maps":{r["mapa"]:r["caminho"] for r in v}} for k,v in out],"find":[r["caminho"] for _,v in out for r in v],"scope":"By names alone. Only the colors go through a model; the other maps keep their original."}
 def _package(path,game,find,models=True,say=lambda n,of:None):
     """Everything that is known without taking a texture out: names, what the package says of its own files, and what a person said before. The same judge as for a folder (texture_kinds)."""
-    from . import inside,modpacks,texture_proof
+    from . import inside,modpacks,texture_proof,texture_vectors
     pack=inside.PACKS[inside.pack_kind(path)](path);v=list(modpacks._textures(pack,find));names=[to for _,to in v];told_game=game
     if not v:raise ValueError("No texture of this package fits")
     if game is None:game=kinds.found(Path("/"),names[:4000])
@@ -213,11 +216,19 @@ def _package(path,game,find,models=True,say=lambda n,of:None):
     if d and d.get("pool"):
         proof=texture_proof.known(path,game)
         if proof is None or models and not proof["models_read"]:proof=texture_proof.read(path,game=game,models=models,say=say)
-    told,answers,ends=kinds.judge([kinds.listed_only(p) for p in names],pack=d,sure=bool(told_game or proof and any(isinstance(n,int) for n in proof["read"]["tables"].values())),proof=proof and proof["files"]);rows=[];here=(proof or {}).get("files",{})
+    # What was measured and seen of these pictures before (texture-vision look): the same judge gets it, in the same form as from a folder.
+    seats=texture_vectors.seats(path);facts=texture_vectors.looks(x["sha"] for x in seats.values() if x["sha"]) if seats else {};given=[]
+    for p in names:
+        r=kinds.listed_only(p)
+        if (s:=seats.get(p)) and s["sha"] in facts:f=facts[s["sha"]];r|={"sha":s["sha"],"kind":s["kind"],"why":s["why"],**{k:f[k] for k in ("gray","form","alpha")},"seen":json.dumps({"pixels":{"sha":s["sha"],"vectors":f["vectors"],"alike":f["alike"]}})}
+        elif s:r["problem"]=s.get("problem")
+        given.append(r)
+    sight,vision=kinds._sight(given) if seats else (None,None);looked=sum(bool(r["sha"]) for r in given)
+    told,answers,ends=kinds.judge(given,pack=d,sight=sight,sure=bool(told_game or proof and any(isinstance(n,int) for n in proof["read"]["tables"].values())),proof=proof and proof["files"]);rows=[];here=(proof or {}).get("files",{})
     for r,to in v:
-        x=answers[to];rows.append(_row(to,r["size"],x["object"]["value"],x["stuff"]["value"],x["map"]["value"],{**x,"group":told[to]["group"]},final=ends[to]["end"] or "",conjunto=ends[to]["material"],nome_do_autor=here.get(to,{}).get("home",""),modelos=here.get(to,{}).get("models","")));rows[-1]["_told"]=x
+        x=answers[to];rows.append(_row(to,r["size"],x["object"]["value"],x["stuff"]["value"],x["map"]["value"],{**x,"group":told[to]["group"]},final=ends[to]["end"] or "",conjunto=ends[to]["material"],nome_do_autor=here.get(to,{}).get("home",""),modelos=here.get(to,{}).get("models","")));rows[-1]|={"_told":x,"_name":ends[to]["name"]}
     folders=Counter("/".join(r["caminho"].split("/")[:-1][:7]) for r in rows)
-    return rows,{"game":game,"from":"names, what the package says of its own files, and what a person said before; no picture was looked at, so equal files and sizes in pixels are not known yet","looked_at_pixels":False,"package_says":proof["read"] if proof else None,"measures":kinds.measures(answers.values()),"open_words":kinds.open_words(answers,ends),"folders":[{"pasta":k,"texturas":n} for k,n in folders.most_common(40)],**_together(rows)}
+    return rows,{"game":game,"from":"names, what the package says of its own files, and what a person said before"+(f"; {looked} of {len(rows)} pictures were measured, and what models saw in them counts as the weakest hint" if looked else "; no picture was looked at, so equal files and sizes in pixels are not known yet: texture-vision look"),"looked_at_pixels":looked or False,"vision":vision,"package_says":proof["read"] if proof else None,"measures":kinds.measures(answers.values()),"open_words":kinds.open_words(answers,ends),"folders":[{"pasta":k,"texturas":n} for k,n in folders.most_common(40)],**_together(rows)}
 def _set(root,ident):
     d=sets.load(root,ident)
     with sets.closing(sets._db(root,ident)) as db:v=[dict(r) for r in db.execute("SELECT * FROM files WHERE looked=1 AND problem IS NULL ORDER BY path")]
@@ -228,7 +239,7 @@ def _set(root,ident):
     for g in twice:
         for r in g:r["copias"]=len(g);r["compartilhada"]="entre categorias" if g in across else "na mesma categoria"
     rows=[{**r,"copias":r.get("copias",1),"compartilhada":r.get("compartilhada","")} for r in rows];groups=Counter(r["conjunto"] for r in rows)
-    return rows,{"game":d.get("game"),"from":"names, folders, pixels, equal bytes, and what a person said","looked_at_pixels":True,"measures":kinds.measures({a:{**json.loads(r["told"]).get(a,{}),"value":r[a]} for a in kinds.ASKS} for r in v),"material_sets":{"total":len(groups),"with_several_maps":sum(n>1 for n in groups.values())},"equal_files":{"groups":len(twice),"bytes_twice":sum(g[0]["bytes"]*(len(g)-1) for g in twice),"across_categories":[[r["caminho"] for r in g][:6] for g in across[:20]]}}
+    return rows,{"game":d.get("game"),"from":"names, folders, pixels, equal bytes, and what a person said","looked_at_pixels":True,"measures":kinds.measures({a:{**json.loads(r["told"]).get(a,{}),"value":r[a]} for a in kinds.ASKS}|{"fine":json.loads(r["told"]).get("fine")} for r in v),"material_sets":{"total":len(groups),"with_several_maps":sum(n>1 for n in groups.values())},"equal_files":{"groups":len(twice),"bytes_twice":sum(g[0]["bytes"]*(len(g)-1) for g in twice),"across_categories":[[r["caminho"] for r in g][:6] for g in across[:20]]}}
 def inventory(what,ident=None,*,game=None,find=None,to=None,pick=0,models=True,say=lambda n,of:None):
     """Three answers that do not depend on each other for every texture, and a list for a person where they are not sure."""
     what=Path(what);rows,more=_set(what,ident) if ident else _package(what,game,find,models,say)

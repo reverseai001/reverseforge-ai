@@ -14,14 +14,14 @@ import time
 from collections import Counter,defaultdict
 from contextlib import closing
 from pathlib import Path
-from . import chainner,modpacks,texture_kinds as kinds,texture_sets as sets
+from . import chainner,modpacks,texture_kinds as kinds,texture_sets as sets,texture_vectors
 from .evidence import is_link,load_object
 from .largefiles import MIB
 
 RECORD="amostra.json";TABLE="rotular.csv";WORDS="palavras.txt";PICTURES="texturas";SHEETS="folhas";MOST=1000;LEAST=2;ACROSS=6;DOWN=4;SIDE=240;ENOUGH=30
 OBJECT={"ground":"Chão","sky":"Céu","architecture":"Arquitetura","walls":"Parede","vegetation":"Vegetação","water":"Água","characters":"Personagem","skin":"Pele","clothes":"Roupa","weapons":"Arma","creatures":"Criatura","objects":"Objeto","interface":"Interface","effects":"Efeito","other":"Outro"}
-SAY={"mapa":{**{k:v.split("/")[0] for k,v in chainner.MAP.items()},"subsurface":"Subsurface","mask":"Mascara","other":"Outro"},"material":{**chainner.MATERIAL,"sand":"Areia","earth":"Terra","water":"Água","other":"Outro"},"objeto":OBJECT}
-ASK={"mapa":"map","material":"stuff","objeto":"object"};NO_IDEA="nao sei"
+SAY={"mapa":{**{k:v.split("/")[0] for k,v in chainner.MAP.items()},"subsurface":"Subsurface","mask":"Mascara","other":"Outro"},"material":{**chainner.MATERIAL,"sand":"Areia","earth":"Terra","water":"Água","other":"Outro"},"objeto":OBJECT,"submaterial":chainner.FINE}
+ASK={"mapa":"map","material":"stuff","objeto":"object","submaterial":"fine"};NO_IDEA="nao sei"
 PLAIN=str.maketrans("áàãâéêíóôõúç","aaaaeeiooouc")
 def _plain(t):return " ".join(t.strip().casefold().translate(PLAIN).split())
 READ={col:{_plain(x):k for k,v in t.items() for x in (v,k)} for col,t in SAY.items()}
@@ -55,26 +55,61 @@ def _sheets(folder,rows,to):
             try:im=_read(folder/r["path"])[0].convert("RGB");im.thumbnail((SIDE,SIDE));page.paste(im,(x,y+24))
             except (ValueError,OSError,SyntaxError,NotImplementedError):d.text((x,y+60),"nao abre",fill=(255,210,120),font=font)
         page.save(to/f"folha-{s//each+1:02}.png")
-def draw(package,root,folder,*,game,count=200,seed=1,find=None,authorized,say=lambda text:None):
+def _rows(root,ident,order,stratum_of,before=None):
+    """What is known of the textures of a set, in an order that says nothing."""
+    with closing(sets._db(root,ident)) as db:v=[dict(r) for r in db.execute("SELECT * FROM files WHERE looked=1 ORDER BY path") if r["path"] in stratum_of]
+    v.sort(key=lambda r:hashlib.sha256(f"{order}#{r['path']}".encode()).digest());out=[];short=lambda a:{k:a.get(k) for k in ("value","trust","by")}
+    for i,r in enumerate(v,1):
+        told=json.loads(r["told"] or "{}");seen=json.loads(r["seen"] or "{}").get("pixels") or {};now=_answers(r,told);b=before and before[r["path"]]
+        out.append({"number":i,"path":r["path"],"sha":r["sha"],"stratum":stratum_of[r["path"]],"width":r["width"],"height":r["height"],"form":r["form"],"alpha":bool(r["alpha"]),"gray":bool(r["gray"]),"problem":r["problem"],"vectors":seen.get("vectors"),"alike":seen.get("alike"),"kind":r["kind"],"why":r["why"],
+            "names":{ask:short(b["_told"].get(ask) or {}) for ask in ASK.values()} if b else now,"pixels":now})
+    return out
+def _answers(r,told):return {ask:{**{k:(told.get(ask) or {}).get(k) for k in ("trust","by")},"value":r[ask] if ask in kinds.ASKS else (told.get(ask) or {}).get("value")} for ask in ASK.values()}
+def _with_eyes(d,say=lambda text:None,eye="auto"):
+    """The same textures once more, now with what the models saw. Nothing was learned from these pictures: they are kept out of it."""
+    from . import texture_vision
+    use=texture_vision.chosen(eye,[r["sha"] for r in d["files"] if r["sha"]])
+    if use:say("Models look at them: "+", ".join(use));texture_vision.look_set(Path(d["project"]),d["set"],eye=use)
+    kinds.sort(Path(d["project"]),d["set"],game=d["game"] or "none",look=True if eye=="auto" else use)
+    with closing(sets._db(Path(d["project"]),d["set"])) as db:now={r["path"]:_answers(r,json.loads(r["told"] or "{}")) for r in db.execute("SELECT path,object,map,stuff,told FROM files WHERE looked=1")}
+    for r in d["files"]:r["sight"]=now.get(r["path"],r["pixels"])
+    d["eyes"]=use
+def _write(folder,pictures,d,cols):
+    (folder/RECORD).write_text(json.dumps(d,ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n")
+    with (folder/TABLE).open("x",encoding="utf-8-sig",newline="") as f:
+        w=csv.writer(f,delimiter=";");w.writerow(["numero","folha",*cols,"observacao"])
+        for r in d["files"]:w.writerow([r["number"],f"folha-{(r['number']-1)//(ACROSS*DOWN)+1:02}.png",*[""]*len(cols),""])
+    (folder/WORDS).write_text("Escreva uma destas palavras em cada coluna de rotular.csv. Deixe vazio o que nao quiser responder.\nSe a figura nao permite saber, escreva: "+NO_IDEA+"\n"+("Cada figura representa muitas parecidas: o que voce disser vale como pista para elas.\n" if d["use"]=="learn" else "")+"\n"+"\n".join(f"{c}: "+", ".join(SAY[c].values()) for c in cols)+"\n",encoding="utf-8-sig",newline="\n")
+    _sheets(pictures,d["files"],folder/SHEETS)
+def draw(package,root,folder,*,game,count=200,seed=1,find=None,authorized,only=None,say=lambda text:None):
+    """only: {path: what it stands for}: these textures, for learning (texture_vision.pick). Without it a sample that measures: its pictures are kept out of all learning from then on."""
     if not authorized:raise ValueError("Explicit authorization required")
     if type(count) is not int or not 1<=count<=MOST:raise ValueError(f"Choose 1 to {MOST} textures")
     folder=Path(folder)
     if folder.exists():raise ValueError("Name a new folder")
-    say("What the package says of its textures");rows,more=chainner._package(Path(package),game,find);before={r["caminho"]:r for r in rows};chosen,parts=choose(rows,count,seed);folder.mkdir(parents=True)
-    say(f"{len(chosen)} textures of {len(rows)} are taken out");got=modpacks.take(package,folder/PICTURES,only=set(chosen),authorized=True);ident=sets.add(root,folder/PICTURES,authorized=True)["id"];say("Their pixels are looked at");sets.scan(root,ident,authorized=True);kinds.sort(root,ident,game=game)
-    with closing(sets._db(root,ident)) as db:v=[dict(r) for r in db.execute("SELECT * FROM files ORDER BY path")]
-    v.sort(key=lambda r:hashlib.sha256(f"{seed}#{r['path']}".encode()).digest());out=[];short=lambda a:{k:a.get(k) for k in ("value","trust","by")}
-    for i,r in enumerate(v,1):
-        told=json.loads(r["told"] or "{}");b=before[r["path"]];seen=json.loads(r["seen"] or "{}").get("pixels") or {}
-        out.append({"number":i,"path":r["path"],"stratum":chosen[r["path"]],"width":r["width"],"height":r["height"],"form":r["form"],"alpha":bool(r["alpha"]),"gray":bool(r["gray"]),"problem":r["problem"],"vectors":seen.get("vectors"),"alike":seen.get("alike"),"kind":r["kind"],"why":r["why"],
-            "names":{ask:short({**b["_told"].get(ask,{})}) for ask in kinds.ASKS},"pixels":{ask:short({**told.get(ask,{}),"value":r[ask]}) for ask in kinds.ASKS}})
-    (folder/RECORD).write_text(json.dumps({"schema_version":1,"kind":"texture-sample","made":int(time.time()),"game":game,"project":str(Path(root).resolve()),"set":ident,"seed":seed,"textures":len(rows),"strata":parts,"left_out":got["left_out"],"package_says":more["package_says"],"names_measures":more["measures"],"files":out},ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n")
-    with (folder/TABLE).open("x",encoding="utf-8-sig",newline="") as f:
-        w=csv.writer(f,delimiter=";");w.writerow(["numero","folha",*ASK,"observacao"])
-        for r in out:w.writerow([r["number"],f"folha-{(r['number']-1)//(ACROSS*DOWN)+1:02}.png","","","",""])
-    (folder/WORDS).write_text("Escreva uma destas palavras em cada coluna de rotular.csv. Deixe vazio o que nao quiser responder.\nSe a figura nao permite saber, escreva: "+NO_IDEA+"\n\n"+"\n".join(f"{c}: "+", ".join(t.values()) for c,t in SAY.items())+"\n",encoding="utf-8-sig",newline="\n")
-    _sheets(folder/PICTURES,out,folder/SHEETS)
-    return {"status":"drawn","folder":str(folder.resolve()),"set":ident,"textures":len(rows),"taken":len(out),"bytes":got["bytes"],"parts":len(parts),"parts_not_in_the_sample":sum(not x["taken"] for x in parts.values()),"left_out":got["left_out_examples"],"pixels_against_names":checks(out),"label":str(folder/TABLE),"words":str(folder/WORDS),"then":f"texture-sample score {folder}"}
+    say("What the package says of its textures");rows,more=chainner._package(Path(package),game,find);before={r["caminho"]:r for r in rows};chosen,parts=(only,{}) if only else choose(rows,count,seed);folder.mkdir(parents=True)
+    say(f"{len(chosen)} textures of {len(rows)} are taken out");got=modpacks.take(package,folder/PICTURES,only=set(chosen),authorized=True);ident=sets.add(root,folder/PICTURES,authorized=True)["id"];say("Their pixels are looked at");sets.scan(root,ident,authorized=True);kinds.sort(root,ident,game=game,look=False)
+    out=_rows(root,ident,seed,chosen,before);d={"schema_version":1,"kind":"texture-sample","use":"learn" if only else "measure","made":int(time.time()),"game":game,"project":str(Path(root).resolve()),"set":ident,"seed":seed,"textures":len(rows),"strata":parts,"left_out":got["left_out"],"package_says":more["package_says"],"names_measures":more["measures"],"files":out}
+    if not only:
+        try:texture_vectors.keep_out([r["sha"] for r in out if r["sha"]],"sample "+folder.name);_with_eyes(d,say)
+        except ImportError:pass
+    _write(folder,folder/PICTURES,d,list(ASK))
+    return {"status":"drawn","folder":str(folder.resolve()),"set":ident,"textures":len(rows),"taken":len(out),"bytes":got["bytes"],"parts":len(parts),"parts_not_in_the_sample":sum(not x["taken"] for x in parts.values()),"left_out":got["left_out_examples"],"pixels_against_names":checks(out),"looked":d.get("eyes",[]),"label":str(folder/TABLE),"words":str(folder/WORDS),"then":f"texture-vision teach {folder}" if only else f"texture-sample score {folder}"}
+def of_set(root,ident,folder,only):
+    """The same sheets for textures that already lie in a folder of a project."""
+    folder=Path(folder)
+    if folder.exists():raise ValueError("Name a new folder")
+    s=sets.load(root,ident);folder.mkdir(parents=True);out=_rows(root,ident,1,only);_write(folder,Path(s["folder"]),{"schema_version":1,"kind":"texture-sample","use":"learn","made":int(time.time()),"game":s.get("game"),"project":str(Path(root).resolve()),"set":ident,"seed":1,"textures":len(out),"strata":{},"files":out},list(ASK))
+    return {"status":"drawn","folder":str(folder.resolve()),"set":ident,"taken":len(out),"label":str(folder/TABLE),"words":str(folder/WORDS),"then":f"texture-vision teach {folder}"}
+def teach(d,said):
+    """What the person wrote becomes their corrections: {textures, answers}."""
+    where={r["number"]:r["path"] for r in d["files"] if not r["problem"]};same=defaultdict(list);done=Counter();refused=[]
+    for n,v in said.items():
+        if n in where and (a:={k:x for k,x in v.items() if x!=NO_IDEA}):
+            if "fine" in a and a.setdefault("stuff",kinds.FINE_OF[a["fine"]])!=kinds.FINE_OF[a["fine"]]:refused.append(n);continue
+            same[json.dumps(a,sort_keys=True)].append(where[n])
+    for i,(a,paths) in enumerate(same.items(),1):kinds.correct(Path(d["project"]),d["set"],json.loads(a),paths=paths,again=i==len(same));done["textures"]+=len(paths)
+    return {**done,**({"submaterial_of_another_material":refused} if refused else {})}
 def checks(rows):
     """What can be held against each other without a person: what was said from names alone, and what the pixels show. It is no proof that an answer is right."""
     out={}
@@ -112,9 +147,10 @@ def wilson(k,n,z=1.96):
     if not n:return None
     p=k/n;m=1+z*z/n;c=(p+z*z/2/n)/m;h=z*math.sqrt(p*(1-p)/n+z*z/4/n/n)/m;return [round(100*max(0,c-h),1),round(100*min(1,c+h),1)]
 def _rate(k,n):return {"right":k,"of":n,"percent":round(100*k/n,1) if n else None,"between":wilson(k,n)}
+_NONE={"value":None}  # a sample from before there were finer materials
 def _way(rows,said,way,ask,weight):
     """One question, by one way of looking: what is answered, and what of it is right."""
-    answered=[r for r in rows if r[way][ask]["value"]];seen=[(r,said[r["number"]][ask]) for r in rows if said.get(r["number"],{}).get(ask) not in (None,NO_IDEA)];hit=[(r,l,r[way][ask]["value"]==l) for r,l in seen if r[way][ask]["value"]]
+    answered=[r for r in rows if r[way].get(ask,_NONE)["value"]];seen=[(r,said[r["number"]][ask]) for r in rows if said.get(r["number"],{}).get(ask) not in (None,NO_IDEA)];hit=[(r,l,r[way][ask]["value"]==l) for r,l in seen if r[way].get(ask,_NONE)["value"]]
     w=sum(weight[r["number"]] for r in rows);by=defaultdict(list);src=defaultdict(list);mix=Counter()
     for r,l,ok in hit:
         by[r[way][ask]["trust"]].append(ok);src[(r[way][ask]["by"] or "").split(":")[0]].append(ok)
@@ -122,25 +158,29 @@ def _way(rows,said,way,ask,weight):
     ww=sum(weight[r["number"]] for r,_,_ in hit)
     return {"coverage_percent":round(100*sum(weight[r["number"]] for r in answered)/w,1) if w else None,"unknown_percent":round(100-100*sum(weight[r["number"]] for r in answered)/w,1) if w else None,"labelled":len(seen),"precision":{**_rate(sum(ok for *_,ok in hit),len(hit)),"percent_for_the_whole_package":round(100*sum(weight[r["number"]] for r,_,ok in hit if ok)/ww,1) if ww else None},
         "by_confidence":{k:_rate(sum(v),len(v)) for k,v in sorted(by.items())},"by_source":{k:_rate(sum(v),len(v)) for k,v in sorted(src.items())},"wrong":dict(mix.most_common(12)),"enough":len(hit)>=ENOUGH}
-def score(folder,*,learn=False,authorized=False):
-    """Four things that are never one number: how much is answered, how much of it is right, how sure it said it was, and what stays open. And the one that must be zero: maps that are no color and would go to a model for colors."""
-    folder,d=_load(folder);said=labels(folder,d);rows=[r for r in d["files"] if not r["problem"]];part=Counter(r["stratum"] for r in rows);weight={r["number"]:d["strata"][r["stratum"]]["textures"]/part[r["stratum"]] for r in rows}
+def score(folder,*,learn=False,again=False,eye="auto",authorized=False):
+    """Four things that are never one number: how much is answered, how much of it is right, how sure it said it was, and what stays open. And the one that must be zero: maps that are no color and would go to a model for colors.
+    again: judge the sample anew with what was learned since. Its pictures taught nothing, so the numbers stay honest. eye: only these models, to compare them on the same pictures."""
+    folder,d=_load(folder)
+    if d.get("use")=="learn":raise ValueError("These pictures were chosen for learning, so they cannot measure anything: texture-vision teach")
+    if again:
+        if d.get("taught"):raise ValueError("This sample was learned from (--learn), so it measures nothing any more. Draw a new one with another --seed")
+        _with_eyes(d,eye=eye)
+    said=labels(folder,d);rows=[r for r in d["files"] if not r["problem"]];part=Counter(r["stratum"] for r in rows);weight={r["number"]:d["strata"][r["stratum"]]["textures"]/part[r["stratum"]] for r in rows}
     known=[r for r in rows if said.get(r["number"],{}).get("map") not in (None,NO_IDEA)];is_=lambda r:said[r["number"]]["map"];color=("color","emissive");goes=[r for r in known if r["kind"] in ("color","cutout")];harm=[r["number"] for r in goes if is_(r) not in color];left=[r for r in known if is_(r)=="color" and r["kind"] not in ("color","cutout")]
     out={"kind":"texture-sample-score","game":d["game"],"textures_in_the_package":d["textures"],"in_the_sample":len(rows),"labelled":sum(bool(v) for v in said.values()),"person_could_not_say":{ask:sum(v.get(ask)==NO_IDEA for v in said.values()) for ask in ASK.values()},"parts_of_the_package_not_looked_at":sum(x["textures"] for k,x in d["strata"].items() if not part[k]),
-        **{name:{ask:_way(rows,said,way,ask,weight) for ask in ASK.values()} for name,way in (("names_and_package","names"),("with_pixels","pixels"))},
+        **{name:{ask:_way(rows,said,way,ask,weight) for ask in ASK.values()} for name,way in (("names_and_package","names"),("with_pixels","pixels"),*((("with_models_that_look","sight"),) if rows and "sight" in rows[0] else ()))},
+        "eyes":d.get("eyes",[]),"learned_from":bool(d.get("taught")),
         "safety":{"go_to_a_color_model":len(goes),"and_are_no_color":harm,"between_percent":wilson(len(harm),len(goes)),"colors_that_keep_their_original":len(left)},
         "scope":"Of the textures that were labelled. enough: at least "+str(ENOUGH)+" answers with a label; with fewer the numbers say little. Nothing here says how a texture looks in the game."}
     if learn:
         if not authorized:raise ValueError("Explicit authorization required")
-        done=Counter();where={r["number"]:r["path"] for r in rows};same=defaultdict(list)
-        for n,v in said.items():
-            if n in where and (a:={k:x for k,x in v.items() if x!=NO_IDEA}):same[json.dumps(a,sort_keys=True)].append(where[n])
-        for a,paths in same.items():kinds.correct(Path(d["project"]),d["set"],json.loads(a),paths=paths);done["textures"]+=len(paths)
-        out["learned"]=dict(done);out["scope"]+=" What was learned changes later answers: the numbers above are from before."
+        done=teach(d,said);d["taught"]=True;(folder/RECORD).write_text(json.dumps(d,ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n")
+        out["learned"]=done;out["scope"]+=" What was learned changes later answers: the numbers above are from before, and this sample cannot measure again."
     (folder/"resultado.json").write_text(json.dumps(out,ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n");return out
 def main(args):
     import sys
     if args.action=="draw":
         if args.package is None or args.out is None:raise ValueError("Say the project, the package and a new folder (--out)")
         return draw(args.package,args.what,args.out,game=args.game,count=args.count,seed=args.seed,find=args.find,authorized=args.authorized,say=lambda t:print(t,file=sys.stderr,flush=True))
-    return score(args.what,learn=args.learn,authorized=args.authorized)
+    return score(args.what,learn=args.learn,again=args.again,eye=args.eye,authorized=args.authorized)

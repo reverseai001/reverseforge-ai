@@ -27,7 +27,7 @@ STEPS=("computer","project","take","read","sort","plan","make","check","pack","v
 PLACE="private/pipelines";LOCK="private/pipeline.lock"
 PLAN=("scale","method","format","off","model","tones","normal_model","goal","rules","maps","profile")
 PACKS=("by","custom","maps","only","base","title","version","fomod","partial")
-KEYS={"schema_version","kind","project","title","source","game","plan","corrections","suggestions","scales","device","precision","memory_percent","sample","packs"}
+KEYS={"schema_version","kind","project","title","source","game","plan","corrections","suggestions","scales","device","precision","memory_percent","sample","packs","vision"}
 EXAMPLE={"schema_version":1,"kind":"texture-recipe","project":"C:/ReverseForge/projetos/meu-jogo","title":"Meu jogo",
     "source":{"package":"D:/Jogos/FFXII/FFXII_TZA.vbf","find":["**/map/sav01/**"],"folder":"C:/ReverseForge/texturas/sav01"},
     "game":"ffxii","plan":{"profile":"remaster","maps":"keep"},"scales":[2,4],"device":"gpu","precision":"fp32","memory_percent":80,"sample":False,
@@ -56,6 +56,8 @@ def check(r,at=None):
     from .upscale import refuse_precision
     refuse_precision(r.get("precision","fp32"),r.get("device","cpu"))
     if type(r.get("sample",False)) is not bool or type(r.get("memory_percent",80)) is not int or not 10<=r.get("memory_percent",80)<=95:raise ValueError("sample is true or false, and memory_percent between 10 and 95")
+    v=r.get("vision","auto")
+    if v not in ("auto","none") and (not isinstance(v,list) or not v or not all(isinstance(i,str) for i in v)):raise ValueError("vision: auto (the models that look and are ready), none, or a list of them (texture-vision status)")
     for k in ("corrections","suggestions"):
         v=r.get(k,[])
         if not isinstance(v,list) or len(v)>500:raise ValueError(k+": a list of {where, to}")
@@ -129,13 +131,25 @@ class Run:
         if self.dry and not self._set():return "done",{"why":"the textures would be sorted"}
         i=self._need();new=0
         if self.dry:return "done",{"corrections":len(self.r.get("corrections",[])),"kinds":kinds.overview(self.root,i)["kinds"]}
-        r=kinds.sort(self.root,i,game=self.r.get("game"))
+        use=self.r.get("vision","auto");r=kinds.sort(self.root,i,game=self.r.get("game"),look=use!="none");seen="the recipe asks for none" if use=="none" else None
+        if use!="none":
+            # What names, tables and pixels settled stays; models look only at what may be a color, and only once at each picture.
+            try:from . import texture_vision
+            except ImportError:seen="NumPy is not in this Python"
+            else:
+                try:eyes=texture_vision.chosen(use)
+                except ValueError as e:raise Stop(str(e)) from None
+                if eyes:
+                    try:seen=texture_vision.look_set(self.root,i,eye=eyes,device="cpu" if self.r["device"]=="cpu" else "auto",say=lambda step,done,of:self.say(step="sort",done=done,of=of,what=step))
+                    except ValueError as e:raise Stop("The models that look could not work: "+str(e)+". \"vision\": \"none\" goes on without them") from None
+                    r=kinds.sort(self.root,i,game=self.r.get("game"))
+                else:seen="no model that looks is ready (texture-vision status)"
         if v:=self.r.get("suggestions"):kinds.suggest(self.root,i,{c["where"]["path"]:c["to"] for c in v})
         for c in self.r.get("corrections",[]):
             with sets.closing(sets._db(self.root,i)) as db:rows=[x for x in db.execute("SELECT path,object,map,stuff,told,own_kinds FROM files WHERE looked=1 AND problem IS NULL") if kinds.match(x,c["where"])]
             # What was said already is not said again: every answer counts when habits are learned.
             if todo:=[x["path"] for x in rows if any(json.loads(x["own_kinds"] or "{}").get(a)!=w for a,w in c["to"].items())]:new+=len(todo);kinds.correct(self.root,i,c["to"],paths=todo)
-        r={**r,**kinds.overview(self.root,i)};open_=r["kinds"]["object"].get("unknown",{}).get("files",0);return "done",{"pack":r.get("pack"),"corrected":new,"files":r["files"],"open":open_,"objects":{k:v["files"] for k,v in r["kinds"]["object"].items()},"maps":{k:v["files"] for k,v in r["kinds"]["map"].items()}}
+        r={**r,**kinds.overview(self.root,i)};open_=r["kinds"]["object"].get("unknown",{}).get("files",0);return "done",{"pack":r.get("pack"),"vision":seen,"corrected":new,"files":r["files"],"open":open_,"objects":{k:v["files"] for k,v in r["kinds"]["object"].items()},"maps":{k:v["files"] for k,v in r["kinds"]["map"].items()}}
     def plan(self):
         if self.dry and not self._set():return "done",{"why":"the plan is made when the textures were read"}
         i=self._need();before=sets.load(self.root,i)["plan"]

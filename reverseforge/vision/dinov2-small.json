@@ -1,0 +1,89 @@
+{
+ "version": "dinov2-small@ae1e99fcefd5/224/1",
+ "words": {
+  "stuff": [
+   "earth",
+   "fabric",
+   "leather",
+   "metal",
+   "other",
+   "plant",
+   "sand",
+   "stone",
+   "wood"
+  ],
+  "fine": [
+   "earth/mud",
+   "earth/soil",
+   "fabric/carpet",
+   "fabric/cloth",
+   "metal/corrugated",
+   "metal/painted",
+   "metal/plain",
+   "metal/plates",
+   "metal/rust",
+   "other/paper",
+   "other/plastic",
+   "other/snow",
+   "plant/grass",
+   "plant/leaves",
+   "plant/moss",
+   "stone/asphalt",
+   "stone/brick",
+   "stone/concrete",
+   "stone/gravel",
+   "stone/marble",
+   "stone/paving",
+   "stone/plaster",
+   "stone/rock",
+   "stone/rooftiles",
+   "stone/terrazzo",
+   "stone/tiles",
+   "wood/bark",
+   "wood/grain",
+   "wood/planks",
+   "wood/wicker"
+  ]
+ },
+ "limits": {
+  "stuff": {
+   "stone": [
+    0.5943,
+    0.74
+   ],
+   "plant": [
+    0.178,
+    0.0
+   ]
+  },
+  "fine": {
+   "wood/planks": [
+    0.4268,
+    0.0
+   ],
+   "plant/grass": [
+    0.1141,
+    0.0
+   ],
+   "stone/brick": [
+    0.5203,
+    0.88
+   ],
+   "wood/grain": [
+    0.1718,
+    0.82
+   ]
+  }
+ },
+ "examples": {
+  "from": "ambientCG (ambientcg.com), CC0 1.0",
+  "pictures": 908,
+  "each_seen_as": [
+   "it is",
+   "128 pixels, BC1"
+  ]
+ },
+ "limits_hold_for": "Poly Haven (one part, CC0 1.0) and one part of 0 A.D.; counts only, nothing of those pictures is in here",
+ "made_by": "scripts/bench-vision.py bank",
+ "list": "benchmarks/vision-set.json"
+}
