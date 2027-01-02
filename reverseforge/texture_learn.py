@@ -96,11 +96,18 @@ def own_limit(known,answers,ask="object"):
         best=(float(ok[v].mean()),int(v.sum()))
         if best[0]>=RIGHT:return (like,float(t)),best
     return ((like,apart),None) if best is None else (None,best)
-def spread(known,answers,new,*,rule=RULE["object"],most=MOST_EACH):
-    """(given, in_conflict): {row of new: (answer, likeness, which example)}, and the rows that look the same as two examples with different answers. Only straight from an example, never from something that was itself only spread."""
+def second(rows,answers,new,*,near=5):
+    """What the public examples would say of each row, with no claim that it is right: the word whose closest examples are the most like it."""
+    answers=np.asarray(answers,object);names=sorted(set(answers));at=[np.flatnonzero(answers==n) for n in names];out=[]
+    for i in range(0,len(new),2048):s=new[i:i+2048]@rows.T;out+=[names[j] for j in np.stack([np.sort(s[:,a],1)[:,-near:].mean(1) for a in at],1).argmax(1)]
+    return out
+def spread(known,answers,new,*,rule=RULE["object"],most=MOST_EACH,public=None):
+    """(given, in_conflict): {row of new: (answer, likeness, which example)}, and the rows that look the same as two examples with different answers. Only straight from an example, never from something that was itself only spread.
+    public: (rows, answers) of public examples. What a person did not name yet cannot be a rival of what they named, and cloth became wood where no cloth had been named. So a word goes on only where the public examples point to it too; a word that they do not know needs a picture that looks the SAME."""
     answers=np.asarray(answers,object);names=sorted(set(answers));given={};conflict={}
     if rule is None or not len(known) or not len(new):return given,conflict
     of=[];like,apart=rule
+    there=set(public[1]) if public else ();also=second(*public,new) if public and len(public[0]) else None
     for i in range(0,len(new),2048):
         per,s=_closest(known,answers,names,new[i:i+2048])
         for r in range(len(s)):
@@ -109,6 +116,7 @@ def spread(known,answers,new,*,rule=RULE["object"],most=MOST_EACH):
             if a-b<apart:
                 if b>=SAME:conflict[i+r]=(names[o[0]],names[o[1]],a,b)  # anything less is no conflict, only no answer: others may still know it
                 continue
+            if also is not None and (a<SAME if names[o[0]] not in there else also[i+r]!=names[o[0]]):continue
             of.append((a,i+r,names[o[0]],int(np.where(answers==names[o[0]],s[r],-1).argmax())))
     many={}
     for a,r,n,j in sorted(of,key=lambda x:(-x[0],x[1])):

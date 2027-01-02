@@ -153,6 +153,11 @@ def _able(caps):
     from .upscale import MODELS
     n=TYPES["texture-set"].needs;base={"backend":"lanczos","scale":2,"bc7":0,"device":"cpu","memory_percent":80};rows=[("calculation",{}),("calculation, BC7",{"bc7":1}),*((f"{MODELS[m]['name']} on the {'card' if d=='gpu' else 'processor'}",{"backend":"model","models":[m],"device":d}) for d in ("gpu","cpu") for m in FOUR)]
     return [{"work":name,"ok":not why,**({"why":why} if why else {})} for name,more in rows for why in [jobs.why_not({"mode":"local","engine":caps["engine"],"needs":n({**base,**more},[])},caps,"local")]]
+def _eyes():
+    """Optional models that recognise textures (texture_vision). None of them is no problem: names, tables and pixels answer without."""
+    try:from . import texture_eyes
+    except ImportError:return {"ready":[],"why":"numpy and Pillow are not in this Python"}
+    return {"ready":[x["id"] for x in texture_eyes.listed() if x["ready"]],"lacking":{x["id"]:x["packages_missing"] or ["the model: texture-vision get "+x["id"]] for x in texture_eyes.listed() if not x["ready"]}}
 def diagnose(*,device=None,infer=(),also=()):
     """One structured answer. ready: whether the four models and every DDS format work in the Python of the worker on the device that was asked for."""
     if device not in (None,"gpu","cpu"):raise ValueError("Choose gpu or cpu")
@@ -176,7 +181,7 @@ def diagnose(*,device=None,infer=(),also=()):
     for r in said["models"]:
         if r["ok"] is False:bad("model",r["name"]+": "+(r.get("why") or "its picture is not what it should be"))
     return {"schema_version":1,"kind":"doctor","at":int(time.time()),"engine":caps["engine"],"ready":not problems,"device":device,"python":{"engine":sys.version.split()[0],"worker":caps["python"],"same":Path(python)==Path(needs.engine_python())},"system":{k:caps[k] for k in ("os","arch","cpus","ram_bytes","disk_free_bytes")},"cards":caps["gpus"],"card_check":g,
-            "environments":envs,"formats":said["formats"],"models":models,"tried_models":said["models"],"worker":{"starts":{**caps["worker"],"executable":_short(python)},"takes":_able(caps)},"problems":problems,"repair":repair,
+            "environments":envs,"formats":said["formats"],"models":models,"tried_models":said["models"],"models_that_look":_eyes(),"worker":{"starts":{**caps["worker"],"executable":_short(python)},"takes":_able(caps)},"problems":problems,"repair":repair,
             "scope":"Small pictures made here. It says what works on this computer, and nothing about how a texture looks or about a game."}
 def main(args):
     if args.command=="tools-align":return align(also=args.also or (),approve=args.approve,authorized=args.authorized)

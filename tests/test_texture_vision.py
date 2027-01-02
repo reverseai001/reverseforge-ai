@@ -76,6 +76,11 @@ class Folder(Eyes):
         kinds.correct(self.root,self.ident,{"fine":"rust","object":"walls"},paths=["a/00x.dds"]);x=self.of();self.assertEqual(("metal","alike","rust"),(x["a/05x.dds"]["stuff"]["value"],x["a/05x.dds"]["stuff"]["by"],x["a/05x.dds"]["fine"]["value"]));self.assertEqual("walls",x["a/05x.dds"]["object"]["value"]);self.assertIsNone(x["b/01y.dds"]["stuff"]["value"])
         kinds.correct(self.root,self.ident,{"stuff":"leather"},paths=["a/01x.dds"]);r=kinds.sort(self.root,self.ident)["vision"];self.assertIsNone(self.of()["a/05x.dds"]["stuff"]["value"],"two words for what looks the same: nobody knows");self.assertEqual(4,r["examples_of_the_person"]["stuff"]["in_conflict"])
         with self.assertRaisesRegex(ValueError,"kind of metal"):kinds.correct(self.root,self.ident,{"fine":"rust","stuff":"wood"},paths=["a/00x.dds"])
+    def test_what_the_person_did_not_name_yet_is_not_called_by_the_nearest_word(self):
+        """It happened: no cloth had been named, and cloth became wood."""
+        e=np.eye(8,dtype=np.float32);known=e[:4];words=["wood","stone","metal","plant"];new=eyes.unit(np.stack([e[0]+.9*e[5],e[0]+.9*e[6]]));public=(np.stack([*e[:4],e[5],e[6]]),[*words,"fabric","wood"])
+        self.assertEqual({0,1},set(learn.spread(known,words,new,rule=(.5,.2))[0]));self.assertEqual({1:"wood"},{k:v[0] for k,v in learn.spread(known,words,eyes.unit(new+np.array([0,0,0,0,0,.4,0,0],np.float32)*np.array([[1],[0]],np.float32)),rule=(.5,.2),public=public)[0].items()})
+        self.assertEqual({},learn.spread(known,["skin",*words[1:]],new,rule=(.5,.2),public=public)[0],"a word that the public examples do not know needs the same look")
     def test_a_second_model_that_saw_only_a_few_does_not_hold_the_words_back(self):
         """It happened: the sheet for learning was seen by another model too, which came first and knew nothing else."""
         self.folder({f"a/{i:02}x.dds":self.colored(self.RED,i) for i in range(6)});self.on=["dinov2-small"];vision.look_set(self.root,self.ident);self.on=["dinov2-base","dinov2-small"]

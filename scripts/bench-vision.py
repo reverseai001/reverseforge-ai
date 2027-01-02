@@ -58,15 +58,15 @@ def taught(folder,name,rows,forms=FORMS):
             if c:=[r for r in C if of(r) or r.get("no_surface")]:told=[t for f in forms for t in learn.nearest(K,A,seen(folder,name,f,c))];many.append((learn.limits(told,[of(r) for r in c]*len(forms)),Counter(t[0] for t in told)))
         out[ask]={"rows":K,"answers":A,"limits":learn.strictest(*many),"one_maker":many[0][0],"from":[r["from"]+"/"+r["id"] for r in l]*len(forms)}
     return out
-def few(folder,name,form,rows,ask="object",counts=(30,60,120),seeds=(1,2,3,4,5)):
+def few(folder,name,form,rows,ask="object",counts=(15,30,60,120),seeds=(1,2,3,4,5),public=None):
     """The same with other parts of the pictures each time, and all together."""
     from reverseforge.texture_sample import wilson
-    runs=[_few(folder,name,form,rows,ask,counts,s) for s in seeds];out={k:[r[k] for r in runs] for k in ("to_choose_from","measured_on")}
+    runs=[_few(folder,name,form,rows,ask,counts,s,public) for s in seeds];out={k:[r[k] for r in runs] for k in ("to_choose_from","measured_on")}
     for k in runs[0]:
         if k in out or not all(k in r for r in runs):continue
         v=[r[k] for r in runs];n,a,ok=(sum(x[y] for x in v) for y in ("textures","answered","right"));out[k]={"coverage_percent":round(100*a/n,1),"precision_percent":round(100*ok/a,1) if a else None,"precision_of_each_part":[x["precision_percent"] for x in v],"lead":[x["limit"] for x in v],"in_conflict":sum(x["in_conflict"] for x in v),"if_it_always_answered_percent":round(sum(x["if_it_always_answered_percent"] for x in v)/len(v),1)}
     return out
-def _few(folder,name,form,rows,ask,counts,seed):
+def _few(folder,name,form,rows,ask,counts,seed,public=None):
     """A person names a few pictures of a game; what is said of the others. The others never help to choose, and the pictures that measure are of other names than the ones to choose from."""
     import hashlib
     G=[r for r in rows if r["use"]=="game" and r.get(ask)];of=lambda r:int(hashlib.sha256((str(seed)+re.sub(r"[\d_]+","",r["id"])).encode()).hexdigest()[:8],16)%100<60
@@ -74,7 +74,7 @@ def _few(folder,name,form,rows,ask,counts,seed):
     for n in counts:
         if n>=len(pool):continue
         for how,ids in (("chosen",[i for i,_ in learn.choose(P,n,learn.GROUP)]),("by_chance",rng.permutation(len(pool))[:n].tolist())):
-            a=[pool[i][ask] for i in ids];rule,check=learn.own_limit(P[ids],a,ask);given,conflict=learn.spread(P[ids],a,T,rule=rule);free=learn.spread(P[ids],a,T,rule=(-2,0),most=10**9)[0]
+            a=[pool[i][ask] for i in ids];rule,check=learn.own_limit(P[ids],a,ask);given,conflict=learn.spread(P[ids],a,T,rule=rule,public=public);free=learn.spread(P[ids],a,T,rule=(-2,0),most=10**9)[0]
             out[f"{n} {how}"]={**rate([given[i][0] if i in given else None for i in range(len(test))],truth),"limit":rule and round(rule[1],2),"in_conflict":len(conflict),"if_it_always_answered_percent":round(100*np.mean([free[i][0]==t for i,t in enumerate(truth)]),1)}
     return out
 def tell(folder,names,to):
@@ -92,7 +92,7 @@ def tell(folder,names,to):
                     q[f"{ask} {where}"]={**rate(said,truth),"with_limits_of_one_maker":rate([learn.clear(x,t[ask]["one_maker"]) for x in told],truth),"if_it_always_answered_percent":round(100*np.mean([a[0]==b for a,b in zip(told,truth)]),1),"each":each_(said,truth)}
             v=[r for r in M if r.get("no_surface")];said=[learn.clear(x,t["stuff"]["limits"]) for x in learn.nearest(t["stuff"]["rows"],t["stuff"]["answers"],seen(folder,name,form,v))] if v else []
             q["no_surface"]={"pictures":len(v),"got_a_material":sum(s is not None for s in said),"each":{k:f"{sum(s is not None for s,r in zip(said,v) if r['object']==k)} of {sum(r['object']==k for r in v)}" for k in sorted({r['object'] for r in v})}}
-            if G:q["few_examples object"]=few(folder,name,form,rows);q["few_examples stuff"]=few(folder,name,form,rows,"stuff",(30,60));q["few_examples stuff other_maker"]=few(folder,name,form,[{**r,"use":"game"} for r in rows if r["from"]=="polyhaven"],"stuff",(30,60,120))
+            if G:q["few_examples object"]=few(folder,name,form,rows);q["few_examples stuff"]=few(folder,name,form,rows,"stuff",(15,30,60),public=(t["stuff"]["rows"],t["stuff"]["answers"]));q["few_examples stuff other_maker"]=few(folder,name,form,[{**r,"use":"game"} for r in rows if r["from"]=="polyhaven"],"stuff",(15,30,60,120),public=(t["stuff"]["rows"],t["stuff"]["answers"]))
             if name=="siglip2-base":
                 from reverseforge import texture_eye
                 for where,v in (("other_maker",E),("real_game",[r for r in M if r.get("stuff")]),("no_surface",v)):

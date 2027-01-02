@@ -166,11 +166,11 @@ def sight(shas,use=None):
         if i==WORDS:continue
         # The words of the person go on through the model that saw the most; another one only where that one saw nothing.
         if said is None:said=_words_of_person()
-        ks,K=store.vectors(v,said)
+        ks,K=store.vectors(v,said);second={a:(x[0],[w.rpartition("/")[2] for w in x[1]]) for a,x in (b or {}).items()}  # without public examples nobody can contradict, so a material goes only to what looks the same
         for ask in ASKED:
             have=[j for j,s in enumerate(ks) if ask in said[s]];new=[j for j,s in enumerate(keys) if s not in reached[ask]]
             if not have or not new:continue
-            reached[ask]|={keys[j] for j in new};free=[j for j in new if ask not in said.get(keys[j],{})];A=[said[ks[j]][ask] for j in have];rule,check=learn.own_limit(K[have],A,ask);given,conflict=learn.spread(K[have],A,rows[free],rule=rule)
+            reached[ask]|={keys[j] for j in new};free=[j for j in new if ask not in said.get(keys[j],{})];A=[said[ks[j]][ask] for j in have];rule,check=learn.own_limit(K[have],A,ask);rule=(max(rule[0],learn.SAME),rule[1]) if rule and ask!="object" and ask not in second else rule;given,conflict=learn.spread(K[have],A,rows[free],rule=rule,public=second.get(ask))
             for r,(a,like,_) in given.items():add(keys[free[r]],ask,a,"alike",f"looks like a picture that you named ({like:.2f}, clearly ahead of every other word)")
             # Two words of the person for what looks the same: both are kept, so judge() leaves it open and says why.
             for r,(x,y,p,q) in conflict.items():add(keys[free[r]],ask,x,"alike",f"looks like a picture that you named ({p:.2f})");add(keys[free[r]],ask,y,"alike",f"looks as much like another one that you named ({q:.2f})")
