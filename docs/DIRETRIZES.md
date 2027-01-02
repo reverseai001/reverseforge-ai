@@ -1143,3 +1143,7 @@ Texto integral:
 > A suspeita anterior de execução pela CPU não se confirmou. Registre esses benchmarks reais na documentação.
 > Não priorize TensorRT para o reconhecimento visual neste momento, pois a inferência já está muito rápida. Investigue separadamente os tempos de leitura, decodificação, preparação, inferência e armazenamento.
 > Preserve os caches e resultados. Vamos agora rotular as amostras, medir a precisão e ensinar o classificador antes da produção do primeiro lote real.
+
+**Auditoria dos rótulos, depois da primeira rodada:**
+
+> Realize uma segunda classificação visual independente das 253 texturas. Compare posteriormente com os rótulos produzidos pelo ChatGPT, identifique divergências e justifique as correções. Preserve a separação entre aprendizado e avaliação. Não altere o classificador nem inicie o treinamento até concluirmos essa auditoria.
