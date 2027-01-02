@@ -588,6 +588,10 @@ def clean(batch,*,authorized=False):
         except OSError:pass  # something of somebody else is in it
     whole=all(x.get("taken") for x in d["files"]);d["cleaned"]=int(time.time());_save(p,d);_note(root,d["set"],str(p),state="taken" if whole else "given up");return {**r,"status":"removed"}
 
+KEPT={"unknown":"ninguém sabe que mapa é, e o original fica (texture-kinds correct)","map_kept":"mapa que o plano mantém como no original"}
+def _outside(rest):
+    """What the end of a sequence leaves as it was, in words: nothing may be missing without being named."""
+    return [(KEPT.get(w,f"o original fica ({w})"),n) for w,n in rest["keep_their_original"].items()]+[*rest["not_for_chainner"].items()]+[(f"sem engine aprovada para {m}",n) for m,n in rest["waiting_for_an_engine"].items()]
 STATE="producao.json";EVENTS="producao.jsonl"
 def go(root,ident,*,out=None,batches=None,path=None,hours=12,say=lambda text:None,authorized,**k):
     """Inventory, and then batch after batch: prepare, run, take, clean. Stopped at any moment, the same call goes on: what came back is not made again.
@@ -621,7 +625,7 @@ def go(root,ident,*,out=None,batches=None,path=None,hours=12,say=lambda text:Non
             if waits:b=waits[0];event("resume",batch=Path(b).name);say(f"{Path(b).name}: continua")
             else:
                 try:r=step("prepare",None,lambda:prepare(root,ident,out=out,program_at=path,authorized=True,**k))
-                except Nothing as e:s["state"]="waiting for engines" if e.about["wait"] else "finished";s["rest"]={"ready":e.about["ready"],"waiting_for_an_engine":e.about["wait"],"not_for_chainner":e.about["no"],"keep_their_original":e.about["kept"],"says":str(e)[:1500]};break
+                except Nothing as e:s["state"]="waiting for engines" if e.about["wait"] else "finished";s["rest"]={"ready":e.about["ready"],"waiting_for_an_engine":e.about["wait"],"not_for_chainner":e.about["no"],"keep_their_original":e.about["kept"],"says":str(e)[:1500]};[say(f"fora dos lotes: {n}, {w}") for w,n in _outside(s["rest"])];break
                 b=r["batch"];s["rest"]={"waiting_for_other_batches":r["waiting_for_other_batches"],"waiting_for_an_engine":r.get("waiting_for_an_engine",{})};say(f"{Path(b).name}: {r['files']} texturas, {r['template']}, {r['model'] or 'sem modelo'}, {r['chaiNNer_will_use'] or '-'}")
             p,d=load(b);whole=False;s["in_batch"]=None;touched=stream_hash(p/CHAIN)["sha256"]!=d["chain_sha"];want={r["name"] for r in d["files"]};full=lambda:want<={x.stem for x in (p/OUT).glob("*.png")}
             if touched and not full():raise ValueError(f"The chain of {p.name} was changed. Press Run in the window of chaiNNer, and then start this again: {p/CHAIN}")

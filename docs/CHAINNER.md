@@ -130,6 +130,7 @@ Os tiles são um ponto de partida para 12 GB, **não uma medida da RTX 5070**. `
 - **Parar e continuar:** interrompido em qualquer ponto, o mesmo comando segue do lote aberto. Imagem pela metade é refeita; imagem pronta, não.
 - **Registro**, na pasta dos lotes: `producao.json` (estado, etapa, quantas de quantas, tempos, recusadas, faltantes, erros), `producao.jsonl` (cada acontecimento) e `inventario.csv`.
 - **Falta alguma imagem:** ele tenta mais uma vez. Se ainda faltar, o lote fica como está, os nomes são listados e os próximos lotes seguem. `--retry` tenta de novo mais tarde.
+- **O que fica de fora:** no fim ele diz quantas texturas mantêm o original e por quê, por exemplo porque ninguém sabe que mapa são.
 - **Limpeza:** só depois de um lote completo, e só arquivos que ele gravou e que continuam iguais. Modelos, engines e texturas originais nunca entram.
 - **Ajuste manual:** `--batches 1` para depois de um lote. Ou use `prepare`, abra `chain.chn`, mude o que quiser, aperte Run e chame `go`: ele recebe o que a janela fez. Uma chain alterada não é rodada por ele.
 - Uma janela por vez: a segunda avisa e sai.
