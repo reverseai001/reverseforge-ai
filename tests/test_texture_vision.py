@@ -69,7 +69,7 @@ class Folder(Eyes):
     def test_a_model_never_says_which_map_it_is(self):
         rows=[{**kinds.listed_only("x/thing.dds"),"sha":"s"}];_,a,_=kinds.judge(rows,sight={"s":[("map","color","eye","no"),("stuff","stone","eye","yes")]});self.assertEqual((None,"stone"),(a["x/thing.dds"]["map"]["value"],a["x/thing.dds"]["stuff"]["value"]))
     def test_two_models_that_disagree_leave_it_open(self):
-        s=lambda *v:kinds.decide([kinds._say(a,"likely",b,"") for a,b in v]);self.assertIsNone(s(("stone","eye"),("wood","eye"))["value"]);self.assertEqual("wood",s(("stone","eye"),("wood","reader"))["value"]);self.assertEqual("metal",s(("stone","eye"),("wood","reader"),("metal","alike"))["value"])
+        s=lambda *v:kinds.decide([kinds._say(a,"likely",b,"") for a,b in v]);self.assertIsNone(s(("stone","eye"),("wood","eye"))["value"]);x=s(("stone","eye"),("wood","reader"));self.assertEqual(("stone","wood"),(x["value"],x["suggested"]["value"]));x=s(("wood","reader"));self.assertEqual((None,"wood"),(x["value"],x["suggested"]["value"]),"a model with words only suggests");self.assertEqual("metal",s(("stone","eye"),("wood","reader"),("metal","alike"))["value"])
         for by in ("name","same-word","agent","material","pack:x"):self.assertEqual("glass",s(("stone","eye"),("wood","reader"),("metal","alike"),("glass",by))["value"],by)
     def test_a_word_of_the_person_reaches_what_looks_the_same_and_stops_at_a_conflict(self):
         f={f"a/{i:02}x.dds":self.colored(self.RED,i) for i in range(6)}|{f"b/{i:02}y.dds":self.colored(self.BLUE,20+i) for i in range(6)};self.folder(f);vision.look_set(self.root,self.ident)
@@ -81,6 +81,11 @@ class Folder(Eyes):
         e=np.eye(8,dtype=np.float32);known=e[:4];words=["wood","stone","metal","plant"];new=eyes.unit(np.stack([e[0]+.9*e[5],e[0]+.9*e[6]]));public=(np.stack([*e[:4],e[5],e[6]]),[*words,"fabric","wood"])
         self.assertEqual({0,1},set(learn.spread(known,words,new,rule=(.5,.2))[0]));self.assertEqual({1:"wood"},{k:v[0] for k,v in learn.spread(known,words,eyes.unit(new+np.array([0,0,0,0,0,.4,0,0],np.float32)*np.array([[1],[0]],np.float32)),rule=(.5,.2),public=public)[0].items()})
         self.assertEqual({},learn.spread(known,["skin",*words[1:]],new,rule=(.5,.2),public=public)[0],"a word that the public examples do not know needs the same look")
+    def test_a_model_with_words_suggests_and_decides_nothing(self):
+        self.folder({"a/00x.dds":self.colored(self.RED,1)});sha=sets._db(self.root,self.ident).execute("SELECT sha FROM files").fetchone()[0]
+        with store.opened() as db:store._all(db,lambda d:d.execute("INSERT INTO heard VALUES(?,?,?,0)",(reader.version("qwen3-vl-4b"),sha,json.dumps({"same":{"object":None,"stuff":"wood","fine":None},"said":[]}))))
+        kinds.sort(self.root,self.ident);x=self.of()["a/00x.dds"]["stuff"];self.assertEqual((None,"wood"),(x["value"],x["suggested"]["value"]));r=chainner._set(self.root,self.ident)[0][0];self.assertEqual("Revisar",r["material"]);self.assertIn("sugestão de material: madeira",r["revisar"])
+        said=sample._hints([{"number":1,"sha":sha}],{1:{"stuff":"stone"}})["suggestions_of_a_model_with_words"]["stuff"];self.assertEqual((0,1,False),(said["right"],said["of"],said["enough"]))
     def test_a_second_model_that_saw_only_a_few_does_not_hold_the_words_back(self):
         """It happened: the sheet for learning was seen by another model too, which came first and knew nothing else."""
         self.folder({f"a/{i:02}x.dds":self.colored(self.RED,i) for i in range(6)});self.on=["dinov2-base"];vision.look_set(self.root,self.ident);self.on=["dinov2-small","dinov2-base"]

@@ -103,6 +103,7 @@ $r = rf @("texture-sample","score",$medir,"--again") "11-final.json"
 rf @("chainner","inventory",$Pacote,"--game",$Jogo) "12-inventario.json" | Out-Null
 function linha($nome,$x) { foreach ($a in "map","stuff","object") { $y = $x.$a; Write-Host ("{0,-28} {1,-7} cobertura {2,5}%  precisao {3,5}%  entre {4}  ({5} rotuladas)" -f $nome,$a,$y.coverage_percent,$y.precision.percent,($y.precision.between -join " e "),$y.precision.of) } }
 linha "so nomes e pacote" $r.names_and_package; linha "com pixels" $r.with_pixels; linha "com modelos que olham" $r.with_models_that_look
+if ($q = $r.suggestions_of_a_model_with_words) { foreach ($a in "stuff","object") { if ($q.$a) { Write-Host "Qwen3-VL, so sugestoes  $a  $($q.$a.right) certas de $($q.$a.of)" } } }
 Write-Host "Mapas que iriam por engano para um modelo de cor: $(@($r.safety.and_are_no_color).Count) de $($r.safety.go_to_a_color_model)   (precisa ser 0)"
 Write-Host "Tudo esta em $Saida. Os arquivos .json so tem numeros, menos 2-antes, 5-depois, 6-folhas e 12-inventario, que citam nomes do jogo."
 exit 0

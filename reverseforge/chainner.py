@@ -180,6 +180,8 @@ def _row(path,size,object,stuff,map_,told,**more):
     for a,w in (("object","categoria"),("stuff","material"),("map","mapa")):
         # A model that looked never outweighs a name or a table, but the person is told that it saw something else.
         if x:=(told.get(a) or {}).get("against"):why.append("a visão discorda: "+w if told[a].get("by") and all(s["by"] in kinds._LOOKS for s in x) else w+" em conflito")
+        if value:=(told.get(a) or {}).get("suggested",{}).get("value"):
+            if not told[a].get("value"):why.append(f"sugestão de {w}: "+(MATERIAL.get(value,"Outros").lower() if a=="stuff" else kinds.THEMES[kinds.theme("",value,{})].lower()))
     return {"caminho":path,"bytes":size,"categoria":kinds.THEMES[t],"material":MATERIAL.get(stuff,"Outros" if stuff else "Revisar"),"mapa":MAP.get(map_,"Desconhecido"),"grupo":told.get("group") or "","confianca_categoria":"nenhuma" if t=="nao-identificados" else _level(told["object"]) if object else "média","confianca_material":_level(told.get("stuff") or {}) if stuff else "nenhuma","confianca_mapa":_level(told.get("map") or {}) if map_ in MAP else "nenhuma","revisar":"; ".join(why),"fonte_categoria":(told.get("object") or {}).get("by") or "","fonte_material":(told.get("stuff") or {}).get("by") or "","fonte_mapa":(told.get("map") or {}).get("by") or "","submaterial":FINE.get((told.get("fine") or {}).get("value"),""),"fonte_submaterial":(told.get("fine") or {}).get("by") or "",**more}
 def _count(rows):
     """Numbers, and the folders where a person decides most with one answer."""

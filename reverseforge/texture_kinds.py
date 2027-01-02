@@ -167,9 +167,11 @@ def apart(rows):
             if x[ask]["value"] is None and len(v:=have.get(x["material"],()))==1:x[ask]=_say(next(iter(v)),"likely","same-material","as another map of the material")
     return out
 # Who only looked comes last: first the word of the person for a picture that looks the same, then a model with words, then vectors and their examples.
-_LOOKS={"alike":7,"reader":8,"eye":9}
+_LOOKS={"alike":7,"eye":8}
 def decide(said):
-    """One answer from all that was said, the strongest first. Two equally strong that disagree leave it open."""
+    """One answer from all that was said, the strongest first. Two equally strong that disagree leave it open. What a model with words says (reader) is no answer: on public pictures 62 of 100 of its
+    materials were right, and 44 of 100 of its things (docs/BENCHMARK.md, 51). It is shown as a suggestion, for a person, and what is open stays open."""
+    if hint:=[s for s in said if s["by"]=="reader"]:k=decide([s for s in said if s["by"]!="reader"]);return {**k,"suggested":{a:hint[0][a] for a in ("value","why")}} if k["value"]!=hint[0]["value"] else k
     rank=lambda s:(0 if s["by"]=="person" else 1 if s["by"]=="same-bytes" else 2 if s["trust"]=="sure" else 3 if s["by"].startswith("pack:") else 4 if s["by"] in ("material","same-folder","model","same-picture","agent") else 6 if s["by"]=="same-word" else _LOOKS.get(s["by"],5))
     if not said:return {"value":None,"trust":"unknown","by":None,"why":"nothing says it"}
     top=min(map(rank,said));first=[s for s in said if rank(s)==top];values={s["value"] for s in first};rest=[s for s in said if s["value"]!=first[0]["value"]]

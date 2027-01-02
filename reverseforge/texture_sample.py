@@ -158,6 +158,14 @@ def _way(rows,said,way,ask,weight):
     ww=sum(weight[r["number"]] for r,_,_ in hit)
     return {"coverage_percent":round(100*sum(weight[r["number"]] for r in answered)/w,1) if w else None,"unknown_percent":round(100-100*sum(weight[r["number"]] for r in answered)/w,1) if w else None,"labelled":len(seen),"precision":{**_rate(sum(ok for *_,ok in hit),len(hit)),"percent_for_the_whole_package":round(100*sum(weight[r["number"]] for r,_,ok in hit if ok)/ww,1) if ww else None},
         "by_confidence":{k:_rate(sum(v),len(v)) for k,v in sorted(by.items())},"by_source":{k:_rate(sum(v),len(v)) for k,v in sorted(src.items())},"wrong":dict(mix.most_common(12)),"enough":len(hit)>=ENOUGH}
+def _hints(rows,said):
+    """How right the suggestions of a model with words would have been. They are never answers, so they are in no other number."""
+    from . import texture_ask
+    got=texture_ask.kept({r["sha"] for r in rows if r["sha"]});out={}
+    for ask in ("object","stuff","fine"):
+        v=[(got[r["sha"]][ask][0],said[r["number"]][ask]) for r in rows if ask in got.get(r["sha"],{}) and said.get(r["number"],{}).get(ask) not in (None,NO_IDEA)]
+        if v:out[ask]={**_rate(sum(a==b for a,b in v),len(v)),"wrong":dict(Counter(f"said {a}, is {b}" for a,b in v if a!=b).most_common(8)),"enough":len(v)>=ENOUGH}
+    return {"suggestions_of_a_model_with_words":out} if out else {}
 def score(folder,*,learn=False,again=False,eye="auto",authorized=False):
     """Four things that are never one number: how much is answered, how much of it is right, how sure it said it was, and what stays open. And the one that must be zero: maps that are no color and would go to a model for colors.
     again: judge the sample anew with what was learned since. Its pictures taught nothing, so the numbers stay honest. eye: only these models, to compare them on the same pictures."""
@@ -170,7 +178,7 @@ def score(folder,*,learn=False,again=False,eye="auto",authorized=False):
     known=[r for r in rows if said.get(r["number"],{}).get("map") not in (None,NO_IDEA)];is_=lambda r:said[r["number"]]["map"];color=("color","emissive");goes=[r for r in known if r["kind"] in ("color","cutout")];harm=[r["number"] for r in goes if is_(r) not in color];left=[r for r in known if is_(r)=="color" and r["kind"] not in ("color","cutout")]
     out={"kind":"texture-sample-score","game":d["game"],"textures_in_the_package":d["textures"],"in_the_sample":len(rows),"labelled":sum(bool(v) for v in said.values()),"person_could_not_say":{ask:sum(v.get(ask)==NO_IDEA for v in said.values()) for ask in ASK.values()},"parts_of_the_package_not_looked_at":sum(x["textures"] for k,x in d["strata"].items() if not part[k]),
         **{name:{ask:_way(rows,said,way,ask,weight) for ask in ASK.values()} for name,way in (("names_and_package","names"),("with_pixels","pixels"),*((("with_models_that_look","sight"),) if rows and "sight" in rows[0] else ()))},
-        "eyes":d.get("eyes",[]),"learned_from":bool(d.get("taught")),
+        **_hints(rows,said),"eyes":d.get("eyes",[]),"learned_from":bool(d.get("taught")),
         "safety":{"go_to_a_color_model":len(goes),"and_are_no_color":harm,"between_percent":wilson(len(harm),len(goes)),"colors_that_keep_their_original":len(left)},
         "scope":"Of the textures that were labelled. enough: at least "+str(ENOUGH)+" answers with a label; with fewer the numbers say little. Nothing here says how a texture looks in the game."}
     if learn:
