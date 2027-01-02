@@ -26,6 +26,17 @@ class Values(unittest.TestCase):
                 o,f=self.make(a,k,move=lambda v:v*.9+20);b=np.asarray(o).astype(int);self.assertEqual((40*k,48*k,3),b.shape);self.assertTrue((b[...,0]==b[...,1]).all() and (b[...,1]==b[...,2]).all(),"one value for each pixel stays one")
                 back=b[...,0].reshape(40,k,48,k).mean((1,3));self.assertLess(abs(back-a[...,0]).mean(),1);v=f["values"];self.assertGreater(v["model_alone"],3*f["mean_difference_after_shrinking"],"what the model moved is put back");self.assertGreaterEqual(v["range_after"][0],v["range"][0]);self.assertLessEqual(v["range_after"][1],v["range"][1])
                 self.assertGreater(abs(np.diff(b[...,0],axis=1)).mean(),abs(np.diff(np.asarray(upscale.enlarge(Image.fromarray(a),kind="data",scale=k)[0]).astype(int)[...,0],axis=1)).mean(),"and there is detail that the exact method does not have")
+    def test_a_gray_map_in_blocks_is_still_gray(self):
+        from reverseforge import dds
+        y,x=np.mgrid[:64,:64];g=(120+60*np.sin(x/7)*np.cos(y/5)).astype(np.uint8)
+        with tempfile.TemporaryDirectory() as t:
+            t=Path(t)
+            try:dds.write(Image.fromarray(np.dstack([g]*3)),t/"wall_ao.dds",kind="data",format="bc3",mips=False)
+            except (ImportError,ValueError) as e:self.skipTest(str(e))
+            Image.open(t/"wall_ao.dds").convert("RGB").save(t/"wall_ao.png");a=np.asarray(Image.open(t/"wall_ao.png")).astype(int);n=int((a.max(2)-a.min(2)).max());self.assertTrue(2<n<=4,n)
+            self.assertEqual((True,False),(upscale.suggest(t/"wall_ao.dds")["gray"],upscale.suggest(t/"wall_ao.png")["gray"]),"only blocks explain such a tint");o,_=self.make(a.astype(np.uint8));b=np.asarray(o);self.assertTrue((b[...,0]==b[...,2]).all())
+        a=np.dstack([g,g,g+9]).astype(np.uint8)
+        with self.assertRaisesRegex(ValueError,"different values"):self.make(a)
     def test_alpha_and_flat_maps_stay(self):
         a=np.full((16,16,4),90,np.uint8);a[...,3]=np.arange(16)*15;o,f=self.make(a);b=np.asarray(o);self.assertEqual({90},set(b[...,:3].ravel().tolist()));self.assertTrue(f["values"]["flat"]);self.assertEqual(np.asarray(upscale.enlarge(Image.fromarray(a),kind="data",scale=4)[0])[...,3].tolist(),b[...,3].tolist())
     def test_what_would_be_wrong_is_refused(self):

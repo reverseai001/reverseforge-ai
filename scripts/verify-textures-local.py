@@ -4,6 +4,7 @@
     python scripts/verify-textures-local.py --device cpu --size 64 --authorized      (without a card; slow models take minutes)
 
 --download fetches the models of the list that are missing. Each license is printed first: UltraSharp V2 is for non-commercial use, with credit.
+--folder DIR uses the models that lie in a folder of yours, without copying or downloading them.
 --import FILE takes a model that you already have; one that is not in the list also needs --license.
 Nothing is read from a game and no texture of yours is used. The report says for every point: passed, failed, or not done and why. It proves nothing about a game.
 """
@@ -51,11 +52,12 @@ class Report:
         self.rows.append({"point":name,"state":state,"seconds":round(time.monotonic()-start,2),"facts":facts});print(f"{ {'passed':'OK  ','failed':'FALHOU','not done':'PENDENTE'}[state]} {name}"+(f": {facts if isinstance(facts,str) else facts.get('problem')}" if state!="passed" else ""),flush=True)
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--device",choices=("cpu","gpu"),required=True);p.add_argument("--size",type=int,choices=(64,128,256,512),default=512);p.add_argument("--models",nargs="+",default=list(FOUR));p.add_argument("--download",action="store_true");p.add_argument("--import",dest="bring",type=Path);p.add_argument("--license");p.add_argument("--scale",type=int,choices=(2,4),help="Own scale of the model of --import");p.add_argument("--out",type=Path,default=Path.home()/"ReverseForge"/"validation");p.add_argument("--authorized",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--device",choices=("cpu","gpu"),required=True);p.add_argument("--size",type=int,choices=(64,128,256,512),default=512);p.add_argument("--models",nargs="+",default=list(FOUR));p.add_argument("--download",action="store_true");p.add_argument("--import",dest="bring",type=Path);p.add_argument("--folder",type=Path);p.add_argument("--license");p.add_argument("--scale",type=int,choices=(2,4),help="Own scale of the model of --import");p.add_argument("--out",type=Path,default=Path.home()/"ReverseForge"/"validation");p.add_argument("--authorized",action="store_true");a=p.parse_args()
     if not a.authorized:p.error("Add --authorized")
     from reverseforge import __version__,upscale as u
     os.environ["REVERSEFORGE_MODELS"]=str(u.models_home())
     if a.bring:r=u.bring(a.bring,authorized=True,license=a.license,scale=a.scale);print("modelo importado:",r["id"],"-",r["license"])
+    if a.folder:r=u.folder(a.folder,authorized=True);print("modelos usados na própria pasta:",", ".join(r["files"]) or "nenhum da lista")
     here=u.found()
     for m in u.models()["models"]:
         if m["id"] in a.models:print(f"{m['name']}: {m['license']}, {m['size']/2**20:.0f} MB, {'presente' if m['present'] else 'falta'}")
@@ -145,6 +147,21 @@ def check(t,a,here,rep,out):
             if n.endswith("normal"):q=s[...,:2]/127.5-1;w=o[...,:2]/127.5-1;d=float(abs(q-w).mean());assert d<.03,d;got[n]={**now,"direction_difference":round(d,4)}
             else:d=float(abs(s[...,0]-o[...,0]).mean());loss=float(abs(o[...,0]-np.asarray(pics[n].convert("RGB")).astype(float)[...,0]).mean());assert d<loss+1.5,(n,d,loss);got[n]={**now,"value_difference":round(d,2),"what_the_format_alone_loses":round(loss,2)}
         assert set(got)=={"stone_wall_normal","stone_wall_roughness","stone_wall_metalness","stone_wall_ao","stone_wall_height"},got.keys();return got
+    def values():
+        """Maps of one value with each model, as a person can ask for it: held to the values of the original, or refused. Normal maps and packed channels are never in it."""
+        v=[m for m in a.models if m in here]
+        if not v or not torch_:return "not done","nenhum dos quatro modelos está pronto"
+        got={};sets.settle(root,i,profile="remaster");sets.settle(root,i,maps="ai",scale=2,off=["color","cutout"])
+        try:
+            for m in v:
+                sets.plan_rule(root,i,{"map":["roughness","ao","height","metallic"]},{"models":[m]});g=sets.plan(root,i,ai=True)["groups"];assert g and {x["class"] for x in g}=={"data"} and {x["model"] for x in g}=={m},g;r=go();one=got.setdefault(m,{})
+                for x in runs.results(root,r["jobs"][0]):
+                    n=Path(x["path"]).stem
+                    if x.get("problem"):assert "original stays" in x["problem"],x["problem"];one[n]="refused: the original stays";continue
+                    p=root/"runs/jobs"/r["jobs"][0]/"out/files"/x["to"][0];s=np.asarray(_read(p)[0].convert("RGB")).astype(float).reshape(a.size,2,a.size,2,3).mean((1,3))[...,0];o=np.asarray(was_[n].convert("RGB")).astype(float)[...,0];d=float(abs(s-o).mean());lost=float(abs(o-np.asarray(pics[n].convert("RGB")).astype(float)[...,0]).mean());assert d<2+lost+1.5,(m,n,d,lost);one[n]={"value_difference":round(d,2),"seconds":round(x["seconds"],3)}
+                assert one,"no map was tried"
+        finally:sets.plan_rule(root,i,{"map":["roughness","ao","height","metallic"]},None);sets.settle(root,i,off=[],maps="keep")
+        return got
     def resume():
         f=t/"many";f.mkdir();r=np.random.default_rng(1);side=256
         for n in range(24):Image.fromarray(r.integers(0,255,(side,side,3),np.uint8)).save(f/f"part{n:02d}_roughness.png")
@@ -179,6 +196,6 @@ def check(t,a,here,rep,out):
     def untouched():
         assert {p.name:sha(p) for p in src.iterdir()}==first;return {"files":len(first),"sha256":first}
     for n,f in (("1. Finalidade de cada mapa, sem a classe genérica data",fault_1),("2. Seis mapas em um só material",fault_2),("Finalidade, material e conteúdo separados",three),("3. Plano padrão sem x4plus",fault_3),("4. Os quatro modelos no mesmo fluxo; Normal V3 à parte",fault_4),("Sem modelo: original preservado e aviso",silent),("Perfil próprio, com regra por material",own_profile),
-        *((f"{m} em {k}x",lambda m=m,k=k:model(m,k)) for m in a.models for k in (2,4)),("Normais e dados por cálculo, só quando pedido",exact),("Lote parado e continuado",resume),("Pacotes ZIP, manifesto e conflitos",packs),("Exclusão dos resultados antigos",clean),("5. Comparação sem Lanczos",eyes),("SHA-256 dos originais",untouched)):rep.point(n,f)
+        *((f"{m} em {k}x",lambda m=m,k=k:model(m,k)) for m in a.models for k in (2,4)),("Normais e dados por cálculo, só quando pedido",exact),("Mapas de valores com IA, em teste e presos ao original",values),("Lote parado e continuado",resume),("Pacotes ZIP, manifesto e conflitos",packs),("Exclusão dos resultados antigos",clean),("5. Comparação sem Lanczos",eyes),("SHA-256 dos originais",untouched)):rep.point(n,f)
 
 if __name__=="__main__":raise SystemExit(main())

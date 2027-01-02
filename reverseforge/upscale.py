@@ -271,7 +271,7 @@ def suggest(path,mark=False):
     else:
         kind=named[0];why="by name"
         if kind=="color" and meta["transparent_pixels"] and float(((a[:,3]<=8)|(a[:,3]>=247)).mean())>0.98:kind="cutout";why="by name; alpha is almost only on or off"
-    return {"class":kind,"reason":why,"width":image.width,"height":image.height,"alpha":meta["transparent_pixels"],"gray":int(spread)<=2,**({"mark":texture_same.mark(image)} if mark else {})}
+    return {"class":kind,"reason":why,"width":image.width,"height":image.height,"alpha":meta["transparent_pixels"],"gray":int(spread)<=(GRAY if meta["format"]=="DDS" else 2),**({"mark":texture_same.mark(image)} if mark else {})}
 
 def classify(folder,*,authorized):
     """Every texture of a folder: its class, which says how it is made, and three answers that do not depend on each other: what it shows, which map it is and what it is made of. Maps of one material stand together."""
@@ -392,6 +392,7 @@ def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=No
     if model or kind=="cutout":facts["defects"]=defects.look(a,out,kind)
     return Image.fromarray(out),facts
 
+GRAY=4  # blocks keep green finer than red and blue, so a gray map has a slight tint after BC1 or BC3: at most 4 in 406 maps of Poly Haven, while the least colored of 99 color textures there has 8
 MOST_DRIFT=2.0  # of 255, after the steps below. In 27 measured cases (three models, maps of Poly Haven) the worst was 1.3, and the exact method without them 0.4 to 4.9
 def _values(rgb,model,limit,edges,parts,tick):
     """An experiment that a person asked for: one value for each pixel (roughness, occlusion, height, metalness) through a model made for colors.
@@ -399,7 +400,7 @@ def _values(rgb,model,limit,edges,parts,tick):
     import numpy as np
     from PIL import Image,ImageFilter
     k=model.scale;spread=int((rgb.max(2).astype(int)-rgb.min(2)).max())
-    if spread>2:raise ValueError("The channels of this map hold different values. A model for pictures would mix them, so the original stays")
+    if spread>GRAY:raise ValueError("The channels of this map hold different values. A model for pictures would mix them, so the original stays")
     plane=rgb[...,1];low,high=int(plane.min()),int(plane.max());h,w=plane.shape
     if low==high:return np.full((h*k,w*k,3),low,np.uint8),{"mean_difference_after_shrinking":0.0,"values":{"flat":True}}
     small=lambda x:_shrink(x[...,None].astype(np.float32),k)[...,0];b=2;around=Image.fromarray(tiles.extend(plane[...,None],b,b,edges)[...,0]);least,most=(np.repeat(np.repeat(np.asarray(around.filter(f(2*b+1)))[b:b+h,b:b+w],k,0),k,1) for f in (ImageFilter.MinFilter,ImageFilter.MaxFilter))
