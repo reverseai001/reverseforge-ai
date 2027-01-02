@@ -754,7 +754,13 @@
       "status": "done",
       "owner": "claude",
       "target": "2.9",
-      "note": "Plan G1. BC1, BC3, BC4, BC5, BC7. etcpak, or pinned texconv on Windows. No game tested."
+      "note": "BC1/3/4/5/7 via etcpak or optional texconv. Owner saw one BC3 texture at a new size in FFXII (texture-game-validation). On 2027-01-01 GPT independently checked 6 BC3/DXT5 files: 512x512 with 10 levels and 1024x1024 with 11 levels, exact payload lengths and decoded level 0. Other formats and game coverage remain separate.",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "independent_tool",
+        "real_part"
+      ]
     },
     {
       "id": "texture-jobs",
@@ -805,7 +811,7 @@
       "status": "done",
       "owner": "claude",
       "target": "2.9",
-      "note": "Real on the owner's RTX 5070: x2plus and x4plus, fp16, recovery and a whole job (2026-12-28); a texture of FINAL FANTASY XII with x2plus 7.22 s and x4plus 10.85 s; PBRify V4 1.03 s at 2x and 1.20 s at 4x with about 3,310 MiB, and SPAN V4 0.11 s and 0.27 s with about 470 MiB, files checked by GPT (2027-01-01). UltraSharp V2 and RealisticRescaler were not run there yet. A GPU in the cloud is gpu-remote.",
+      "note": "RTX 5070: x2plus and x4plus, fp16, recovery and a whole job (2026-12-28); a texture of FINAL FANTASY XII with CUDA and Spandrel; external smoke test 16 of 16 models; native PBRify V4 1.03 and 1.20 s with 3,310 MiB, SPAN V4 0.11 and 0.27 s with 470 MiB at 2x and 4x, files checked by GPT (2027-01-01). UltraSharp V2 and RealisticRescaler were not run through the native flow there yet. A GPU in the cloud is gpu-remote.",
       "evidence": [
         "implemented",
         "own_files",
@@ -826,7 +832,7 @@
       "status": "todo",
       "owner": null,
       "target": "later",
-      "note": "Plans M5, G5 and C3. Uses the existing multipart ZIP and the shared transfer code. Never publishes by itself."
+      "note": "Existing multipart ZIP infrastructure. Modular texture packs have their own task (texture-packs): categories, 2x and 4x variants, manifest, hashes, conflicts, dependencies and the way out are implemented there. Never publishes by itself; a release needs its own consent."
     },
     {
       "id": "artifact-manifest",
@@ -1505,13 +1511,14 @@
         "texture-classes",
         "texture-quality"
       ],
-      "status": "review",
+      "status": "done",
       "owner": "claude",
       "target": "engine",
-      "note": "Fidelity and likeness are two scores (looks.py), and no method is called the best. Every model of the list and two exact methods on public CC0 materials that none of them was trained on, stored as BC1, 256 colors or raw and back as BC7 with mipmaps (BENCHMARK 38). What the original itself shows is no fault of a method. Open: textures of a real game, and the eyes of people.",
-      "proof": "partial",
+      "note": "BENCHMARK 38/39: public materials, fidelity and likeness separately. Owner 2027-01-01: 13 AI color models x 4 materials (56 results including baseline, 0 failures); normal and scalar-map tests; subjective choices recorded in TESTES_REAIS 6p checkpoint. Real FFXII sample comparisons were visually similar. Representative comparison completed; no universal winner or automated routing validation.",
+      "proof": "validated",
       "evidence": [
         "implemented",
+        "own_files",
         "public_files"
       ]
     },
@@ -2787,7 +2794,12 @@
       "status": "review",
       "owner": "claude",
       "target": "4.9",
-      "note": "Issue 72. Page Texturas IA, Usar uma pasta inteira. Read in the Python of the jobs, one row for each file, goes on after a stop. Certain, likely and unknown are kept apart; unknown ones are settled as a group. The plan never gives data to a model and says when the model is missing. Tested with computed pictures; no folder of a real game yet."
+      "note": "Issue 72: scan, certainty, group review, plan and resumable indexing. Owner's Windows sample (2027-01-01): six maps indexed, database intact, hashes equal. The three faults it showed (four maps collapsed to data, six material IDs, x4plus as default) are corrected since 7ce1f33 with regression tests. Open: a real mixed folder on the owner's computer, through the Studio.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
     },
     {
       "id": "texture-batch",
@@ -2801,7 +2813,7 @@
       "status": "review",
       "owner": "claude",
       "target": "4.9",
-      "note": "Issue 72. Job type texture-set. A sample of each group, times measured here as a range, then only what is missing. One step for each texture, go on inside a texture with the model, one failure does not stop the others, a full disk stops the job. The device is chosen and never exchanged. Real model on a CPU in the hosted run; the card of the owner passed with single textures and one job (texture-gpu). Open: a real batch of a game's folder.",
+      "note": "Resumable job for each texture, memory and disk limits, the chosen device is never exchanged. Owner: native DAT and SPAN single runs on the card and the six-file scan passed (2027-01-01); that is no batch. Routing and grouping, which blocked a mass run, are corrected (7ce1f33). Open: a real mixed folder on the card with a stop and its continuation (TESTES_REAIS 6s).",
       "evidence": [
         "implemented",
         "own_files",
@@ -3902,11 +3914,12 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "purpose.py: the material answers; format, pixels and names are weighed hints. texture-learn keeps habits of names. 2,810 public textures of nine projects, each judged with the others: right treatment 75% to 82%, 99% when it answers (BENCHMARK 22). A small classifier was worse than the rules. No commercial game.",
+      "note": "BENCHMARK 22: 2,810 public textures, right treatment 75% to 82%, 99% when it answers. Owner's sample: broad classes 6 of 6. The map, the material and the content are three answers with confidence since 7ce1f33 (texture-kinds). Open: a commercial or mixed folder.",
       "accept": "Measured on public textures whose material says the answer, with their names hidden.",
       "proof": "partial",
       "evidence": [
         "implemented",
+        "own_files",
         "public_files"
       ]
     },
@@ -3922,7 +3935,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "The method is chosen for each texture by kind, scale, form, family and wish (texture-advice, graphics-plan --goal), and says if that is confirmed here, inferred from public textures or a hypothesis. Exact methods for data. Two Real-ESRGAN models and Lanczos ran on one texture of FINAL FANTASY XII on the RTX 5070; the difference after making it small again does not tell how good a remaster looks. Open: a judged comparison on real textures.",
+      "note": "Advice uses kind, scale, form, family, goal and confidence. Owner judged 13 color models on four materials, and normal and scalar maps, by eye (TESTES_REAIS, checkpoint 6p). Those choices stand above every number. Plans name their models, keep the original where none is here, and take neither Lanczos nor Real-ESRGAN by themselves (7ce1f33). Open: the owner's look at the result of the whole flow.",
       "accept": "A repeatable benchmark for each kind, channels and alpha kept, defects named, and what worked best remembered.",
       "proof": "partial",
       "evidence": [
@@ -3999,11 +4012,113 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "texture_models.json, command texture-models: 22 models with architecture, scale, license, training data as the maker states it, and SHA-256. The four that the owner puts first stand on top, and a model from the person's own disk joins with the license that they name (--import). Weights are loaded as data only, after the person agrees. Every model works in jobs, plans and packages. Open: run all four on the owner's card.",
+      "note": "Catalog of 22 models with source, license, hash and architecture; the four that the owner puts first on top, and own models with --import. Owner's external lab ran 16 of 16 models on the RTX 5070 with PyTorch and Spandrel (HDcube Compact later): do not repeat it. Native flow on that card: PBRify V4 and SPAN V4 at 2x and 4x. Open: UltraSharp V2 and RealisticRescaler through the native flow there.",
       "proof": "partial",
       "evidence": [
         "implemented",
+        "own_files",
         "public_files"
+      ]
+    },
+    {
+      "id": "texture-native-pbrify-local",
+      "title": "Windows CUDA: native PBRify DAT and SPAN 2x/4x",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-gpu",
+        "texture-dds"
+      ],
+      "status": "done",
+      "owner": "gpt",
+      "target": "engine",
+      "note": "Owner archive 2027-01-01 (TESTES_REAIS 6p checkpoint): 4/4 method runs CUDA, native engine 5.2.0, verified DDS and originals. DAT 1.03/1.20 s, SPAN 0.11/0.27 s; reserved 3310/470 MiB. Synthetic stone only, not a game or batch.",
+      "proof": "validated",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "independent_tool"
+      ],
+      "accept": "Both models run natively on RTX 5070 at each scale, report CUDA, valid BC3 mip chain and unchanged source."
+    },
+    {
+      "id": "texture-preview-local",
+      "title": "Standalone native 3D comparison opens on owner Windows",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-native-pbrify-local"
+      ],
+      "status": "done",
+      "owner": "gpt",
+      "target": "engine",
+      "note": "Owner screenshot shows 2x page with all three methods, lighting and normal controls. Both HTML files present in archive. Scope standalone; not full Studio or every interactive control.",
+      "proof": "validated",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ],
+      "accept": "Native trial creates both offline pages and the owner opens the comparison on Windows."
+    },
+    {
+      "id": "texture-folder-local-scan",
+      "title": "Windows texture folder inventory and broad-class scan",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-classes"
+      ],
+      "status": "done",
+      "owner": "gpt",
+      "target": "engine",
+      "note": "Six original 256x256 maps: color 1, normal 1, data 4; looked=1, no row problems, partial=false, SQLite integrity ok, six SHA-256 match manifest. Name-only except normal. Does not validate semantic/material grouping or batch.",
+      "proof": "validated",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "independent_tool"
+      ],
+      "accept": "All six maps indexed with correct broad class, no scan error, intact DB and original hashes."
+    },
+    {
+      "id": "texture-profile-local",
+      "title": "Owner-selected local texture models and explicit 2x/4x profile",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-model-benchmark",
+        "texture-native-pbrify-local"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "The four models run in one flow; a model that is missing is told and never replaced; own weights with their license; 2x says that it is 4x reduced; Normal V3 is apart (7ce1f33, e7d199d). Real weights on a processor: 15 of 15 points for each of the four (28a9b1f). Open: the same on the owner's RTX 5070 (TESTES_REAIS 6s), which runs now.",
+      "proof": "partial",
+      "accept": "Explicit profiles work for all four priority models locally; missing model is reported without substitution; 2x/4x receipts and manual override verified.",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files"
+      ]
+    },
+    {
+      "id": "texture-semantic-groups",
+      "title": "Separate semantic role, material and content category; group sibling maps",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-folder-local-scan",
+        "texture-model-benchmark"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Map, material and content are three answers with confidence, sibling maps share one ID, an open answer stays open, and a correction is kept (7ce1f33, texture-kinds). Naming rules of engines were researched first (PESQUISA_TEXTURAS). 600 made materials grouped as they belong. Open: a mixed folder of a game and the owner's eye.",
+      "proof": "partial",
+      "accept": "One mixed authorized/original set produces correct role, material and content groups with confidence, shared sibling IDs and no forced guesses; user can correct and retain decisions.",
+      "evidence": [
+        "implemented",
+        "own_files"
       ]
     },
     {
@@ -4017,7 +4132,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "texture_maps.py, commands texture-map and normal-convention. The green of a normal map is read from its pixels: 191 of 200 public maps said, 2 against the word of their maker (BENCHMARK 39). Normal, roughness and height from a color are made by PBRify models, measured against real maps, and are never put into a game by themselves. Order of channels for an engine only where its own pages say it.",
+      "note": "BENCHMARK 39: 191/200 maps identified green direction; PBRify generated normal/roughness/height as guesses. Owner external normal-map and scalar-map tests recorded (TESTES_REAIS 6p checkpoint); Normal V3 is a 1x generator, not a normal upscaler. Native texture-map, actual engine conventions and visual/physical validity remain open.",
       "proof": "partial",
       "evidence": [
         "implemented",
@@ -4035,7 +4150,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "preview3d.html, command texture-trial, and Ver em 3D in the Studio. One file without network: wall, ball or cube, normal map in both conventions, roughness. Checked in a real browser in the hosted run. Open: the owner's look at it on Windows.",
+      "note": "preview3d.html / texture-trial: Windows browser opened owner 2x comparison; native 2x/4x HTML generated, DDS decoded. Hosted browser test remains. Local standalone preview milestone done; full Studio Ver em 3D, history, interaction and batch integration on owner Windows remain open.",
       "proof": "partial",
       "evidence": [
         "implemented",

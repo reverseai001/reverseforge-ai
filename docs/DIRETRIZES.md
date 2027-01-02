@@ -616,3 +616,84 @@ Guardado palavra por palavra; só a marcação das listas mudou. Vale como diret
 >
 > Criar testes de regressão para os problemas encontrados e fornecer um comando PowerShell único para a próxima validação local.
 > Manter o trabalho na branch de desenvolvimento. Não publicar release nem realizar merge na main automaticamente.
+
+# Pedido do dono de 02/01/2027: texturas de ponta a ponta no Studio
+
+> Continue o desenvolvimento a partir do checkpoint 28a9b1f. O GPT conferiu os testes hospedados no GitHub e confirmou a aprovação do motor, upscale e Studio no Linux e Windows. Enquanto você trabalha, realizaremos a validação integrada dos quatro modelos na RTX 5070.
+> 1. Finalizar a integração com o ReverseForge Studio
+> Priorize disponibilizar pela interface gráfica as funcionalidades existentes no motor, sem exigir PowerShell para operações comuns:
+>
+> * Seleção entre os quatro modelos principais.
+> * Escolha de resolução 2x ou 4x.
+> * Criação, edição, exclusão e seleção de perfis.
+> * Regras por objeto, material, tipo de mapa e textura individual.
+> * Classificação automática e correção manual.
+> * Comparação visual 2D e 3D.
+> * Processamento em lote, progresso, pausa e retomada.
+> * Geração de pacotes ZIP modulares e identificação de conflitos.
+> * Limpeza seletiva de resultados antigos, temporários e caches, com indicação do espaço recuperável.
+>
+> Reutilize as funções já existentes no motor, evitando duplicação de lógica.
+> 2. Incorporar minhas avaliações anteriores
+> Não utilizar uma classificação global baseada exclusivamente em PSNR, SSIM ou MAE. Minha avaliação visual nos benchmarks anteriores foi:
+> Texturas de cor:
+>
+> * Pedra: PBRify Upscaler V4, seguido de UltraSharp V2.
+> * Madeira: PBRify Upscaler V4, seguido de UltraSharp V2.
+> * Tecido: UltraSharp V2.
+> * Metal: PBRify Upscaler V4 como resultado preferido; UltraSharp V2 como alternativa fiel; RealisticRescaler como alternativa criativa.
+> * PBRify SPAN V4 como alternativa rápida e leve.
+>
+> Mapas escalares:
+>
+> * Madeira roughness, AO e height: UltraSharp V2.
+> * Pedra AO: UltraSharp V2, seguido de PBRify V4.
+> * Pedra height: PBRify V4, seguido de SPAN V4.
+> * Tecido roughness: nenhum resultado satisfatório.
+> * Tecido AO e height: PBRify V4.
+> * Metal roughness e height: UltraSharp V2.
+> * Metal AO e metalness: PBRify V4.
+> * Metalness sintético: UltraSharp V2, seguido de SPAN V4.
+> * Roughness sintético: PBRify V4.
+>
+> Registre essas avaliações como preferências visuais do proprietário, não como medições quantitativas inventadas.
+> Implemente perfis editáveis com essas preferências iniciais, permitindo alterações posteriores e sem tratar os resultados como universais para todos os jogos.
+> 3. Mapas PBR
+> Permita experimentalmente o uso explícito dos modelos selecionados em roughness, AO, height e metalness, com visualização comparativa e controles de segurança.
+> Preserve os canais, valores físicos, máscaras, espaço de cor e convenções dos mapas normais. Não aplique modelos de cor indiscriminadamente a mapas vetoriais ou canais empacotados.
+> Não gere mapas normais automaticamente a partir da cor como padrão. Os testes anteriores demonstraram limitações.
+> Não utilizar Lanczos como método padrão de remasterização. Manter o original quando não existir uma alternativa de IA adequada e avisar o usuário.
+> 4. Organização modular
+> Implemente na interface a organização e exportação independente por categoria:
+>
+> * Chão e terreno.
+> * Arquitetura.
+> * Céu e nuvens.
+> * Vegetação.
+> * Personagens, pele e cabelo.
+> * Roupas, armas e equipamentos.
+> * Interface e efeitos.
+> * Albedo, normal, roughness, AO, height e metalness.
+>
+> Permitir variantes 2x e 4x, exportação completa ou seletiva, com manifestos, dependências, conflitos e compatibilidade com gerenciadores de mods.
+> 5. Eficiência e armazenamento
+> Reutilizar os quatro arquivos de modelos que já estão instalados. Permitir indicar uma ou mais pastas existentes, sem downloads ou duplicação desnecessária dos pesos.
+> Não instalar classificadores adicionais pesados nem novos modelos de upscale sem minha autorização.
+> Não extrair ou reconstruir arquivos grandes quando uma operação seletiva e arquivos soltos forem suficientes.
+> 6. Documentação e roadmap
+> Consolidar o PR #79 com o roadmap atual, resolvendo conflitos e preservando as evidências anteriores.
+> Diferenciar claramente:
+>
+> * Benchmark isolado de modelos na RTX 5070.
+> * Validação integrada pelo ReverseForge.
+> * Testes automatizados.
+> * Validação visual.
+> * Validação dentro do jogo.
+>
+> Já validamos diretamente diversos modelos na RTX 5070 usando PyTorch e Spandrel. Não confundir isso com a validação pelo novo fluxo integrado, que estamos realizando agora.
+> Não marcar novamente como pendentes os benchmarks já concluídos. Registrar apenas as novas integrações que ainda exigem validação.
+> 7. Critérios de conclusão
+> Execute testes automatizados e testes reais da interface, utilizando materiais originais de teste e os modelos já disponíveis.
+> Em caso de falha, investigue a causa em vez de simplesmente flexibilizar os critérios de aprovação.
+> Não expanda para outras engines ou áreas não relacionadas enquanto a parte de texturas não estiver funcional de ponta a ponta no Studio.
+> Mantenha o desenvolvimento na branch atual, sem publicar release ou mesclar na main. Ao terminar, apresente commits, testes, funcionalidades efetivamente integradas e o que ainda depende da minha validação local.

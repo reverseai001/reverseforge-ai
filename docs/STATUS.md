@@ -1044,3 +1044,9 @@ Referência: [issue #78](https://github.com/reverseai001/reverseforge-ai/issues/
 - **De um pedido a um pacote conferido** (`6e09311`): 13 passos, cada um feito por uma parte real do motor, por comando, por tarefa ou no Studio (Texturas IA, **Pacote de jogo**), testado na janela com um pacote nosso. Só texturas maiores, por enquanto. [MODIFICACAO.md](MODIFICACAO.md). **Nenhum jogo mostrou o resultado.**
 - **Memória do motor** (`4e0acba`) e o que ela poupa a um agente (`1a0dc6b`). [MEMORIA.md](MEMORIA.md), [TOKENS.md](TOKENS.md).
 - **Pacote de passagem** (`e1fe603`): uma etapa feita por uma pessoa em outro computador, conferida na volta. [JOBS.md](JOBS.md).
+
+## 5.2.0 — checkpoint local de texturas, 01/01/2027 (review GPT)
+- Validado em Windows/RTX 5070: 4/4 inferências nativas PBRify DAT/SPAN em 2x/4x, 6 DDS BC3 com cadeias completas, 6 originais com hashes iguais, inventário amplo 6/6 e prévia 3D independente aberta pelo dono.
+- Benchmark representativo e escolhas visuais concluídos; não repetir. Evidência e tabela de preferências: [TESTES_REAIS, checkpoint 6p](TESTES_REAIS.md#checkpoint-6p--01012027-rtx-5070-modelos-preferidos-e-classificação).
+- Em aberto **naquele dia** (o agrupamento, os papéis escalares, o `x4plus` e os dois modelos foram corrigidos de `7ce1f33` a `28a9b1f`): agrupamento de mapas irmãos (seis IDs para um material), papéis escalares colapsados em data, plano padrão x4plus, UltraSharp V2 opt-in local, RealisticRescaler nativo Windows, lote e exportação modular. O Studio completo, jogo e FPS não foram validados por este ZIP.
+- Roadmap: benchmark encerrado; marcos locais de CUDA, prévia e scan encerrados separadamente; classificação avançada, política de modelos e fluxo completo continuam abertos. Próximo: corrigir `texture-semantic-groups` e `texture-profile-local` antes de executar lote. Nenhum release ou merge na main.

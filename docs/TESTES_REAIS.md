@@ -514,6 +514,51 @@ $py = "$HOME\ReverseForge\venv-texturas\Scripts\python.exe"
 **Não passa se** faltar memória sem uma explicação, ou uma imagem sair com outra cor, com emendas ou virada.
 **Para desfazer:** apague `C:\teste-3d`. Nada no jogo muda.
 
+
+### Checkpoint 6p — 01/01/2027: RTX 5070, modelos preferidos e classificação
+
+**Não repetir** os benchmarks já concluídos. Evidência local do dono, conferida pelo GPT: `integration-20270101-190001.zip` (SHA-256 `07eb36514cf03f3612c758f8b97c4c50e1d040b2cf86b86c9a99e878f1295f15`); não anexar imagens, modelos, caminhos do usuário nem o ZIP ao repositório. Motor 5.2.0, branch de desenvolvimento; a versão exata do commit da execução não consta no recibo.
+
+| Prova local | Resultado | Limite |
+| --- | --- | --- |
+| Inferência nativa DAT e SPAN V4 em 2x/4x | 4/4 via CUDA na RTX 5070 | Uma pedra procedural de 256×256; não é lote de jogo |
+| DDS BC3/DXT5 | 6/6 cabeçalhos, tamanho total por blocos e nível 0 conferidos com leitor independente; 512²/10 níveis e 1024²/11 níveis | Não comprova outros formatos nem reintegração |
+| Originais | 6/6 tamanhos e SHA-256 conferidos com manifesto | Sem modificação |
+| Prévia 3D | HTML 2x e 4x presentes; captura do dono mostra 2x aberto em navegador Windows | Não comprova todos os controles nem o Studio inteiro |
+| Inventário em lote | Seis arquivos vistos, sem erro, partial=false, SQLite íntegro | Classificação ampla; sem processamento em lote |
+
+| Modelo | 2x (s) | 4x (s) | VRAM reservada (MiB) | Defeitos apontados |
+| --- | ---: | ---: | ---: | --- |
+| PBRify V4 DAT | 1,03 | 1,20 | 3310 | halo; detalhe inventado |
+| PBRify SPAN V4 | 0,11 | 0,27 | 470 | nenhum detectado |
+
+O relatório mede fidelidade após reduzir e ampliar de novo e aparência, não qualidade universal. O DAT exagerou nesta pedra sintética; não invalida a preferência visual em materiais reais. Os pesos 4x rendem saída 2x por redução; não afirmar que são pesos nativos 2x.
+
+**Histórico do laboratório externo (dono, 01/01):** 16/16 modelos no smoke test da GPU, depois HDcube Compact baixado e hash conferido separadamente; 13 modelos de cor × 4 materiais Poly Haven e quatro referências de interpolação = 56 resultados, 0 falhas. Normais: três materiais e pedra em execução separada, fonte da pedra preservada apesar de 43 pixels com Z negativo (34 abaixo de -0,02); normal RG0/BC1/BC7 não superou as bases no erro angular médio dos casos mostrados. Normal V3 é gerador 1x, não super-resolução. Mapas escalares PBR: primeiro download da pedra sofreu timeout, depois o dono avaliou AO/height de pedra. Não confundir esse laboratório externo com integração nativa. As escolhas do dono são preferências visuais, não uma prova de precisão física.
+
+| Material / mapa | Preferência | Alternativa / observação |
+| --- | --- | --- |
+| Pedra, madeira, metal / albedo | PBRify V4 DAT | UltraSharp V2; no metal é mais parecido com a referência |
+| Tecido / albedo | UltraSharp V2 | único satisfatório |
+| Metal / reconstrução criativa | RealisticRescaler | adicionou detalhe bem-vindo, não fidelidade |
+| Madeira / roughness, AO | UltraSharp V2 | — |
+| Madeira / height | UltraSharp V2 | PBRify V4 |
+| Pedra / AO | UltraSharp V2 | PBRify V4 |
+| Pedra / height | PBRify V4 | SPAN V4 |
+| Tecido / roughness | nenhum satisfatório | pendente |
+| Tecido / AO | PBRify V4 | ainda faltou informação |
+| Tecido / height | PBRify V4 | UltraSharp V2 |
+| Metal / roughness | UltraSharp V2 | — |
+| Metal / AO | PBRify V4 | UltraSharp V2 |
+| Metal / metalness | PBRify V4 | — |
+| Metal / height | UltraSharp V2 | PBRify V4 |
+| Sintético / metalness | UltraSharp V2 | SPAN V4 |
+| Sintético / roughness | PBRify V4 | — |
+
+**Bugs comprovados, corrigidos depois deste checkpoint (`7ce1f33` a `28a9b1f`, com testes de regressão):** banco do lote guarda albedo=color, normal=normal, roughness/AO/height/metallic=data; apenas normal tem concordância nome/pixels. Os seis mapas de um único material têm seis IDs de material. Plano persistido usa scale=2, method=best, model=x4plus; no código, dados não recebem modelo e o plano pode escolher método clássico. O perfil pedido pelo dono deve ser explícito (DAT, UltraSharp V2, SPAN, RealisticRescaler, 2x/4x); sem fallback silencioso para Lanczos ou Real-ESRGAN, sem download de modelos descartados. UltraSharp local opt-in ainda falta; RealisticRescaler já consta no catálogo, mas falta teste nativo no Windows. Mapas escalares, normais e canais empacotados precisam de guardas, revisão e métricas adequadas; geração de normal pela cor é inferência.
+
+**Próxima ação naquele dia, já feita no código:** tarefas `texture-profile-local` e `texture-semantic-groups`; separar finalidade do mapa, material e categoria de conteúdo, agrupar mapas irmãos, aceitar correções e confiança, pesquisar regras de outros mods/engines, escolher IA por material/finalidade e objetivo com override. Só depois testar lote pequeno, retomada, mipmaps e ZIPs independentes por categoria/escala, com manifesto de conflitos e dependências. Não repetir testes concluídos nem extrair um VBF inteiro para esta prova. A validação em jogo e FPS permanece em `texture-game-validation`; a textura solta BC3 já vista anteriormente não prova um VBF regravado.
+
 ## 6q. Um caso inteiro no FFXII, com arquivos soltos (branch `claude/advanced-engine-a`, sem instalador ainda)
 Você já viu o jogo aceitar texturas trocadas por fora do pacote. Aqui o motor faz o caminho todo e entrega **só os arquivos mudados**; o VBF não é copiado nem regravado. **Antes:** um carregador de arquivos soltos no jogo, como o [External File Loader](https://www.nexusmods.com/finalfantasy12/mods/170).
 1. No PowerShell, na pasta do ReverseForge, trocando o caminho:
