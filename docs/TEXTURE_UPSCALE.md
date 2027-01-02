@@ -19,6 +19,12 @@ rf texture-models --import "C:\models\my-model.pth" --license "..." --name "My m
 ```
 Each file has a pinned SHA-256, and another file is refused. A model that you bring is copied to your own models folder and goes nowhere else: it is in no ZIP, no repository and no download. If the list knows its bytes, its license is known too; otherwise you name it. `REVERSEFORGE_MODELS` changes the folder.
 
+**Models that you already have** are used where they lie, without a copy and without a download. Known files are found by their bytes, whatever their names are:
+```bash
+rf texture-models --folder "D:\models" --authorized                 # again for a second folder; --no-folder takes one off the list and its files stay
+rf texture-models --import "D:\models\my.pth" --stay --license "..." --name "My model" --scale 4 --authorized
+```
+
 | Model | License | Own scale |
 | --- | --- | --- |
 | UltraSharp V2 | CC-BY-NC-SA-4.0: **not for commercial use** | 4x |
@@ -42,10 +48,10 @@ Use the job for many files: it can be cancelled and continued, and with a store 
 | `color` | model or Lanczos; alpha on its own with Lanczos | alpha as an independent value |
 | `cutout` | the same, after filling invisible pixels | covered area at alpha 128; no dark borders around holes |
 | `normal`, `normal-xy` | vectors, bicubic, unit length again; or a model made for normal maps, if you ask for it | directions; `normal-xy` leaves blue as a separate value |
-| `data` | bicubic for each channel | independence of packed masks |
+| `data` | bicubic for each channel; or a model for a map with one value, if a rule names it (below) | independence of packed masks |
 | `ui` | Lanczos | |
 
-A model is only taken for what it was made for: one for colors is refused for normal maps, and no model is taken for data, because it would invent wrong values. `texture-classify` gives a class only if name and pixels agree; you decide the rest.
+A model is only taken for what it was made for: one for colors is refused for normal maps. No model touches a packed map, because its channels mean different things. A map with one value for each pixel can be tried with a model, as an experiment that you ask for. `texture-classify` gives a class only if name and pixels agree; you decide the rest.
 
 | Parameter | Values |
 | --- | --- |
@@ -80,6 +86,8 @@ A new folder gets the profile `remaster`. Colors go to the first model of the pr
 | `no_ai` | PyTorch or every model is missing |
 | `no_model` | none of the models that the plan names is here |
 | `map_kept` | a map that no model was made for |
+| `map_unnamed` | `--maps ai`, and no rule names a model for this kind of map |
+| `map_packed` | `--maps ai`, and the texture has several channels, or nobody knows which map it is |
 | `kept_original`, `left_out` | you said so |
 
 **2x from a 4x model:** all four calculate 4x. For 2x the engine reduces that by the mean of 2 x 2 pixels, and the plan says it: `native_scale` is 4, `scale` is 2, and `by` tells it in words. So 2x needs the same memory as 4x and nearly the same time.
@@ -99,7 +107,19 @@ $rf texture-versions $P                                            # every resul
 $rf file-remove $P --texture J-.../files/... --authorized          # one result; the original and the others stay
 $rf texture-set status $P T-...                                    # what is ready, failed or missing, and the time as a range
 ```
-The page Texturas IA does the same, and there you settle what was not recognized, change the plan, compare and copy the results. Results keep the relative places of the textures. The plan file in `inputs/texture-plans/` names only a folder that you chose; the job refuses another one, and a texture that changed since the plan.
+The page Texturas IA of the Studio does all of this without a command: **Usar uma pasta inteira**. There you also settle what was not recognized, change the plan, compare and copy the results. Results keep the relative places of the textures. The plan file in `inputs/texture-plans/` names only a folder that you chose; the job refuses another one, and a texture that changed since the plan.
+
+## Maps of values with a model: an experiment
+`--maps ai` lets a model near roughness, AO, height and metalness. Three things have to be true: a rule names a model for that kind of map, the map is known, and it has one channel. Without `--maps ai`, only a rule for one single texture (`path`) does it. The profile `remaster` already has such rules from the eyes of the owner of this project; other rules are yours.
+```bash
+$rf texture-set settle $P T-... --maps ai
+$rf texture-set run $P T-... --compare --subject values --models pbrify-v4 ultrasharp-v2 --device gpu --authorized   # side by side first
+```
+- The result is **held to the original**: the model adds only what is finer than a pixel of the map. The mean of the new pixels is pulled back to the old pixel, and no new pixel leaves the range that the map has around it. What still differs by more than 2 of 255 on the average is refused, and the original stays.
+- The receipt says it under `values`: the range before and after, and the mean difference after shrinking. It says nothing about the physics: whether the surface shines as it should is seen only in a light.
+- A gray map from BC1 or BC3 has channels that differ by up to 4. That is the compression and counts as gray; more is a packed map.
+- Normal maps are apart. They keep the original, or are enlarged by vectors with `--maps exact`, or take a model made for normals with `--normal-model`. No plan makes a normal map from a color.
+- Measured: [BENCHMARK.md](BENCHMARK.md), section 43.
 
 ## Your own profiles
 ```bash
@@ -113,6 +133,7 @@ $rf texture-set settle $P T-... --profile remaster
 - `--where` takes content (`object`), material (`stuff`), purpose (`map`, also `albedo`, `diffuse`, `metalness`), `group` and `path`.
 - The order of `--models` is yours. The first one that is here is used, and **no other model takes the place** when none of them is.
 - What your eyes said stands above every measurement: no number changes a profile.
+- `copy remaster --name "My game"` makes one of your own, and the one of the engine stays as it is. In the Studio: **Perfis e regras**.
 - A folder keeps a copy of the profile. A later change reaches it only when you settle it again.
 
 ## Is the result better?

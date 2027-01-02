@@ -515,6 +515,15 @@ $py = "$HOME\ReverseForge\venv-texturas\Scripts\python.exe"
 **Para desfazer:** apague `C:\teste-3d`. Nada no jogo muda.
 
 
+### Texturas: o que cada validação prova
+| Validação | Estado | O que falta |
+| --- | --- | --- |
+| **Benchmark isolado dos modelos na RTX 5070** | Concluído pelo dono: 16 de 16 modelos, 56 resultados de cor, normais e mapas de valores. Não repetir | Nada |
+| **Validação integrada pelo ReverseForge** | PBRify V4 e SPAN V4, 2x e 4x, pelo motor na RTX 5070 | UltraSharp V2 e RealisticRescaler pelo motor (6s) e o fluxo todo pelo Studio (6t) |
+| **Testes automatizados** | Motor e janela, Linux e Windows do GitHub, com imagens nossas. Os modelos reais rodaram só no processador; nos testes da janela a lista de modelos é preenchida pelo teste | Nada que dependa do dono |
+| **Validação visual** | Preferências do dono na tabela abaixo: gosto, não medida | Mapas de valores presos pelo motor, e o tecido em roughness, que ficou sem modelo |
+| **Validação dentro do jogo** | Uma textura BC3 solta vista no FFXII | Pacotes ZIP feitos pelo motor, outros tipos de mapa, a volta e o FPS (6q, 6r) |
+
 ### Checkpoint 6p — 01/01/2027: RTX 5070, modelos preferidos e classificação
 
 **Não repetir** os benchmarks já concluídos. Evidência local do dono, conferida pelo GPT: `integration-20270101-190001.zip` (SHA-256 `07eb36514cf03f3612c758f8b97c4c50e1d040b2cf86b86c9a99e878f1295f15`); não anexar imagens, modelos, caminhos do usuário nem o ZIP ao repositório. Motor 5.2.0, branch de desenvolvimento; a versão exata do commit da execução não consta no recibo.
@@ -610,10 +619,28 @@ git fetch origin claude/advanced-engine-a; git switch claude/advanced-engine-a; 
 2. Ele diz `OK`, `FALHOU` ou `PENDENTE` em cada ponto: as cinco falhas, os quatro modelos em 2x e 4x, DDS, normais e dados, parada e continuação, ZIPs, exclusão e SHA-256. Termina com o caminho de um ZIP.
 3. Abra `compare\preview.html`, dentro da pasta de mesmo nome do ZIP, e diga qual resultado prefere com os nomes escondidos.
 
+   **Com os modelos que você já tem**, troque `--download` por `--folder "C:\pasta\dos\modelos"`: nada é baixado nem copiado.
+
 **Mande** o ZIP inteiro: só tem imagens feitas pelo script, os números e o nome da placa.
 **Passa se** a última linha for `TEXTURES_LOCAL_OK` com 0 pendentes.
 **Não passa se** houver `FALHOU`, ou `PENDENTE` em um dos quatro modelos.
 **Para desfazer:** apague a pasta `ReverseForge\validation` do seu usuário.
+
+## 6t. Texturas de ponta a ponta no Studio (branch `claude/advanced-engine-a`)
+Faça depois da 6s. Use uma **cópia** de 10 a 30 texturas suas, com cor, normal e mapas de valores. Nenhum PowerShell é preciso.
+1. Instale o Studio desta branch: artefato **studio-installer-windows** da [execução 53228555589](https://github.com/reverseai001/reverseforge-ai/actions/runs/53228555589), disponível até 09/01/2027. Confira o código como na etapa 2; deve ser `52c46424b7cd0121771e061ce3dc506ef6122fdd947657ce7f40dd4348e2629d`.
+2. **Texturas IA**, **Usar uma pasta inteira**: escolha a cópia. Em **Modelos**, indique a pasta dos quatro modelos. Eles devem aparecer como presentes, sem download.
+3. **Objetos, materiais e mapas:** classifique e corrija uma textura errada. Classifique de novo: a correção deve ficar.
+4. **Perfis e regras:** copie o perfil, mude a ordem de um material, salve e use na pasta. Feche e abra o Studio: tudo deve continuar lá.
+5. Marque duas ou três texturas, **Testar modelos**, com os quatro. Compare em 2D e em **Ver em 3D**. Em um resultado de que gostou, use **Só neste material**.
+6. **Fazer tudo** em 2x. Pause no meio, feche o Studio, abra e continue. Depois faça também em 4x.
+7. Em **Normais e dados**, escolha a IA em teste, mapa por mapa. Roughness, AO, height e metalness devem dizer que é um teste; um mapa empacotado deve ficar no original, com o motivo.
+8. **Criar pacotes** por categoria, em 2x e 4x. **Conferir ZIPs** deve dizer que 2x e 4x são alternativas. **Liberar espaço** deve mostrar o tamanho antes e deixar os originais e o plano.
+
+**Mande** o que falhou, com a tela, e o pacote do **Diagnóstico**. Diga quais modelos preferiu. **Não mande** texturas de jogos.
+**Passa se** as oito etapas terminarem na RTX 5070 e os originais ficarem iguais.
+**Não passa se** um modelo que falta for trocado por outro, uma parada perder o que já estava pronto, ou algo for apagado sem estar na lista.
+**Para desfazer:** exclua o projeto de teste no Studio. Os modelos ficam onde estavam.
 
 ## 6o. O especialista guiado no Skyrim (branch `claude/advanced-engine-a`, sem instalador ainda)
 **Antes:** a 6n feita, e o Skyrim instalado pela Steam. O motor não escreve na pasta do jogo: quem copia é você.

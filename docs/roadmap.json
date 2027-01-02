@@ -2813,7 +2813,7 @@
       "status": "review",
       "owner": "claude",
       "target": "4.9",
-      "note": "Resumable job for each texture, memory and disk limits, the chosen device is never exchanged. Owner: native DAT and SPAN single runs on the card and the six-file scan passed (2027-01-01); that is no batch. Routing and grouping, which blocked a mass run, are corrected (7ce1f33). Open: a real mixed folder on the card with a stop and its continuation (TESTES_REAIS 6s).",
+      "note": "Resumable job for each texture, memory and disk limits, the chosen device is never exchanged. Owner: native DAT and SPAN single runs on the card and the six-file scan passed (2027-01-01); that is no batch. Routing and grouping, which blocked a mass run, are corrected (7ce1f33). Open: a real mixed folder on the card with a stop and its continuation (TESTES_REAIS 6s, and 6t in the Studio).",
       "evidence": [
         "implemented",
         "own_files",
@@ -4092,7 +4092,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "The four models run in one flow; a model that is missing is told and never replaced; own weights with their license; 2x says that it is 4x reduced; Normal V3 is apart (7ce1f33, e7d199d). Real weights on a processor: 15 of 15 points for each of the four (28a9b1f). Open: the same on the owner's RTX 5070 (TESTES_REAIS 6s), which runs now.",
+      "note": "The four models run in one flow; a model that is missing is told and never replaced; own weights with their license; 2x says that it is 4x reduced; Normal V3 is apart (7ce1f33, e7d199d). Real weights on a processor: 15 of 15 points for each of the four (28a9b1f). In the Studio: models in folders of the person, without a copy; profiles; tests of chosen textures (880bcb3). Open: the same on the owner's RTX 5070 (TESTES_REAIS 6s, 6t).",
       "proof": "partial",
       "accept": "Explicit profiles work for all four priority models locally; missing model is reported without substitution; 2x/4x receipts and manual override verified.",
       "evidence": [
@@ -4113,7 +4113,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Map, material and content are three answers with confidence, sibling maps share one ID, an open answer stays open, and a correction is kept (7ce1f33, texture-kinds). Naming rules of engines were researched first (PESQUISA_TEXTURAS). 600 made materials grouped as they belong. Open: a mixed folder of a game and the owner's eye.",
+      "note": "Map, material and content are three answers with confidence, sibling maps share one ID, an open answer stays open, and a correction is kept (7ce1f33, texture-kinds). Naming rules of engines were researched first (PESQUISA_TEXTURAS). 600 made materials grouped as they belong. Seen and corrected in the Studio (880bcb3). Open: a mixed folder of a game and the owner's eye.",
       "proof": "partial",
       "accept": "One mixed authorized/original set produces correct role, material and content groups with confidence, shared sibling IDs and no forced guesses; user can correct and retain decisions.",
       "evidence": [
@@ -4168,7 +4168,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Purpose, material and content are three answers that do not depend on each other; roughness, metalness, AO and height stay apart, and the maps of one material stand together (texture_names.py). Seven knowledge packs: FFXII, Skyrim, REDengine, RE Engine, Hedgehog 2, Source 2, Unreal. Same bytes, or the same picture in another size, keep their answer (BENCHMARK 42); a folder of the same game gives a hint. Agents suggest by the MCP tool textures. Open: a commercial game, screens.",
+      "note": "Purpose, material and content are three answers that do not depend on each other; each map of values stays apart, and the maps of one material stand together (texture_names.py). Seven knowledge packs: FFXII, Skyrim, REDengine, RE Engine, Hedgehog 2, Source 2, Unreal. Same bytes, or the same picture in another size, keep their answer (BENCHMARK 42); a folder of the same game gives a hint. Agents suggest by the MCP tool textures. Screens in the Studio (880bcb3). Open: a commercial game.",
       "proof": "partial",
       "evidence": [
         "implemented",
@@ -4205,11 +4205,32 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "Rules in the plan of a folder, and profiles that a person edits and that hold for every new folder (texture-profile): an order of models, rules by content, material and purpose, goal, notes. A model that is not here is never exchanged. Open: the owner's notes of the FFXII lab as rules, and a screen for rules in the Studio.",
+      "note": "Rules in the plan of a folder, and profiles that a person edits and that hold for every new folder (texture-profile): an order of models, rules by content, material and purpose, goal, notes. A model that is not here is never exchanged. The Studio edits both, also for one folder, and a choice in a comparison becomes a rule (880bcb3). The owner's views are in it as preferences, not measurements. Open: the owner's eye in the Studio (6t).",
       "proof": "partial",
       "evidence": [
         "implemented",
         "own_files"
+      ]
+    },
+    {
+      "id": "texture-values-ai",
+      "title": "Roughness, AO, height and metalness with a model, held to the values of the map",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "texture-rules",
+        "texture-maps"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Only with maps ai and a rule that names the map. Packed maps are refused, and so is a result whose mean moved by more than 2 of 255. Four real models on nine public maps: at most 1.31 of 255, nearer to the true map than the calculation in 4 to 6 of 9 (BENCHMARK 43). An experiment, never on by itself. Open: the owner's eye on lit surfaces and the card (TESTES_REAIS 6s, 6t).",
+      "accept": "The owner compares the held maps in 3D on the RTX 5070, and every channel and range is as in the original.",
+      "proof": "partial",
+      "evidence": [
+        "implemented",
+        "own_files",
+        "public_files"
       ]
     },
     {
@@ -4239,7 +4260,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "texture-set clean: comparisons, results that the plan does not use now, and results that lie in a finished ZIP, which is checked first. A list with a code, then only that list. Originals are never in it. Open: a button in the Studio.",
+      "note": "texture-set clean: comparisons, results that the plan does not use now, and results that lie in a finished ZIP, which is checked first. A list with a code, then only that list. Originals are never in it. Also the other size, stopped work and 3D pages; the Studio shows the space first (880bcb3). Open: the owner's own folder (6t).",
       "accept": "A person frees space and every original, the plan and the finished packs are as before.",
       "proof": "partial",
       "evidence": [
@@ -4261,7 +4282,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "modpacks.py. A VBF and a Skyrim-like folder of our own from the package to a game for tests and back, also with the real UltraSharpV2. Open: a commercial game that shows one (TESTES_REAIS 6r).",
+      "note": "modpacks.py. A VBF and a Skyrim-like folder of our own from the package to a game for tests and back, also with the real UltraSharpV2. By category, by kind of map, 2x and 4x, and their check are in the Studio (880bcb3). Open: a commercial game that shows one (TESTES_REAIS 6r).",
       "proof": "partial",
       "evidence": [
         "implemented",

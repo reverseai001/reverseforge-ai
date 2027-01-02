@@ -1,10 +1,19 @@
 # Texturas: separar, ampliar por categoria e fazer mods
 
-Do pacote do jogo até ZIPs que se instalam um a um. Tudo por comando, e o motor funciona sem o Studio. O pacote do jogo só é lido.
+Do pacote do jogo até ZIPs que se instalam um a um. Pelo Studio ou por comando; o motor funciona sem o Studio. O pacote do jogo só é lido.
 
 **Estado:** testado do começo ao fim com um VBF e uma pasta do tipo Skyrim feitos por nós, com instalação e volta reais em um jogo de teste. **Nenhum jogo comercial abriu um destes pacotes ainda** ([TESTES_REAIS.md](TESTES_REAIS.md), 6r).
 
-## O caminho, no FINAL FANTASY XII
+## Pelo Studio
+**Texturas IA**, **Usar uma pasta inteira**. Os quatro passos ficam na mesma página:
+1. **Conferir:** o que cada textura é. **Objetos, materiais e mapas** classifica de novo, mostra a certeza e corrige várias de uma vez. Uma correção vale também para os mesmos bytes em outra pasta.
+2. **Plano:** perfil, objetivo, escala, modelo, normais e dados. **Perfis e regras** cria, copia, muda e exclui; **Regra só desta pasta** não mexe no perfil; **Modelos** usa pastas suas sem copiar.
+3. **Fazer:** tudo, uma amostra ou **Testar modelos** em texturas escolhidas; pausa e continuação; comparação lado a lado e **Ver em 3D**. Gostou de um modelo? **Só neste material** vira uma regra.
+4. **Levar para o jogo:** copiar arquivos soltos, **Criar pacotes**, **Conferir ZIPs** e **Liberar espaço**.
+
+Por comando fica só o que é raro: tirar texturas de um pacote do jogo (`take`), pacotes com lista sua (`--custom`) e o modelo que olha (`sort --look`).
+
+## O caminho por comando, no FINAL FANTASY XII
 ```powershell
 $rf texture-packs take "D:\...\FFXII_TZA.vbf" --out C:\ff12\tex --find "**/c1004/**" --authorized   # só o Vaan, em .dds
 $rf texture-set add C:\projeto C:\ff12\tex --authorized                                          # dá um ID, T-...
@@ -64,12 +73,15 @@ Para valer em toda pasta nova, guarde a regra em um perfil ([TEXTURE_UPSCALE.md]
 | `fast` | O mais barato que ainda ganha com folga |
 | `creative` | O que mais cria detalhe, também o que não existia |
 
-O Lanczos é só o controle das medidas (`--control`). Sem um modelo do plano no computador, a textura de cor **fica no original** e o plano diz isso. Normais, dados e interface ficam no original até você pedir `--maps exact`, que os amplia por cálculo.
+O Lanczos é só o controle das medidas (`--control`). Sem um modelo do plano no computador, a textura de cor **fica no original** e o plano diz isso. Normais, dados e interface ficam no original até você pedir `--maps exact`, que os amplia por cálculo, ou `--maps ai`, que experimenta um modelo nos mapas de um só canal ([TEXTURE_UPSCALE.md](TEXTURE_UPSCALE.md#maps-of-values-with-a-model-an-experiment)).
 
 ## Os mods
 | Opção | Resultado |
 | --- | --- |
-| `--by object`, `map`, `stuff`, `group` | Um ZIP por categoria |
+| `--by category` | Chão e terreno; arquitetura; céu e nuvens; vegetação; personagens, pele e cabelo; roupas, armas e equipamentos; interface e efeitos |
+| `--by object`, `map`, `stuff`, `group` | Um ZIP por resposta |
+| `--maps normal roughness` | Só estes mapas |
+| `--only ID` | Só estes pacotes, com os IDs que `plan` mostra |
 | `--by all` ou `scale` | Um ZIP completo |
 | `--scales 2 4` | 2x e 4x como alternativas, que dizem isso uma da outra |
 | `--custom lista.json` | Pacotes seus: `[{"title": "Mundo", "parts": [{"where": {"object": ["ground", "sky"]}, "scale": 2}]}]` |

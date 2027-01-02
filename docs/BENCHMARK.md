@@ -1426,3 +1426,19 @@ O mesmo jogo público da seção 36 (`Chuchocoronel/Origami-Siege`, 5.0, MIT), n
 - Comparar 30 mil imagens leva 6 segundos na VM.
 - Serve de dica para objeto e material. Nada é apagado nem deixado de fora por ser cópia. Os mesmos bytes já eram achados pelo hash, e só são ampliados uma vez.
 - **Limite:** cópias recortadas, giradas ou com outra cor não são achadas. Nenhuma textura é de um jogo.
+
+## 43. Mapas de valores com um modelo feito para cores
+Roughness, AO, height e metalness não têm um modelo próprio. Com `--maps ai`, o motor deixa um modelo de cor trabalhar e prende o resultado aos valores do mapa. Nove mapas CC0 do Poly Haven, de seis materiais, reduzidos a 64 pixels e ampliados 4x no processador. As diferenças são de 255.
+
+| Modelo | Maior diferença, já preso | Mais perto do mapa verdadeiro que o cálculo |
+| --- | --- | --- |
+| PBRify SPAN V4 | 0,83 | 5 de 9 |
+| PBRify Upscaler V4 | 0,91 | 6 de 9 |
+| RealisticRescaler | 1,25 | 4 de 9 |
+| UltraSharp V2 | 1,31 | 5 de 9 |
+
+- A diferença é a média depois de reduzir o resultado ao tamanho do original. Sem prender, os modelos chegaram a 12,5. O motor recusa acima de 2. Nenhum valor saiu da faixa do mapa.
+- **Ganha em cerca de metade dos mapas, perde na outra metade.** Por isso continua experimental e nunca entra sozinho. São poucos mapas: isto não ordena os modelos.
+- **Limites:** valores próximos não provam que a superfície brilha certo; isso se olha na vista 3D. Recortes pequenos, nenhum mapa de um jogo, nada medido na placa.
+
+**Cinza depois da compactação.** 406 mapas cinza do Poly Haven, gravados em BC1 e BC3: os três canais passam a diferir em até 4. Entre 99 texturas de cor, a menor diferença foi 8. Por isso um DDS conta como cinza até 4 (`upscale.GRAY`); os outros formatos, até 2.
