@@ -36,8 +36,8 @@ class Way(Base):
         with patch("reverseforge.capabilities.probe_gpu",return_value={"usable":False,"status":"no_device","reason":"no card","probe":{}}):d=self.go()
         self.assertEqual({"computer":"failed"},self.steps(d));self.assertIn("Nothing is made on the processor instead",self.facts(d,"computer")["why"]);self.assertEqual(list(pipeline.STEPS[1:]),d["not_begun"])
     def test_nothing_to_make_is_said_and_is_no_success(self):
-        from tests.test_v510 import noise
-        noise(self.base/"solta/a1.png",1,(16,16));self.recipe.update(source={"folder":str(self.base/"solta")},corrections=[],plan={"profile":"remaster"});d=self.go();self.assertEqual("failed",self.steps(d)["make"]);self.assertIn("no_ai: 1",self.facts(d,"make")["why"]);self.assertFalse(d["ok"])
+        from tests.test_texture_kinds import photo
+        photo(self.base/"solta/a1.png",1);self.recipe.update(source={"folder":str(self.base/"solta")},corrections=[],plan={"profile":"remaster"});d=self.go();self.assertEqual("failed",self.steps(d)["make"]);self.assertIn("no_ai: 1",self.facts(d,"make")["why"]);self.assertFalse(d["ok"])
     def test_a_recipe_says_only_what_is_known(self):
         ok=pipeline.check(self.recipe);self.assertEqual(pipeline.check(ok),ok)
         self.assertEqual(str((self.base/"x/t").resolve()),pipeline.check({**self.recipe,"source":{"folder":"x/t"}},self.base)["source"]["folder"])
@@ -53,7 +53,10 @@ class Way(Base):
         env={**os.environ,"PYTHONPATH":str(ROOT),"REVERSEFORGE_PIPELINE":"1","PYTHONUTF8":"1"};args=[sys.executable,"-m","reverseforge.cli","texture-pipeline","run",str(r),"--authorized"];extra={"start_new_session":True} if os.name!="nt" else {"creationflags":subprocess.CREATE_NEW_PROCESS_GROUP}
         err=(self.base/"err").open("w");self.addCleanup(err.close);p=subprocess.Popen(args,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=err,**extra);end=time.monotonic()+60;part=[]
         while time.monotonic()<end and p.poll() is None and len(part)<3:part=[x for f in root.glob("private/jobs/*/work/out/results.jsonl") for x in runs._lines(f)];time.sleep(.02)
-        self.assertIsNone(p.poll(),(self.base/"err").read_text());p.kill();p.wait();time.sleep(1)  # the job process ends with its worker
+        self.assertIsNone(p.poll(),(self.base/"err").read_text());p.kill();p.wait()
+        # The job process ends with its worker, on a slow Windows some seconds later. In use the lease of minutes waits for it, and below it is taken away.
+        size=lambda:sum(f.stat().st_size for f in root.glob("private/jobs/*/work/out/**/*") if f.is_file());was=-1
+        while was!=(now:=size()):was=now;time.sleep(3)
         ready={f:(f.read_bytes(),f.stat().st_mtime_ns) for x in runs._lines(next(root.glob("private/jobs/*/work/out/results.jsonl"))) for f in [next(root.glob("private/jobs/*/work/out/files"))/x["to"][0]]};self.assertTrue(3<=len(ready)<40,len(ready))
         q=jobs.Queue(root);j=q.list()[0]["job_id"]
         with q._tx() as c:c.execute("UPDATE jobs SET expires=0 WHERE state='running'")  # the minutes that a lost worker keeps its work

@@ -40,11 +40,11 @@ def _textures(pack,find):
     for r in pack.rows:
         p,odd=inside._clean(r["path"]);low=p.lower();end=next((e for e in (".dds.phyre",".xbm",".dds") if low.endswith(e)),None)
         if end and not odd and not r["problem"] and (not find or any(kinds.fits(p,g) for g in find)):yield r,p[:-len(end)]+".dds"
-def take(package,folder,*,find=None,authorized,most=sets.MOST,say=lambda n,of:None):
+def take(package,folder,*,find=None,only=None,authorized,most=sets.MOST,say=lambda n,of:None):
     if not authorized:raise ValueError("Explicit authorization required")
     package=Path(package);folder=Path(folder)
     if folder.exists():raise ValueError("Name a new folder")
-    pack=inside.PACKS[inside.pack_kind(package)](package);rows=list(_textures(pack,find))
+    pack=inside.PACKS[inside.pack_kind(package)](package);rows=[(r,to) for r,to in _textures(pack,find) if only is None or to in only]
     if not rows:raise ValueError("No texture of this package fits. Patterns look like **/c1004/**")
     if len(rows)>most:raise ValueError(f"{len(rows)} textures are too many for one folder ({most}). Choose some with --find")
     if shutil.disk_usage(folder.parent).free<sum(r["size"] for r,_ in rows)+1024*MIB:raise ValueError("Not enough free disk space for these textures")

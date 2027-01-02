@@ -286,15 +286,15 @@ def maker(r):
 _NAMES={"normal":{"n","nrm","norm","normal","normals","nmap","nml","normalmap"},"color":{"albedo","diffuse","diff","dif","d","basecolor","base","color","colour","col"},
         "data":{"rough","roughness","metal","metallic","metalness","ao","occlusion","height","disp","displacement","gloss","mask","orm","rma","arm","specular","spec"},"ui":{"ui","hud","icon","icons","font","logo","cursor"}}
 
-def suggest(path,mark=False):
-    """A suggestion for the kind of a texture, only if its name and its pixels agree. Everything else is for a person to decide."""
+def suggest(path,mark=False,name=None,facts=False):
+    """A suggestion for the kind of a texture, only if its name and its pixels agree. Everything else is for a person to decide. name: read this one in its place. facts: also what the pixels alone say: vectors, and alike, how much the channels move together from -1 to 1 (None for a gray or a flat picture)."""
     import numpy as np
     from . import texture_names,texture_same
     from .textureforge import _read
     image,meta=_read(path);a=np.asarray(image.convert("RGBA")).reshape(-1,4);a=a[::max(1,len(a)//65536)];v=a[:,:3]/127.5-1;length=np.sqrt((v**2).sum(1));spread=(a[:,:3].max(1).astype(int)-a[:,:3].min(1)).max()
     full=float((abs(length-1)<0.1).mean())>0.9 and float((v[:,2]>0).mean())>0.95
     flat=a[:,2].min()==a[:,2].max() and int(a[0,2]) in (0,255) and float((v[:,0]**2+v[:,1]**2<=1.05).mean())>0.99 and abs(v[:,:2].mean(0)).max()<0.25
-    words=[w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+",Path(path).stem)];end=texture_names.part(path)
+    words=[w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+",Path(name or path).stem)];end=texture_names.part(name or path)
     named=[k for k,s in _NAMES.items() if any(w in s and (len(w)>1 or i==len(words)-1) for i,w in enumerate(words))];kind=None
     # The end of a name says what the map is, whatever the thing before is called: metal_plate_diffuse is a color.
     if end["map"] and (end["tail"] not in texture_names.WEAK or len(end["tail"])==1 or len(named)>1) and "ui" not in named:named=[{"color":"color","emissive":"color","normal":"normal"}.get(end["map"],"data")]
@@ -306,7 +306,14 @@ def suggest(path,mark=False):
     else:
         kind=named[0];why="by name"
         if kind=="color" and meta["transparent_pixels"] and float(((a[:,3]<=8)|(a[:,3]>=247)).mean())>0.98:kind="cutout";why="by name; alpha is almost only on or off"
-    return {"class":kind,"reason":why,"width":image.width,"height":image.height,"alpha":meta["transparent_pixels"],"gray":int(spread)<=(GRAY if meta["format"]=="DDS" else 2),**({"mark":texture_same.mark(image)} if mark else {})}
+    return {"class":kind,"reason":why,"width":image.width,"height":image.height,"alpha":meta["transparent_pixels"],"gray":int(spread)<=(GRAY if meta["format"]=="DDS" else 2),**({"mark":texture_same.mark(image)} if mark else {}),**({"vectors":bool(full or flat),"alike":_alike(a,spread)} if facts else {})}
+
+def _alike(a,spread):
+    """The weakest of the three agreements between two channels. Light and shade move all channels of a color at once; packed values are each their own picture."""
+    import numpy as np
+    v=a[:,:3].astype(np.float32)
+    if int(spread)<=GRAY or (v.std(0)<2).any():return None
+    c=np.corrcoef(v.T);return round(float(min(c[0,1],c[1,2],c[0,2])),3)
 
 def classify(folder,*,authorized):
     """Every texture of a folder: its class, which says how it is made, and three answers that do not depend on each other: what it shows, which map it is and what it is made of. Maps of one material stand together."""

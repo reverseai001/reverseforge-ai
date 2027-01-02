@@ -10,6 +10,7 @@ Windows PowerShell 5.1 ou mais novo. Sem acentos de proposito: o 5.1 le este arq
 param(
   [Parameter(Mandatory=$true)][string]$Projeto,
   [Parameter(Mandatory=$true)][string]$Texturas,   # a pasta das texturas; se ela nao existe, e tirada do pacote
+  [int]$Primeiro = 0,                              # so com -Pacote: tira N materiais ja reconhecidos, com todos os mapas
   [string]$Pacote, [string[]]$Buscar,              # so com os dois juntos algo sai do pacote, e so o que foi escolhido
   [ValidateSet("auto","pytorch","tensorrt")][string]$Motor = "auto",  # auto: o mais rapido que "chainner speed" mediu aqui; sem medida, PyTorch
   [string]$Modelo, [string[]]$Onde, [string]$Saida, [string]$ChaiNNer,
@@ -32,7 +33,16 @@ function rf([string[]]$palavras, [switch]$aceitar) {
 $programa = @(); if ($ChaiNNer) { $programa = @("--program", $ChaiNNer) }
 
 if (-not (Test-Path -LiteralPath $Texturas)) {
+  if ($Primeiro -and $Pacote) {
+    $onde = @(); if ($Buscar) { $onde = @("--find") + $Buscar }
+    $i = rf (@("chainner","inventory",$Pacote,"--game",$Jogo,"--first","$Primeiro") + $onde)
+    $Buscar = @($i.first_batch.find)
+    foreach ($m in $i.first_batch.materials) { Write-Host "$($m.material): $(@($m.maps.PSObject.Properties | ForEach-Object { $_.Name }) -join ', ')" }
+    if (-not $Buscar) { throw "Nenhum material conhecido com todos os mapas nesta escolha. Escolha outro lugar com -Buscar" }
+  }
   if (-not $Pacote -or -not $Buscar) { throw "A pasta $Texturas nao existe. Diga -Pacote e -Buscar para tirar do jogo so o que voce escolheu" }
+  # O que o proprio pacote diz das texturas (tabelas e modelos) e lido uma vez e guardado; depois vale para qualquer pasta tirada dele.
+  if (-not $Primeiro) { rf @("chainner","inventory",$Pacote,"--game",$Jogo) | Out-Null }
   Write-Host "Tirando do pacote so o que foi escolhido"
   rf (@("texture-packs","take",$Pacote,"--out",$Texturas,"--find") + $Buscar + @("--authorized")) | Out-Null
 }

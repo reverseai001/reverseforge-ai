@@ -19,7 +19,7 @@ class Base(unittest.TestCase):
         t=tempfile.TemporaryDirectory(ignore_cleanup_errors=True);self.addCleanup(t.cleanup);self.base=Path(t.name).resolve();p=patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.base/"home")});p.start();self.addCleanup(p.stop);self.root=self.base/"p";projects.init(self.root,"alvo","Alvo",authorized=True)
     def dds(self,seed,form="bc3",kind="color",levels=True):
         from reverseforge import dds
-        self.n=getattr(self,"n",0)+1;p=self.base/"made"/f"{self.n}.dds";p.parent.mkdir(exist_ok=True);y,x=np.mgrid[0:32,0:32];a=np.stack([x*2+seed*20,y*2+seed*9,(x+y)+30,x*0+255],2).clip(0,255).astype(np.uint8)
+        self.n=getattr(self,"n",0)+1;p=self.base/"made"/f"{self.n}.dds";p.parent.mkdir(exist_ok=True);v=np.kron(np.random.default_rng(seed).integers(20,230,(8,8)),np.ones((4,4)));a=np.stack([v+20,v*.8+10,v*.6,v*0+255],2).clip(0,255).astype(np.uint8)
         if kind=="normal":a[:]=(128,128,255,255)
         dds.write(Image.fromarray(a),p,kind=kind,format=form,header="legacy",mips=levels);return p.read_bytes()
     def phyre(self,seed,**k):b=self.dds(seed,**k);x=assets.dds(b);return texture("DXT5",x["width"],x["height"],x["mips"],b[128:])

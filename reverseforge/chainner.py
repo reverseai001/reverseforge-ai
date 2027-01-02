@@ -177,25 +177,47 @@ def _row(path,size,object,stuff,map_,told,**more):
     if map_ is None or map_ not in MAP:why.append("mapa")
     if stuff is None:why.append("material")
     why+=[{"object":"categoria","stuff":"material","map":"mapa"}[a]+" em conflito" for a in kinds.ASKS if (told.get(a) or {}).get("against")]
-    return {"caminho":path,"bytes":size,"categoria":kinds.THEMES[t],"material":MATERIAL.get(stuff,"Outros" if stuff else "Revisar"),"mapa":MAP.get(map_,"Desconhecido"),"grupo":told.get("group") or "","confianca_categoria":"nenhuma" if t=="nao-identificados" else _level(told["object"]) if object else "média","confianca_material":_level(told.get("stuff") or {}) if stuff else "nenhuma","confianca_mapa":_level(told.get("map") or {}) if map_ in MAP else "nenhuma","revisar":"; ".join(why),**more}
+    return {"caminho":path,"bytes":size,"categoria":kinds.THEMES[t],"material":MATERIAL.get(stuff,"Outros" if stuff else "Revisar"),"mapa":MAP.get(map_,"Desconhecido"),"grupo":told.get("group") or "","confianca_categoria":"nenhuma" if t=="nao-identificados" else _level(told["object"]) if object else "média","confianca_material":_level(told.get("stuff") or {}) if stuff else "nenhuma","confianca_mapa":_level(told.get("map") or {}) if map_ in MAP else "nenhuma","revisar":"; ".join(why),"fonte_categoria":(told.get("object") or {}).get("by") or "","fonte_material":(told.get("stuff") or {}).get("by") or "","fonte_mapa":(told.get("map") or {}).get("by") or "",**more}
 def _count(rows):
     """Numbers, and the folders where a person decides most with one answer."""
     n={k:dict(Counter(r[k] for r in rows).most_common()) for k in ("categoria","material","mapa")};look=Counter((str(Path(r["caminho"]).parent.as_posix()),r["revisar"]) for r in rows if r["revisar"])
     return {"textures":len(rows),"bytes":sum(r["bytes"] for r in rows),"categorias":n["categoria"],"materiais":n["material"],"mapas":n["mapa"],"revisar":{"total":sum(bool(r["revisar"]) for r in rows),"motivos":dict(Counter(w for r in rows for w in r["revisar"].split("; ") if w)),"pastas":[{"pasta":p,"motivo":w,"texturas":c} for (p,w),c in look.most_common(15)]}}
 def _write_csv(path,rows):
     path=Path(path)
-    with path.open("x",encoding="utf-8-sig",newline="") as f:w=csv.DictWriter(f,list(rows[0]),delimiter=";");w.writeheader();w.writerows(rows)
+    with path.open("x",encoding="utf-8-sig",newline="") as f:w=csv.DictWriter(f,[k for k in rows[0] if k[0]!="_"],delimiter=";",extrasaction="ignore");w.writeheader();w.writerows(rows)
     return str(path)
-def _package(path,game,find):
-    """By the list of names and sizes alone."""
-    from . import inside,modpacks
-    pack=inside.PACKS[inside.pack_kind(path)](path);rows=[]
-    if game is None:game=kinds.found(Path("/"),[to for _,to in modpacks._textures(pack,find)][:4000])
-    for r,to in modpacks._textures(pack,find):
-        x=kinds.tell(to,game=game);told={**{a:x[a] for a in kinds.ASKS},"group":x["group"]};rows.append(_row(to,r["size"],x["object"]["value"],x["stuff"]["value"],x["map"]["value"],told))
-    if not rows:raise ValueError("No texture of this package fits")
+def _together(rows):
+    """The maps of one material, by their names. Several files for one map in a set (other hashes) are counted apart: which belongs to which is not known from names."""
+    by={};[by.setdefault(r["conjunto"],[]).append(r) for r in rows];whole=Counter(" + ".join(sorted({r["mapa"] for r in v})) for v in by.values())
+    return {"material_sets":{"total":len(by),"with_several_maps":sum(len({r["mapa"] for r in v})>1 for v in by.values()),"with_one_map_twice":sum(len({r["mapa"] for r in v})<len(v) for v in by.values()),"maps_together":dict(whole.most_common(12))}}
+def first(rows,n):
+    """A small first batch: materials known by a word of their name, of several kinds, with a color and its other maps, and each map once. Of the smallest sets first."""
+    by={};[by.setdefault(r["conjunto"],[]).append(r) for r in rows];kinds_={}
+    for v in by.values():
+        maps=[r["mapa"] for r in v];stuff={r["material"] for r in v}-{"Revisar","Outros"}
+        if len(v)>1 and len(set(maps))==len(v) and MAP["color"] in maps and len(stuff)==1 and not any("conflito" in r["revisar"] for r in v):kinds_.setdefault(stuff.pop(),[]).append(v)
+    for v in kinds_.values():v.sort(key=lambda s:(-len(s),sum(r["bytes"] for r in s),s[0]["caminho"]))
+    out=[]
+    while len(out)<n and any(kinds_.values()):
+        for k in sorted(kinds_):
+            if kinds_[k] and len(out)<n:out.append((k,kinds_[k].pop(0)))
+    return {"materials":[{"material":k,"maps":{r["mapa"]:r["caminho"] for r in v}} for k,v in out],"find":[r["caminho"] for _,v in out for r in v],"scope":"By names alone. Only the colors go through a model; the other maps keep their original."}
+def _package(path,game,find,models=True,say=lambda n,of:None):
+    """Everything that is known without taking a texture out: names, what the package says of its own files, and what a person said before. The same judge as for a folder (texture_kinds)."""
+    from . import inside,modpacks,texture_proof
+    pack=inside.PACKS[inside.pack_kind(path)](path);v=list(modpacks._textures(pack,find));names=[to for _,to in v];told_game=game
+    if not v:raise ValueError("No texture of this package fits")
+    if game is None:game=kinds.found(Path("/"),names[:4000])
+    d=kinds.packs().get(game);proof=None
+    if game not in (None,"none") and d is None:raise ValueError("Unknown knowledge pack: "+", ".join(kinds.packs()))
+    if d and d.get("pool"):
+        proof=texture_proof.known(path,game)
+        if proof is None or models and not proof["models_read"]:proof=texture_proof.read(path,game=game,models=models,say=say)
+    told,answers,ends=kinds.judge([kinds.listed_only(p) for p in names],pack=d,sure=bool(told_game or proof and any(isinstance(n,int) for n in proof["read"]["tables"].values())),proof=proof and proof["files"]);rows=[];here=(proof or {}).get("files",{})
+    for r,to in v:
+        x=answers[to];rows.append(_row(to,r["size"],x["object"]["value"],x["stuff"]["value"],x["map"]["value"],{**x,"group":told[to]["group"]},final=ends[to]["end"] or "",conjunto=ends[to]["material"],nome_do_autor=here.get(to,{}).get("home",""),modelos=here.get(to,{}).get("models","")));rows[-1]["_told"]=x
     folders=Counter("/".join(r["caminho"].split("/")[:-1][:7]) for r in rows)
-    return rows,{"game":game,"from":"names and sizes of the package; nothing was taken out, so equal files and sizes in pixels are not known yet","folders":[{"pasta":k,"texturas":n} for k,n in folders.most_common(40)]}
+    return rows,{"game":game,"from":"names, what the package says of its own files, and what a person said before; no picture was looked at, so equal files and sizes in pixels are not known yet","looked_at_pixels":False,"package_says":proof["read"] if proof else None,"measures":kinds.measures(answers.values()),"open_words":kinds.open_words(answers,ends),"folders":[{"pasta":k,"texturas":n} for k,n in folders.most_common(40)],**_together(rows)}
 def _set(root,ident):
     d=sets.load(root,ident)
     with sets.closing(sets._db(root,ident)) as db:v=[dict(r) for r in db.execute("SELECT * FROM files WHERE looked=1 AND problem IS NULL ORDER BY path")]
@@ -206,11 +228,11 @@ def _set(root,ident):
     for g in twice:
         for r in g:r["copias"]=len(g);r["compartilhada"]="entre categorias" if g in across else "na mesma categoria"
     rows=[{**r,"copias":r.get("copias",1),"compartilhada":r.get("compartilhada","")} for r in rows];groups=Counter(r["conjunto"] for r in rows)
-    return rows,{"game":d.get("game"),"from":"names, folders, pixels, equal bytes, and what a person said","material_sets":{"total":len(groups),"with_several_maps":sum(n>1 for n in groups.values())},"equal_files":{"groups":len(twice),"bytes_twice":sum(g[0]["bytes"]*(len(g)-1) for g in twice),"across_categories":[[r["caminho"] for r in g][:6] for g in across[:20]]}}
-def inventory(what,ident=None,*,game=None,find=None,to=None):
+    return rows,{"game":d.get("game"),"from":"names, folders, pixels, equal bytes, and what a person said","looked_at_pixels":True,"measures":kinds.measures({a:{**json.loads(r["told"]).get(a,{}),"value":r[a]} for a in kinds.ASKS} for r in v),"material_sets":{"total":len(groups),"with_several_maps":sum(n>1 for n in groups.values())},"equal_files":{"groups":len(twice),"bytes_twice":sum(g[0]["bytes"]*(len(g)-1) for g in twice),"across_categories":[[r["caminho"] for r in g][:6] for g in across[:20]]}}
+def inventory(what,ident=None,*,game=None,find=None,to=None,pick=0,models=True,say=lambda n,of:None):
     """Three answers that do not depend on each other for every texture, and a list for a person where they are not sure."""
-    what=Path(what);rows,more=_set(what,ident) if ident else _package(what,game,find)
-    return {"kind":"chainner-inventory",**more,**_count(rows),**({"csv":_write_csv(to,rows)} if to else {}),"correct_with":"texture-kinds correct PROJECT SET --where path=FOLDER/** --to object=... stuff=... map=...","scope":"What names, folders and pixels say. 'Revisar' is no class: nobody knows it yet."}
+    what=Path(what);rows,more=_set(what,ident) if ident else _package(what,game,find,models,say)
+    return {"kind":"chainner-inventory",**more,**_count(rows),**({"csv":_write_csv(to,rows)} if to else {}),**({"first_batch":first(rows,pick)} if pick else {}),"correct_with":"texture-kinds correct PROJECT SET --where path=FOLDER/** --to object=... stuff=... map=...","scope":"'Revisar' is no class: nobody knows it yet. How many answers there are says nothing about how many are right."}
 
 # ---- a batch
 
@@ -280,6 +302,7 @@ def prepare(root,ident,*,out=None,where=None,find=None,template=None,model=None,
         t,why=_template(r,rows[r["path"]],rows[r["path"]]["alpha"])
         if t is None:no[why]+=1;continue
         if t in ("normal","escalar") and not maps:no["normal maps and values are not for chaiNNer unless --maps says so; texture-set run makes them"]+=1;continue
+        if t not in ("normal","escalar") and rows[r["path"]]["map"] not in ("color","emissive") and not rows[r["path"]]["own"]:no["nobody knows that this map is a color: texture-kinds correct"]+=1;continue
         if template in (None,t) and model in (None,r.get("model")):groups.setdefault((t,r.get("model")),[]).append(r)
     kept=Counter(why for r,s,why in runs._all(root,that,True) if s is None and r["path"] in set(only))
     wait={};lack={};ready_engines={}
@@ -660,7 +683,12 @@ def main(args):
     if a=="env":return env(args.program,authorized=args.authorized)
     if args.what is None:raise ValueError("Say which folder or file")
     if a=="adopt":return adopt(args.what,args.model,numbers=args.precision,path=args.program,again=args.again,authorized=args.authorized)
-    if a=="inventory":return inventory(args.what,args.set,game=args.game,find=args.find,to=args.csv)
+    if a=="inventory":
+        import sys,time
+        last=[0.0]
+        def say(n,of):
+            if time.monotonic()-last[0]>5 or n==of:last[0]=time.monotonic();print(f"models read: {n} of {of}",file=sys.stderr,flush=True)
+        return inventory(args.what,args.set,game=args.game,find=args.find,to=args.csv,pick=args.first,models=not args.names_only,say=say)
     if a=="chains":return chains(args.what,model=args.model or "pbrify-v4",edges=args.edges,tile=args.tile,engine=args.engine,program_at=args.program)
     if a=="list":return listing(args.what,args.set)
     if a in ("prepare","go"):

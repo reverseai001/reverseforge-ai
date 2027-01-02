@@ -267,7 +267,7 @@
   "_p": "height",
   "_d": "color"
  },
- "plain": "color",
+ "plain_with_evidence": "color",
  "install": {
   "from": [
    "textures"

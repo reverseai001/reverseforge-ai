@@ -16,7 +16,7 @@ from contextlib import closing
 from fnmatch import fnmatchcase
 from functools import lru_cache
 from pathlib import Path
-from . import memory,purpose,texture_names,texture_sets as sets
+from . import memory,purpose,texture_names,texture_proof,texture_sets as sets
 from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB
 
@@ -36,6 +36,9 @@ _TABLE="CREATE TABLE IF NOT EXISTS texture_answers(game TEXT NOT NULL,key TEXT N
 
 # ---- knowledge packs
 
+def _pool(x):
+    """The tables in which a game says whose texture a shared file is: names of files, and the folder that the paths in them begin with."""
+    return x is None or isinstance(x,dict) and set(x)<={"files","ids","root"} and "files" in x and all(isinstance(v,str) and v==v.lower() and (_PARTS.fullmatch(v) if k!="root" else re.fullmatch(r"(?:[a-z0-9_-]{1,40}/){0,4}",v)) for k,v in x.items())
 def check_pack(d):
     """A pack is data from somebody: words of fixed lists and patterns with * and # only, so it can neither run nor hang anything."""
     if not isinstance(d,dict) or d.get("schema_version")!=1 or d.get("kind")!="texture-pack" or not isinstance(d.get("id"),str) or not _IDENT.fullmatch(d["id"]) or not isinstance(d.get("name"),str) or not 0<len(d["name"])<=120 or not d["name"].isprintable():raise ValueError("This is not a knowledge pack for textures")
@@ -47,8 +50,8 @@ def check_pack(d):
     for r in rules:
         if not isinstance(r,dict) or not (set(r)&set(ASKS) or "group" in r) or any(k in r and r[k] not in v for k,v in ASKS.items()) or r.get("trust","likely") not in LEVELS or not isinstance(r.get("source",0),int) or not 0<=r.get("source",0)<len(src) or not isinstance(r.get("group",""),str) or len(r.get("group",""))>60:raise ValueError("A rule of this pack says something that is not known here")
         glob(r.get("path"))
-    for g in d.get("marks",[]):glob(g)
-    if any(not isinstance(k,str) or not 0<len(k)<=30 or v not in MAPS for k,v in ends.items()) or d.get("plain") not in (None,*MAPS) or any(not isinstance(k,str) or not isinstance(v,str) or len(k)>60 or len(v)>120 or not v.isprintable() for k,v in names.items()):raise ValueError("An ending or a name of this pack cannot be used")
+    for g in (*d.get("marks",[]),*(d.get("mixed") if isinstance(d.get("mixed"),list) else ())):glob(g)
+    if any(not isinstance(k,str) or not 0<len(k)<=30 or v not in MAPS for k,v in ends.items()) or d.get("plain") not in (None,*MAPS) or d.get("plain_with_evidence") not in (None,*MAPS) or type(d.get("hashed_names",False)) is not bool or not isinstance(d.get("companions",{}),dict) or any(ends.get(k)!=v for k,v in d.get("companions",{}).items()) or not _pool(d.get("pool")) or not isinstance(d.get("mixed",[]),list) or len(d.get("mixed",[]))>40 or any(not isinstance(k,str) or not isinstance(v,str) or len(k)>60 or len(v)>120 or not v.isprintable() for k,v in names.items()):raise ValueError("An ending or a name of this pack cannot be used")
     if (m:=d.get("models")) is not None and (not isinstance(m,list) or len(m)!=2 or any(not isinstance(x,str) or "/" in x or not _PARTS.fullmatch(x) for x in m)):raise ValueError("The folder of the models in this pack cannot be used")
     if (i:=d.get("install")) is not None:
         if not isinstance(i,dict) or not isinstance(i.get("to"),str) or not isinstance(i.get("from"),list) or not all(isinstance(x,str) and _PARTS.fullmatch(x.lower()) for x in i["from"]) or i.get("files") not in ("dds","phyre","any") or any(not isinstance(t,str) or t.startswith("/") or any(x in ("..",".") or ":" in x or "\\" in x for x in t.split("/")) for t in (i["to"],i.get("root",""))) or not isinstance(i.get("needs",[]),list) or not isinstance(i.get("note",""),str):raise ValueError("The place for mods in this pack cannot be used")
@@ -74,12 +77,14 @@ def bring(file,*,authorized):
 
 @lru_cache(maxsize=4096)
 def _glob(g):return tuple(x.replace("[","[[]").replace("#","[0-9]") for x in g.lower().split("/"))
+@lru_cache(maxsize=256)
+def _parts(path):return tuple(path.lower().split("/"))
 def fits(path,g):
     """Whether a path is the one of a pattern: * inside of one name, ** for any folders, # for a digit."""
-    a=tuple(path.lower().split("/"));b=_glob(g);now={0}
+    a=_parts(path);b=_glob(g);now={0}
     for i,part in enumerate(b):
         if part=="**":now=set(range(min(now),len(a)+1)) if i<len(b)-1 else {len(a)} if min(now)<len(a) else set()
-        else:now={n+1 for n in now if n<len(a) and fnmatchcase(a[n],part)}
+        else:now={n+1 for n in now if n<len(a) and (a[n]==part or ("*" in part or "[" in part or "?" in part) and fnmatchcase(a[n],part))}
         if not now:return False
     return len(a) in now
 def _stem(rel):return rel.rsplit("/",1)[-1].split(".",1)[0].lower()
@@ -87,18 +92,39 @@ def _stem(rel):return rel.rsplit("/",1)[-1].split(".",1)[0].lower()
 # ---- what each source says
 
 def _say(value,trust,by,why):return {"value":value,"trust":trust,"by":by,"why":why}
-def by_pack(d,path,*,sure=True):
-    """{ask: what the pack says}, the group of the texture, and the name of the thing when the pack knows it. sure: a person said that it is this game."""
+ALIKE=.8  # how much the channels of a picture without an ending have to move together before it counts as a color: 150 of 199 public colors do, 0 of 100 packed maps, 1 of 200 normal maps (BENCHMARK 49)
+def read_names(d,paths,proof=None):
+    """{path: {name, end, material, beside}} by the rules of a pack. proof: what the package says of its own files (texture_proof): the name of the maker, and which maps belong together. name: what is read, without the hashes that the game puts behind it. beside: another map of the same material is there. Files keep their names."""
+    proof=proof or {};clean={p:h+Path(p).suffix if (h:=(proof.get(p) or {}).get("home")) else texture_names.without_hashes(p) if d.get("hashed_names") else p for p in paths};far=texture_names.groups(sorted(set(clean.values())));out={}
+    for p,n in clean.items():
+        end=_end(d,_stem(n));x=far[n]
+        # An ending that only this game has belongs to the material too.
+        if end and _stem(n).endswith(end):x={**x,"material":(n.rpartition("/")[0]+"/"+_stem(n)[:-len(end)]).casefold()}
+        out[p]={**x,"name":n,"end":end}
+    for x in out.values():
+        if not x["end"] and not x["map"]:x["material"]=(x["name"].rpartition("/")[0]+"/"+_stem(x["name"])).casefold()
+    ends=defaultdict(set)
+    for x in out.values():ends[x["material"]].add(x["end"] or x["map"] or "")
+    for x in out.values():x["beside"]=len(ends[x["material"]])>1
+    for p,x in out.items():
+        if f:=proof.get(p):x["material"]=f["material"];x["beside"]=bool(f.get("beside"))
+    return out
+def _end(d,stem):
+    bare=re.sub(r"(?<=[a-z])\d{1,2}$","",stem);return max((e for e in d.get("endings",{}) for n in (stem,bare) if n.endswith(e) and len(n)>len(e)),key=len,default=None)
+def by_pack(d,path,*,sure=True,beside=False,alike=None):
+    """beside and alike: what speaks for a color when the name has no ending (read_names, upscale.suggest). path: without hashes. {ask: what the pack says}, the group of the texture, and the name of the thing when the pack knows it. sure: a person said that it is this game."""
     out={};group=None;src=d["sources"];stem=_stem(path)
     for r in d.get("rules",[]):
         if fits(path,r["path"]):
             group=group or r.get("group")
             for ask in ASKS:
                 if ask in r and ask not in out:out[ask]=_say(r[ask],r.get("trust","likely") if sure else "likely","pack:"+d["id"],f"{r['path']} ({src[r.get('source',0)]['what']})")
-    bare=re.sub(r"(?<=[a-z])\d{1,2}$","",stem);end=max((e for e in d.get("endings",{}) for n in (stem,bare) if n.endswith(e) and len(n)>len(e)),key=len,default=None)
+    end=_end(d,stem)
     if "map" not in out:
         if end:out["map"]=_say(d["endings"][end],"sure" if sure and d.get("endings_sure") else "likely","pack:"+d["id"],"the ending "+end)
         elif d.get("plain"):out["map"]=_say(d["plain"],"likely","pack:"+d["id"],"no ending, which means this here")
+        elif (k:=d.get("plain_with_evidence")) and beside:out["map"]=_say(k,"likely","pack:"+d["id"],"no ending, beside other maps of the same material")
+        elif k and alike is not None and alike>=ALIKE:out["map"]=_say(k,"likely","pack:"+d["id"],f"no ending, and the channels move together as in a color ({alike})")
     known=d.get("names",{});what=next((known[w] for x in reversed(path.lower().split("/")) for w in (x.split(".",1)[0],*re.split(r"[_.]",x)) if w in known),None)
     return out,group,what
 def by_words(rel):
@@ -140,18 +166,19 @@ def decide(said):
     if len(values)>1:return {"value":None,"trust":"unknown","by":None,"why":"two sources disagree","against":first}
     s=first[0];agree=sorted({x["by"] for x in said if x["value"]==s["value"] and x is not s})
     return {**s,**({"agree":agree} if agree else {}),**({"against":rest} if rest else {})}
-def tell(path,*,game=None,above=""):
-    """What is known about one path alone. game: id of a pack."""
+def tell(path,*,game=None,above="",beside=False):
+    """What is known about one path alone. game: id of a pack. beside: other maps of its material are there (read_names)."""
     d=packs().get(game) if game else None
     if game and d is None:raise ValueError("Unknown knowledge pack: "+", ".join(packs()))
-    said=defaultdict(list);group=what=None
+    said=defaultdict(list);group=what=None;whole=path
     if d:
-        a,group,what=by_pack(d,"/".join(x for x in (above,path) if x))
+        if d.get("hashed_names"):path=texture_names.without_hashes(path)
+        a,group,what=by_pack(d,"/".join(x for x in (above,path) if x),beside=beside)
         for k,v in a.items():said[k].append(v)
     for k,v in by_words(path).items():said[k].append(v)
     x=texture_names.part(path)
     if x["map"] and x["tail"] not in texture_names.WEAK or len(x["tail"])==1 and x["map"]:said["map"].append(by_end(x))
-    return {"path":path,**{k:decide(said[k]) for k in ASKS},"group":group,"what":what}
+    return {"path":whole,**{k:decide(said[k]) for k in ASKS},"group":group,"what":what}
 
 # ---- a whole folder
 
@@ -175,6 +202,12 @@ def _remembered(game):
 def _seat(above,path):
     """The folder of a texture with every number as #, so that what was said of one thing counts for its neighbours. Without the place on this computer: only the folders below the chosen one and its own name."""
     v=(above.rsplit("/",1)[-1]+"/"+path).lower().split("/")[:-1];return re.sub(r"\d","#","/".join(v[-4:]))
+def _mixed(pack,path):
+    """Folders in which a game keeps things of every kind: what was said of three of them says nothing about the others."""
+    return any(fits(path,g) for g in (pack or {}).get("mixed",()))
+def _codes(names):
+    """Words that are only the code of a place: rbn in map/rbn01/rbn0104. They name where, never what."""
+    return {m[1] for n in names for x in n.lower().split("/")[:-1] if (m:=re.fullmatch(r"([a-z]+)\d+[a-z]?",x))}
 def _own_words(path):
     """Words of a name that could teach something: not the end that says the map, and none that the engine knows already."""
     stem=path.rsplit("/",1)[-1].split(".",1)[0];find=lambda t:{w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+",t or "")};return {w for w in find(stem)-find(texture_names.part(path)["tail"]) if len(w)>2}
@@ -189,15 +222,20 @@ def _taught(game):
                 _,w,m=r["key"].split(":",2)
                 if r["ask"] in out:out[r["ask"]][w][r["value"]].add(m)
     return out
-def _learn_words(taught,said,rows):
+MOST_SHARE=.05;SHARE_FROM=40  # a word that more than one of 20 materials have is a habit of this folder, not a property of a thing
+def _learn_words(taught,said,rows,ends):
     """A word that the person gave one meaning, on two materials at least, is a hint for other names with it. One texture of this folder that is known to be something else takes the word away again.
     Measured on 880 public names: with a tenth corrected, 31 % of the open materials got an answer and 98.8 % of these were right (docs/BENCHMARK.md, 45). Without the second look, 93 %."""
+    own={p:_own_words(x["name"]) for p,x in ends.items()};codes=_codes({x["name"] for x in ends.values()});of=defaultdict(set)
+    for p,w in own.items():
+        for x in w:of[x].add(ends[p]["material"])
+    all_=len({x["material"] for x in ends.values()});codes|={w for w,v in of.items() if all_>=SHARE_FROM and len(v)>all_*MOST_SHARE}
     for ask,t in taught.items():
         for r in rows:
             if v:=json.loads(r["own_kinds"] or "{}").get(ask):
-                for w in _own_words(r["path"]):t[w][v].add(_thing(r["material"]))
-        sure={w:(next(iter(v)),len(next(iter(v.values())))) for w,v in t.items() if w not in _WORD[ask] and len(v)==1 and len(next(iter(v.values())))>=2}
-        words={r["path"]:_own_words(r["path"])&sure.keys() for r in rows} if sure else {}
+                for w in own[r["path"]]:t[w][v].add(_thing(ends[r["path"]]["material"]))
+        sure={w:(next(iter(v)),len(next(iter(v.values())))) for w,v in t.items() if w not in _WORD[ask] and w not in codes and len(v)==1 and len(next(iter(v.values())))>=2}
+        words={p:w&sure.keys() for p,w in own.items()} if sure else {}
         for p,w in words.items():
             if w and (v:=decide(said[p]["said"][ask])["value"]):
                 for x in [x for x in w if x in sure and sure[x][0]!=v]:del sure[x]
@@ -205,6 +243,99 @@ def _learn_words(taught,said,rows):
             v={sure[x][0]:x for x in sorted(w) if x in sure}
             if len(v)==1:k,x=next(iter(v.items()));said[p]["said"][ask].append(_say(k,"likely","same-word",f"you said it of {sure[x][1]} others with the word {x}"))
 
+def _look_again(db,folder,rows,ends):
+    """The first look read names with their hashes, and letters of a hash can look like an ending. Once for each picture: the same look with the name alone, and what the pixels say by themselves."""
+    from .upscale import suggest
+    from concurrent.futures import ThreadPoolExecutor
+    import os
+    todo=[r for r in rows if not r["problem"] and ((json.loads(r["seen"] or "{}").get("pixels") or {}).get("sha"),(json.loads(r["seen"] or "{}").get("pixels") or {}).get("name"))!=(r["sha"],ends[r["path"]]["name"])]
+    def look(r):
+        try:return suggest(folder/r["path"],name=ends[r["path"]]["name"],facts=True)
+        except (ValueError,OSError,SyntaxError,NotImplementedError,MemoryError):return None
+    with ThreadPoolExecutor(max(1,min(4,(os.cpu_count() or 2)//2))) as pool:
+        for i in range(0,len(todo),64):
+            for r,x in zip(todo[i:i+64],pool.map(look,todo[i:i+64])):
+                if x is None:continue
+                old=json.loads(r["seen"] or "{}");old["pixels"]={"sha":r["sha"],"name":ends[r["path"]]["name"],"vectors":x["vectors"],"alike":x["alike"]};r["seen"]=json.dumps(old,ensure_ascii=False)
+                if r["why"]!="material":
+                    why={"name and vectors agree":"agrees","by name":"name","by name; alpha is almost only on or off":"name"}.get(x["reason"]);kind=x["class"]
+                    if kind is None and r["form"] in ("DDS BC5","DDS BC4"):kind,why={"DDS BC5":"normal-xy","DDS BC4":"data"}[r["form"]],"format"
+                    r["kind"]=kind;r["why"]=why if kind else x["reason"][:200]
+                    db.execute("UPDATE files SET kind=?,why=? WHERE path=?",(r["kind"],r["why"],r["path"]))
+                db.execute("UPDATE files SET seen=? WHERE path=?",(r["seen"],r["path"]))
+            db.commit()
+def judge(rows,*,pack=None,sure=False,above="",proof=None,agent=(),eye=None,users=None,ends=None):
+    """The one place where textures get their answers, whether they lie in a folder or are only listed in a package. rows: what is known of each: path, and where the picture was looked at sha, kind, why, gray, form, problem;
+    what a person said (own, own_kinds), what was seen before (seen), and the larger picture of which it is a copy (copy). sure: a person said which game it is, or its package proves it.
+    Gives ({path: everything that was said}, {path: the answers}, {path: how its name was read})."""
+    scope=pack["id"] if pack else "";sha,seats=_remembered(scope);heads={r["path"]:r["copy"] or r["path"] for r in rows};yours=defaultdict(lambda:defaultdict(dict));up=above;proof=proof or {}
+    for r in rows:
+        for ask,v in json.loads(r["own_kinds"] or "{}").items():yours[heads[r["path"]]][ask][v]=r["path"]
+    careful=_careful(pack);ends=ends or names_of(pack,[r["path"] for r in rows],proof);many=Counter(m for _,m in {(x["name"],x["material"]) for x in ends.values()})
+    habits=purpose.sources();kin=purpose.families((x["name"] for x in ends.values()),habits);told={}
+    for r in rows:
+        said=defaultdict(list);p=r["path"];name=ends[p]["name"];group=what=None;pixels=(json.loads(r["seen"] or "{}").get("pixels") or {}) if careful else {}
+        for ask,v in json.loads(r["own_kinds"] or "{}").items():said[ask].append(_say(v,"sure","person","you said it"))
+        for ask in ASKS:
+            if (r["sha"],ask) in sha:said[ask].append(_say(sha[(r["sha"],ask)],"sure","same-bytes","you said it of the same picture before"))
+            if scope and (v:=seats.get((_seat(up,p),ask))) and not _mixed(pack,up+"/"+p):said[ask].append(_say(v,"likely","same-folder","you said it of others in such a folder of this game"))
+        for ask in ("object","stuff"):
+            x=yours[heads[p]][ask]
+            if len(x)==1 and p not in x.values():v,q=next(iter(x.items()));said[ask].append(_say(v,"likely","same-picture","you said it of the same picture in another size: "+q.rsplit("/",1)[-1]))
+        if pack:
+            a,group,what=by_pack(pack,up+"/"+name,sure=sure,beside=ends[p]["beside"] and not pixels.get("vectors"),alike=None if pixels.get("vectors") else pixels.get("alike"))
+            for ask,v in a.items():said[ask].append(v)
+        for ask,v in by_words(name).items():said[ask].append(v)
+        # What the package says of its own file. A use that its name or its pixels deny is no answer: both are shown, and the map stays open.
+        f=proof.get(p) or {};odd="not unit vectors" in (r["why"] or "");looks=pixels.get("vectors") or "look like a normal map" in (r["why"] or "")
+        if f.get("map"):said["map"].append(_say(f["map"],"sure","package",f["why"]))
+        for v in [f["against"]] if isinstance(f.get("against"),str) else f.get("against") or ():said["map"].append(_say(v,"sure","package","a model uses it so"))
+        if isinstance(f.get("against"),str) and ends[p]["end"]:said["map"].append(_say(pack["endings"][ends[p]["end"]],"sure","package","its name says so"))
+        if f.get("map") and (f["map"]=="normal" and odd or f["map"]!="normal" and looks):said["map"].append(_say("other" if odd else "normal","sure","pixels","the pixels are not unit vectors" if odd else "the pixels look like a normal map"))
+        # The kind of map: what the pixels and the habits of names say. A material of the project is an answer.
+        t=purpose.tell(Path(name).name,shows=None if not r["sha"] else "vectors" if r["why"]=="agrees" or "look like a normal map" in (r["why"] or "") else "gray" if r["gray"] else "colored",format={"DDS BC5":"bc5","DDS BC4":"bc4"}.get(r["form"]),known=habits,family=purpose.plain(name) in kin) if not r["problem"] else {"trust":"unknown"}
+        e=None if r["problem"] else by_end(ends[p],shows="vectors" if "look like a normal map" in (r["why"] or "") else None,gray=r["gray"],many=many[ends[p]["material"]],vectors="not unit vectors" not in (r["why"] or ""))
+        if e:said["map"].append(e)
+        elif t["trust"]=="likely":said["map"].append(_say(t["purpose"],"likely","pixels" if t["by"] and not any(b.startswith("name") for b in t["by"]) else "name","; ".join(t["by"])))
+        if r["why"]=="material" and r["kind"] in ("color","cutout"):said["map"].append(_say("color","sure","material","a material of the project uses it so"))
+        if r["why"] in ("agrees","material") and r["kind"] in ("normal","normal-xy"):said["map"].append(_say("normal","sure","pixels","its name and its vectors agree"))
+        if r["own"]:
+            if r["own"] in ("normal","normal-xy"):said["map"].append(_say("normal","sure","person","you said it"))
+            elif r["own"] in ("color","cutout"):said["map"].append(_say("color","sure","person","you said it"))
+            elif r["own"]=="ui":said["object"].append(_say("interface","sure","person","you said it"))
+        elif r["kind"]=="ui":said["object"].append(_say("interface","likely","name","a word for an interface"))
+        for s in agent:
+            if fits(p,s["path"]):
+                for ask in ("object","stuff"):
+                    if ask in s:said[ask].append(_say(s[ask],"likely","agent","an agent said it of "+s["path"]))
+        if careful:
+            # A habit of other games is no evidence here, and a name that the pixels deny leaves the map open.
+            said["map"]=[s for s in said["map"] if s["by"] not in ("name","pixels") or s["trust"]=="sure" or ends[p]["map"]==s["value"] and not (s["value"]=="normal" and "not unit vectors" in (r["why"] or ""))]
+            if "not unit vectors" in (r["why"] or "") and (x:=[s for s in said["map"] if s["value"]=="normal" and s["by"].startswith("pack:")]):said["map"]+=[_say("other",x[0]["trust"],x[0]["by"],"the pixels are not unit vectors")]
+            if pixels.get("vectors") and not ends[p]["end"]:said["map"]=[s for s in said["map"] if s["trust"]=="sure"]
+        old=json.loads(r["seen"] or "{}")
+        if eye is not None:old["eye"]={"sha":r["sha"],"said":eye[p]} if p in eye else None
+        if users is not None:old["users"]=users.get(p)
+        for ask,(v,why) in (old.get("users") or ({"object":f["object"]} if f.get("object") else {})).items():said[ask].append(_say(v,"likely","model",why))
+        for ask,(v,share) in ((old.get("eye") or {}).get("said") or {}).items() if (old.get("eye") or {}).get("sha")==r["sha"] else ():said[ask].append(_say(v,"likely","eye",f"a model that looked at the picture (ahead of the next answer by {share}; its limit was measured)"))
+        told[p]={"seen":json.dumps(old,ensure_ascii=False) if any(old.values()) else None,"said":said,"group":group,"what":what,"material":ends[p]["material"] if careful or not r["material"] else r["material"],**{a:ends[p][a] for a in ("as","channels") if e and ends[p][a]},"end":e and e["value"]}
+    _learn_words(_taught(scope),told,rows,ends)
+    # Copies of one picture, and the maps of one material, show one thing: what is known of one holds for the others as a hint.
+    kinds={p:{ask:decide(x["said"][ask]) for ask in ASKS} for p,x in told.items()};by=defaultdict(list)
+    for p in told:by[("same-picture",heads[p])].append(p)  # first: a smaller copy shows the same
+    for p,x in told.items():by[("same-material",x["material"])].append(p)
+    for (how,_),v in by.items():
+        for ask in ("object","stuff"):
+            have={kinds[p][ask]["value"]:p for p in v if kinds[p][ask]["value"]}
+            if len(have)==1 and len(v)>1:
+                value,who=next(iter(have.items()))
+                for p in v:
+                    if kinds[p][ask]["value"] is None and not kinds[p][ask].get("against"):kinds[p][ask]=_say(value,"likely",how,"as "+who.rsplit("/",1)[-1])
+    return told,kinds,ends
+def _careful(pack):return bool(pack and pack.get("plain_with_evidence"))
+def names_of(pack,paths,proof=None):
+    """How the names of a folder are read: by the rules of the pack where it has some, else as they stand."""
+    return read_names(pack,paths,proof) if _careful(pack) else {k:{**x,"name":k,"end":None,"beside":False} for k,x in texture_names.groups(paths).items()}
 def sort(root,ident,*,game=None,eye=None,users=None,say=lambda **k:None):
     """Answers for every texture that was looked at. game: the id of a pack, or "none"; without it the marks of the packs are asked. eye: {path: {"stuff": (value, share)}} of a model that looked. users: {path: {"object": (value, why)}} of the models that wear them (texture_users).
     Both are kept, so a later sort without them still knows what they said; the eye only for the same picture."""
@@ -213,69 +344,43 @@ def sort(root,ident,*,game=None,eye=None,users=None,say=lambda **k:None):
     with closing(sets._db(root,ident)) as db:
         rows=[dict(r) for r in db.execute("SELECT path,sha,kind,own,why,gray,form,alpha,material,own_kinds,problem,seen,copy FROM files WHERE looked=1 ORDER BY path")];guess=None
         if now is None:guess=found(d["folder"],[r["path"] for r in rows],known)
-        pack=known.get(now or guess);scope=pack["id"] if pack else "";sha,seats=_remembered(scope);heads={r["path"]:r["copy"] or r["path"] for r in rows};yours=defaultdict(lambda:defaultdict(dict))
-        for r in rows:
-            for ask,v in json.loads(r["own_kinds"] or "{}").items():yours[heads[r["path"]]][ask][v]=r["path"]
-        ends=texture_names.groups([r["path"] for r in rows]);many=Counter(x["material"] for x in ends.values())
-        habits=purpose.sources();kin=purpose.families((r["path"] for r in rows),habits);told={}
-        for r in rows:
-            said=defaultdict(list);p=r["path"];group=what=None
-            for ask,v in json.loads(r["own_kinds"] or "{}").items():said[ask].append(_say(v,"sure","person","you said it"))
-            for ask in ASKS:
-                if (r["sha"],ask) in sha:said[ask].append(_say(sha[(r["sha"],ask)],"sure","same-bytes","you said it of the same picture before"))
-                if scope and (v:=seats.get((_seat(up,p),ask))):said[ask].append(_say(v,"likely","same-folder","you said it of others in such a folder of this game"))
-            for ask in ("object","stuff"):
-                x=yours[heads[p]][ask]
-                if len(x)==1 and p not in x.values():v,q=next(iter(x.items()));said[ask].append(_say(v,"likely","same-picture","you said it of the same picture in another size: "+q.rsplit("/",1)[-1]))
-            if pack:
-                a,group,what=by_pack(pack,up+"/"+p,sure=bool(now))
-                for ask,v in a.items():said[ask].append(v)
-            for ask,v in by_words(p).items():said[ask].append(v)
-            # The kind of map: what the pixels and the habits of names say. A material of the project is an answer.
-            t=purpose.tell(Path(p).name,shows="vectors" if r["why"]=="agrees" or "look like a normal map" in (r["why"] or "") else "gray" if r["gray"] else "colored",format={"DDS BC5":"bc5","DDS BC4":"bc4"}.get(r["form"]),known=habits,family=purpose.plain(p) in kin) if not r["problem"] else {"trust":"unknown"}
-            e=None if r["problem"] else by_end(ends[p],shows="vectors" if "look like a normal map" in (r["why"] or "") else None,gray=r["gray"],many=many[ends[p]["material"]],vectors="not unit vectors" not in (r["why"] or ""))
-            if e:said["map"].append(e)
-            elif t["trust"]=="likely":said["map"].append(_say(t["purpose"],"likely","pixels" if t["by"] and not any(b.startswith("name") for b in t["by"]) else "name","; ".join(t["by"])))
-            if r["why"]=="material" and r["kind"] in ("color","cutout"):said["map"].append(_say("color","sure","material","a material of the project uses it so"))
-            if r["why"] in ("agrees","material") and r["kind"] in ("normal","normal-xy"):said["map"].append(_say("normal","sure","pixels","its name and its vectors agree"))
-            if r["own"]:
-                if r["own"] in ("normal","normal-xy"):said["map"].append(_say("normal","sure","person","you said it"))
-                elif r["own"] in ("color","cutout"):said["map"].append(_say("color","sure","person","you said it"))
-                elif r["own"]=="ui":said["object"].append(_say("interface","sure","person","you said it"))
-            elif r["kind"]=="ui":said["object"].append(_say("interface","likely","name","a word for an interface"))
-            for s in d.get("agent",()):
-                if fits(p,s["path"]):
-                    for ask in ("object","stuff"):
-                        if ask in s:said[ask].append(_say(s[ask],"likely","agent","an agent said it of "+s["path"]))
-            old=json.loads(r["seen"] or "{}")
-            if eye is not None:old["eye"]={"sha":r["sha"],"said":eye[p]} if p in eye else None
-            if users is not None:old["users"]=users.get(p)
-            for ask,(v,why) in (old.get("users") or {}).items():said[ask].append(_say(v,"likely","model",why))
-            for ask,(v,share) in ((old.get("eye") or {}).get("said") or {}).items() if (old.get("eye") or {}).get("sha")==r["sha"] else ():said[ask].append(_say(v,"likely","eye",f"a model that looked at the picture (ahead of the next answer by {share}; its limit was measured)"))
-            told[p]={"seen":json.dumps(old,ensure_ascii=False) if any(old.values()) else None,"said":said,"group":group,"what":what,"material":r["material"],**{a:ends[p][a] for a in ("as","channels") if e and ends[p][a]},"end":e and e["value"]}
-        _learn_words(_taught(scope),told,rows)
-        # Copies of one picture, and the maps of one material, show one thing: what is known of one holds for the others as a hint.
-        kinds={p:{ask:decide(x["said"][ask]) for ask in ASKS} for p,x in told.items()};by=defaultdict(list)
-        for p in told:by[("same-picture",heads[p])].append(p)  # first: a smaller copy shows the same
-        for p,x in told.items():by[("same-material",x["material"])].append(p)
-        for (how,_),v in by.items():
-            for ask in ("object","stuff"):
-                have={kinds[p][ask]["value"]:p for p in v if kinds[p][ask]["value"]}
-                if len(have)==1 and len(v)>1:
-                    value,who=next(iter(have.items()))
-                    for p in v:
-                        if kinds[p][ask]["value"] is None and not kinds[p][ask].get("against"):kinds[p][ask]=_say(value,"likely",how,"as "+who.rsplit("/",1)[-1])
+        pack=known.get(now or guess);scope=pack["id"] if pack else "";careful=_careful(pack);proof=(texture_proof.of_folder(d["folder"],scope) or {}).get("files") if scope else None
+        ends=names_of(pack,[r["path"] for r in rows],proof)
+        if careful:_look_again(db,Path(d["folder"]),rows,ends)
+        told,kinds,ends=judge(rows,pack=pack,sure=bool(now or proof),above=up,proof=proof,agent=d.get("agent",()),eye=eye,users=users,ends=ends)
         db.execute("UPDATE files SET kind=NULL,why='the name does not say what it is' WHERE why='pack'")
         for p,k in kinds.items():
             x=told[p];db.execute("UPDATE files SET object=?,map=?,stuff=?,told=?,game=?,seen=? WHERE path=?",(*(k[a]["value"] for a in ASKS),json.dumps({**{a:{b:c for b,c in k[a].items() if b!="value"} for a in ASKS},**{a:x[a] for a in ("group","what") if x[a]},**{a:x[a] for a in ("as","channels") if a in x and k["map"]["value"]==x["end"]}},ensure_ascii=False),scope or None,x["seen"],p))
-            if k["map"]["by"] and k["map"]["by"].startswith("pack:"):
+            if k["map"]["by"] and (k["map"]["by"].startswith("pack:") or k["map"]["by"]=="package"):
                 # What the pack knows decides how a texture is made, where nothing else did and the pixels do not say otherwise.
                 t=purpose.TREAT.get(k["map"]["value"],"data");r=db.execute("SELECT kind,why,alpha FROM files WHERE path=? AND problem IS NULL",(p,)).fetchone()
+                if careful and r and r["kind"] in ("color","cutout") and k["map"]["value"]!="color":r={**dict(r),"kind":None}
                 if r and r["kind"] is None and not ("look like a normal map" in (r["why"] or "")) and t!="normal":db.execute("UPDATE files SET kind=?,why='pack' WHERE path=?",(t,p))
+            # No model for colors gets near a picture when nobody knows that it is one.
+            if careful and k["map"]["value"] not in ("color","emissive"):db.execute("UPDATE files SET kind=NULL,why='nothing says that it is a color' WHERE path=? AND own IS NULL AND kind IN ('color','cutout')",(p,))
+        if careful:db.executemany("UPDATE files SET material=?,tail=? WHERE path=?",[(x["material"],(x["end"] or x["tail"]).strip("_"),p) for p,x in ends.items()])
         db.commit()
     if game:
         with sets.projects._lock(root):d=sets.load(root,ident);d["game"]=game;sets._save(root,d)
-    return {"status":"sorted","pack":scope or None,"pack_by":"you" if now and pack else "the paths" if pack else None,**overview(root,ident)}
+    return {"status":"sorted","pack":scope or None,"pack_by":"you" if now and pack else "the paths" if pack else None,"package_read":bool(proof),**overview(root,ident)}
+def listed_only(path):
+    """What judge() takes for a texture that nobody looked at yet: its name."""
+    return {"path":path,**dict.fromkeys(("sha","kind","own","why","gray","form","alpha","material","own_kinds","problem","seen","copy"))}
+def measures(answers):
+    """How much is answered, how sure, by whom, and what is open: four numbers that say different things, so they are never one. answers: what judge() decided, for each texture.
+    coverage is no precision: whether an answer is right is only known from textures that a person labelled (texture_sample)."""
+    answers=list(answers);n=len(answers);out={"textures":n}
+    for ask in ASKS:
+        v=[a[ask] for a in answers];known=[x for x in v if x.get("value")];trust=Counter(x["trust"] for x in known)
+        out[ask]={"answered":len(known),"coverage_percent":round(100*len(known)/n,2) if n else None,"sure":trust["sure"],"likely":trust["likely"],"unknown":n-len(known),"of_these_in_conflict":sum(bool(x.get("against")) for x in v if not x.get("value")),"by":dict(Counter("pack" if x["by"].startswith("pack:") else x["by"] for x in known).most_common()),"precision":None}
+    return {**out,"precision_note":"Not known from here. texture-sample measures it on textures that a person labelled."}
+def open_words(answers,ends,ask="stuff",most=40):
+    """The words of names without an answer, the ones with the most materials first: one correction of two materials with a word counts for the others. Codes of places are left out."""
+    codes=_codes({x["name"] for x in ends.values()});files=Counter();sets_=defaultdict(set)
+    for p,a in answers.items():
+        if not a[ask].get("value"):
+            for w in _own_words(ends[p]["name"])-codes-_WORD[ask].keys():files[w]+=1;sets_[w].add(ends[p]["material"])
+    return [{"word":w,"materials":len(sets_[w]),"textures":files[w]} for w in sorted(files,key=lambda w:(-len(sets_[w]),w))[:most]]
 def overview(root,ident):
     """How many textures of each kind, how sure, and what is open."""
     sets.load(root,ident)
@@ -377,6 +482,7 @@ def correct(root,ident,answers,*,paths=None,choice=None,learn=True,together=Fals
             answers_=of(r);own=json.loads(r["own_kinds"] or "{}");own.update({k:v for k,v in answers_.items() if v!="auto"});[own.pop(k,None) for k,v in answers_.items() if v=="auto"];db.execute("UPDATE files SET own_kinds=? WHERE path=?",(json.dumps(own) if own else None,r["path"]))
         db.commit()
     if learn:
+        every_=[r["path"] for r in every];game_=next((r["game"] for r in rows if r["game"]),None);ends=names_of(packs().get(game_),every_,(texture_proof.of_folder(d["folder"],game_) or {}).get("files") if game_ else None)
         with memory._open() as m:
             m.execute(_TABLE)
             for r in rows:
@@ -385,8 +491,8 @@ def correct(root,ident,answers,*,paths=None,choice=None,learn=True,together=Fals
                         if key[:4]=="sha:" or v=="auto":m.execute("DELETE FROM texture_answers WHERE game=? AND key=? AND ask=?",(game,key,k))
                         if v!="auto":m.execute("INSERT INTO texture_answers VALUES(?,?,?,?,1,?) ON CONFLICT(game,key,ask,value) DO UPDATE SET files=files+1,at=excluded.at",(game,key,k,v,now))
                     if k=="map" or not r["game"]:continue
-                    for w in _own_words(r["path"]):
-                        key=f"word:{w}:{_thing(r['material'])}";m.execute("DELETE FROM texture_answers WHERE game=? AND key=? AND ask=?",(r["game"],key,k))
+                    for w in _own_words(ends[r["path"]]["name"]):
+                        key=f"word:{w}:{_thing(ends[r['path']]['material'])}";m.execute("DELETE FROM texture_answers WHERE game=? AND key=? AND ask=?",(r["game"],key,k))
                         if v!="auto":m.execute("INSERT INTO texture_answers VALUES(?,?,?,?,1,?)",(r["game"],key,k,v,now))
     return {"changed":len(rows),"learned":bool(learn),**sort(root,ident)}
 

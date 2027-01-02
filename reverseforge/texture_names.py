@@ -74,6 +74,17 @@ def part(rel):
         return {"base":rest+tag,"tail":w,"map":m,"as":a,"channels":c,"bare":not rest,"open":False}
     w=v[-1][0].lower() if len(v)>1 else ""
     return {**none,"tail":"" if w.isdigit() else w,"open":w in _JOINS and bool(re.search(r"[ _.-]$",cut[:v[-1].start()])),"base":cut+tag}
+def without_hashes(rel):
+    """aircon_00_n_<hash><hash><number>.dds -> aircon_00_n.dds, only for reading: the file keeps its name. At least 16 digits of 0-9 a-f, in parts of 8 or more with a shorter one at the very end at most, after a name."""
+    at=Path(rel);stem=at.name
+    for end in (".phyre",".dds",".png",".tga"):
+        if stem.lower().endswith(end):stem=stem[:-len(end)]
+    v=list(re.finditer(r"[0-9A-Za-z]+",stem));long=lambda m:len(m[0])>=8 and re.fullmatch(r"[0-9a-fA-F]+",m[0]);i=len(v)
+    if i>1 and not long(v[-1]) and re.fullmatch(r"[0-9a-fA-F]{1,7}",v[-1][0]) and long(v[-2]):i-=1
+    while i>1 and long(v[i-1]):i-=1
+    tail="".join(m[0] for m in v[i:])
+    if len(tail)<16 or not re.search(r"\d",tail) or not (base:=stem[:v[i].start()].rstrip(" _.-[(")):return rel
+    return rel[:len(rel)-len(at.name)]+base+at.name[len(stem):]
 def groups(paths):
     """{path: {material, tail, map, as, channels}} of a whole folder. Names of one folder are read together: albedo.png beside normal.png makes the folder the material."""
     got={p:part(p) for p in paths};at=lambda p:Path(p).parent.as_posix()+"/";by={}

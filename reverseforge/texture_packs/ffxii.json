@@ -11,7 +11,7 @@
    "url": "https://github.com/StyuDEV/ffxii-tza-tools",
    "commit": "537fb89be76a19176014d414bf3e58d1170a0198",
    "license": "MIT",
-   "use": "its table of names is included (LICENSES.txt); its documents gave the meaning of folders and endings"
+   "use": "its table of names is included (LICENSES.txt); its documents gave the meaning of folders and endings, and the facts about shared textures: two tables of the game name them, models name only the color, and the game looks for _n and _spec beside it"
   },
   {
    "what": "External File Loader and mods that use it",
@@ -168,7 +168,21 @@
   "_spec": "specular",
   "_dir": "other"
  },
- "plain": "color",
+ "hashed_names": true,
+ "pool": {
+  "files": "phyremaps.txt",
+  "ids": "idmaps.txt",
+  "root": "artdata/"
+ },
+ "companions": {
+  "_n": "normal",
+  "_spec": "specular"
+ },
+ "mixed": [
+  "**/artdata/map/**",
+  "**/artdata/shared/**"
+ ],
+ "plain_with_evidence": "color",
  "names": {
   "c1004": "Vaan",
   "c1005": "Balthier",

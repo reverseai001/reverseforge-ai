@@ -10,11 +10,14 @@ except ImportError:np=None
 
 def noise(p,seed=1,size=(16,16)):p.parent.mkdir(parents=True,exist_ok=True);Image.fromarray(np.random.default_rng(seed).integers(0,255,(size[1],size[0],3),np.uint8)).save(p);return p
 def flat(p,color=(128,128,255)):p.parent.mkdir(parents=True,exist_ok=True);Image.new("RGB",(16,16),color).save(p);return p
+def photo(p,seed):
+    """As a photograph: light and shade in all channels at once."""
+    a=np.random.default_rng(seed).integers(60,250,(16,16,1))*np.array([1,.8,.6]);p.parent.mkdir(parents=True,exist_ok=True);Image.fromarray(a.astype(np.uint8)).save(p);return p
 ART="gamedata/d3d11/artdata/"
 
 class Patterns(unittest.TestCase):
     def test_patterns_are_no_expressions(self):
-        for path,g,yes in (("a/b/c.dds","a/**",1),("a/b/c.dds","**/c.dds",1),("c.dds","**/c.dds",1),("a/b/c.dds","*/c.dds",0),("chr/m1007/x.dds","**/m####/**",1),("chr/m107/x.dds","**/m####/**",0),("A/B.dds","a/b.*",1),("a/b.dds","a/b.dds/**",0),("x/[1].dds","**/[1].dds",1)):self.assertEqual(bool(yes),kinds.fits(path,g),(path,g))
+        for path,g,yes in (("a/b/c.dds","a/**",1),("a/b/c.dds","**/c.dds",1),("c.dds","**/c.dds",1),("a/b/c.dds","*/c.dds",0),("chr/m1007/x.dds","**/m####/**",1),("chr/m107/x.dds","**/m####/**",0),("A/B.dds","a/b.*",1),("a/b.dds","a/b.dds/**",0),("x/[1].dds","**/[1].dds",1),("x/a1.dds","x/a?.dds",1),("x/a12.dds","x/a?.dds",0)):self.assertEqual(bool(yes),kinds.fits(path,g),(path,g))
         self.assertFalse(kinds.fits("/".join(["a"]*200),"/".join(["**","a"]*15+["b"])),"and it ends at once")
     def test_the_packs_of_the_engine_are_whole_and_name_their_sources(self):
         p=kinds.packs();self.assertLessEqual({"ffxii","skyrim"},set(p));notes=(kinds.PLACE/"LICENSES.txt").read_text(encoding="utf-8");self.assertIn("Copyright (c) 2026 StyuDEV",notes);self.assertIn("without restriction",notes)
@@ -80,7 +83,7 @@ class Folder(unittest.TestCase):
     def setUp(self):
         t=tempfile.TemporaryDirectory(ignore_cleanup_errors=True);self.addCleanup(t.cleanup);self.base=Path(t.name).resolve();p=patch.dict(os.environ,{"REVERSEFORGE_HOME":str(self.base/"home")});p.start();self.addCleanup(p.stop);self.ident=self.take("um",self.game(self.base/"um/jogo"))
     def game(self,f):
-        noise(f/ART/"chr/chara/c10/c1004/body.png",1);flat(f/ART/"chr/chara/c10/c1004/body_n.png");noise(f/ART/"chr/chara/m10/m1007/skin.png",2);noise(f/ART/"map/sav01/sav0101/a01.png",3);noise(f/ART/"map/sav01/sav0101/a01_dir.png",4);noise(f/ART/"map/sav01/sav0101/a02.png",5);noise(f/ART/"map/sav01/sav0102/a07.png",6);noise(f/ART/"map/sav01/sav0102/a08.png",7);return f
+        noise=photo;noise(f/ART/"chr/chara/c10/c1004/body.png",1);flat(f/ART/"chr/chara/c10/c1004/body_n.png");noise(f/ART/"chr/chara/m10/m1007/skin.png",2);noise(f/ART/"map/sav01/sav0101/a01.png",3);noise(f/ART/"map/sav01/sav0101/a01_dir.png",4);noise(f/ART/"map/sav01/sav0101/a02.png",5);noise(f/ART/"map/sav01/sav0102/a07.png",6);noise(f/ART/"map/sav01/sav0102/a08.png",7);return f
     def take(self,name,folder):
         self.root=self.base/("p"+name);projects.init(self.root,name,name,authorized=True);i=sets.add(self.root,folder,authorized=True)["id"];sets.scan(self.root,i,authorized=True);return i
     def rows(self,**k):return {r["path"].removeprefix(ART):r for r in kinds.listed(self.root,self.ident,limit=200,**k)["files"]}
@@ -90,12 +93,13 @@ class Folder(unittest.TestCase):
         self.assertEqual(5,r["kinds"]["object"]["unknown"]["files"]);self.assertEqual("normal",v["chr/chara/c10/c1004/body_n.png"]["map"]["value"]);k={x["path"].removeprefix(ART):(x["kind"],x["why"]) for x in sets.files(self.root,self.ident)["files"]};self.assertEqual(("data","pack"),k["map/sav01/sav0101/a01_dir.png"],"what the pack knows decides how it is made")
         sets.scan(self.root,self.ident,authorized=True);self.assertEqual("ffxii",kinds.sort(self.root,self.ident)["pack"]);self.assertIsNone(kinds.sort(self.root,self.ident,game="none")["pack"])
         with self.assertRaisesRegex(ValueError,"Unknown knowledge pack"):kinds.sort(self.root,self.ident,game="gta")
+    @patch.object(kinds,"_mixed",lambda *a:False)  # folders of maps hold things of every kind (test_texture_proof); here they stand for folders that do not
     def test_a_correction_counts_here_for_the_same_bytes_and_as_a_hint_for_the_neighbours(self):
         kinds.sort(self.root,self.ident,game="ffxii");r=kinds.correct(self.root,self.ident,{"object":"ground","stuff":"stone"},choice={"path":"**/sav0101/a0#.png"});self.assertEqual(2,r["changed"]);v=self.rows();a=v["map/sav01/sav0101/a01.png"];self.assertEqual(("ground","sure","person"),tuple(a["object"][k] for k in ("value","trust","by")))
         self.assertIsNone(v["map/sav01/sav0102/a07.png"]["object"]["value"],"two are not yet a habit");kinds.correct(self.root,self.ident,{"object":"ground"},paths=[ART+"map/sav01/sav0102/a08.png"]);b=self.rows()["map/sav01/sav0102/a07.png"]["object"];self.assertEqual(("ground","likely","same-folder"),tuple(b[k] for k in ("value","trust","by")))
         # Another project with the same game, and then another game with one of the same pictures.
         self.ident=self.take("dois",self.game(self.base/"dois/outro"));kinds.sort(self.root,self.ident,game="ffxii");v=self.rows();self.assertEqual(("sure","same-bytes"),tuple(v["map/sav01/sav0101/a01.png"]["object"][k] for k in ("trust","by")));self.assertEqual("likely",v["map/sav01/sav0102/a07.png"]["object"]["trust"])
-        f=self.base/"tres/x";noise(f/"q.png",3);noise(f/"z.png",99);self.ident=self.take("tres",f);kinds.sort(self.root,self.ident);v=self.rows();self.assertEqual("ground",v["q.png"]["object"]["value"]);self.assertIsNone(v["z.png"]["object"]["value"],"a habit of one game is no rule for another")
+        f=self.base/"tres/x";photo(f/"q.png",3);photo(f/"z.png",99);self.ident=self.take("tres",f);kinds.sort(self.root,self.ident);v=self.rows();self.assertEqual("ground",v["q.png"]["object"]["value"]);self.assertIsNone(v["z.png"]["object"]["value"],"a habit of one game is no rule for another")
         kinds.correct(self.root,self.ident,{"object":"auto"},paths=["q.png"]);self.assertIsNone(self.rows()["q.png"]["object"]["value"],"and it can be taken back")
         kinds.correct(self.root,self.ident,{"object":"sky"},paths=["z.png"],learn=False);self.ident=self.take("quatro",self.copy(f));kinds.sort(self.root,self.ident);self.assertIsNone(self.rows()["z.png"]["object"]["value"])
         for bad in (dict(answers={"object":"castle"},paths=["z.png"]),dict(answers={},paths=["z.png"]),dict(answers={"object":"sky"}),dict(answers={"object":"sky"},paths=["no.png"]),dict(answers={"object":"sky"},choice={"colour":"x"})):

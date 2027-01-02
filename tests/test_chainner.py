@@ -3,9 +3,13 @@ import csv,hashlib,json,os,sys,tempfile,time,unittest
 from pathlib import Path
 from unittest.mock import patch
 from reverseforge import chainner as ch,dds,modpacks,texture_kinds as kinds,texture_runs as runs,texture_sets as sets,upscale
-from tests.test_v510 import flat,noise,np
+from tests.test_v510 import flat,np
 from tests.test_texture_studio import Base
 if np is not None:from PIL import Image
+
+def noise(p,seed=1,size=(16,16)):
+    """As a photograph: light and shade in all channels at once. Channels that have nothing to do with each other are no color for the knowledge pack of FFXII."""
+    r=np.random.default_rng(seed);a=r.integers(30,250,(size[1],size[0],1))*np.array([1,.85,.7])+r.integers(-4,5,(size[1],size[0],3));p.parent.mkdir(parents=True,exist_ok=True);Image.fromarray(a.clip(0,255).astype(np.uint8)).save(p);return p
 
 class Chain(unittest.TestCase):
     def read(self,t,**k):return json.loads(ch.chain(t,source="C:/Lote Ação/entrada",out="C:/Lote Ação/saida",model=None if t in ("normal","escalar") else "C:/m/4x.pth",**k))
