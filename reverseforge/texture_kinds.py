@@ -6,7 +6,7 @@
     tell(path, ...)                     the same for one path
 
 Who speaks, the strongest first: the person; the same bytes, answered before; the knowledge pack of the game; the materials of the project the models that
-use the texture, and a copy of the picture in another size; then words of the path, the other maps of the same material, and, when it was asked, a model that looks at the picture. Two of the same strength that disagree leave the
+use the texture, and a copy of the picture in another size; then words of the path, the other maps of the same material, words that the person gave a meaning by correcting others, and, when it was asked, a model that looks at the picture. Two of the same strength that disagree leave the
 answer open, and both are shown. Nothing is forced: an open answer is an answer. A wish of a person is kept for that game and never becomes a rule for all."""
 import json
 import re
@@ -17,7 +17,7 @@ from fnmatch import fnmatchcase
 from functools import lru_cache
 from pathlib import Path
 from . import memory,purpose,texture_names,texture_sets as sets
-from .evidence import is_link,load_object
+from .evidence import digest_object,is_link,load_object
 from .largefiles import MIB
 
 OBJECTS=("ground","sky","architecture","walls","vegetation","water","characters","skin","clothes","weapons","creatures","objects","interface","effects","other")
@@ -134,7 +134,7 @@ def apart(rows):
     return out
 def decide(said):
     """One answer from all that was said, the strongest first. Two equally strong that disagree leave it open."""
-    rank=lambda s:(0 if s["by"]=="person" else 1 if s["by"]=="same-bytes" else 2 if s["trust"]=="sure" else 3 if s["by"].startswith("pack:") else 4 if s["by"] in ("material","same-folder","model","same-picture","agent") else 5 if s["by"]!="eye" else 6)
+    rank=lambda s:(0 if s["by"]=="person" else 1 if s["by"]=="same-bytes" else 2 if s["trust"]=="sure" else 3 if s["by"].startswith("pack:") else 4 if s["by"] in ("material","same-folder","model","same-picture","agent") else 6 if s["by"]=="same-word" else 7 if s["by"]=="eye" else 5)
     if not said:return {"value":None,"trust":"unknown","by":None,"why":"nothing says it"}
     top=min(map(rank,said));first=[s for s in said if rank(s)==top];values={s["value"] for s in first};rest=[s for s in said if s["value"]!=first[0]["value"]]
     if len(values)>1:return {"value":None,"trust":"unknown","by":None,"why":"two sources disagree","against":first}
@@ -170,11 +170,41 @@ def _remembered(game):
     sha={};at=defaultdict(Counter)
     for r in sorted(rows,key=lambda r:r["at"]):
         if r["key"].startswith("sha:"):sha[(r["key"][4:],r["ask"])]=r["value"]
-        else:at[(r["key"][3:],r["ask"])][r["value"]]+=r["files"]
+        elif r["key"].startswith("at:"):at[(r["key"][3:],r["ask"])][r["value"]]+=r["files"]
     return sha,{k:next(iter(c)) for k,c in at.items() if len(c)==1 and sum(c.values())>=3}
 def _seat(above,path):
     """The folder of a texture with every number as #, so that what was said of one thing counts for its neighbours. Without the place on this computer: only the folders below the chosen one and its own name."""
     v=(above.rsplit("/",1)[-1]+"/"+path).lower().split("/")[:-1];return re.sub(r"\d","#","/".join(v[-4:]))
+def _own_words(path):
+    """Words of a name that could teach something: not the end that says the map, and none that the engine knows already."""
+    stem=path.rsplit("/",1)[-1].split(".",1)[0];find=lambda t:{w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+",t or "")};return {w for w in find(stem)-find(texture_names.part(path)["tail"]) if len(w)>2}
+def _thing(material):return digest_object(material)[:12]
+def _taught(game):
+    """{ask: {word: {value: materials}}} from the corrections of this game, in every project."""
+    out={ask:defaultdict(lambda:defaultdict(set)) for ask in ("object","stuff")}
+    if game:
+        with memory._open() as db:
+            db.execute(_TABLE)
+            for r in db.execute("SELECT key,ask,value FROM texture_answers WHERE game=? AND key LIKE 'word:%'",(game,)):
+                _,w,m=r["key"].split(":",2)
+                if r["ask"] in out:out[r["ask"]][w][r["value"]].add(m)
+    return out
+def _learn_words(taught,said,rows):
+    """A word that the person gave one meaning, on two materials at least, is a hint for other names with it. One texture of this folder that is known to be something else takes the word away again.
+    Measured on 880 public names: with a tenth corrected, 31 % of the open materials got an answer and 98.8 % of these were right (docs/BENCHMARK.md, 45). Without the second look, 93 %."""
+    for ask,t in taught.items():
+        for r in rows:
+            if v:=json.loads(r["own_kinds"] or "{}").get(ask):
+                for w in _own_words(r["path"]):t[w][v].add(_thing(r["material"]))
+        sure={w:(next(iter(v)),len(next(iter(v.values())))) for w,v in t.items() if w not in _WORD[ask] and len(v)==1 and len(next(iter(v.values())))>=2}
+        words={r["path"]:_own_words(r["path"])&sure.keys() for r in rows} if sure else {}
+        for p,w in words.items():
+            if w and (v:=decide(said[p]["said"][ask])["value"]):
+                for x in [x for x in w if x in sure and sure[x][0]!=v]:del sure[x]
+        for p,w in words.items():
+            v={sure[x][0]:x for x in sorted(w) if x in sure}
+            if len(v)==1:k,x=next(iter(v.items()));said[p]["said"][ask].append(_say(k,"likely","same-word",f"you said it of {sure[x][1]} others with the word {x}"))
+
 def sort(root,ident,*,game=None,eye=None,users=None,say=lambda **k:None):
     """Answers for every texture that was looked at. game: the id of a pack, or "none"; without it the marks of the packs are asked. eye: {path: {"stuff": (value, share)}} of a model that looked. users: {path: {"object": (value, why)}} of the models that wear them (texture_users).
     Both are kept, so a later sort without them still knows what they said; the eye only for the same picture."""
@@ -223,6 +253,7 @@ def sort(root,ident,*,game=None,eye=None,users=None,say=lambda **k:None):
             for ask,(v,why) in (old.get("users") or {}).items():said[ask].append(_say(v,"likely","model",why))
             for ask,(v,share) in ((old.get("eye") or {}).get("said") or {}).items() if (old.get("eye") or {}).get("sha")==r["sha"] else ():said[ask].append(_say(v,"likely","eye",f"a model that looked at the picture (ahead of the next answer by {share}; its limit was measured)"))
             told[p]={"seen":json.dumps(old,ensure_ascii=False) if any(old.values()) else None,"said":said,"group":group,"what":what,"material":r["material"],**{a:ends[p][a] for a in ("as","channels") if e and ends[p][a]},"end":e and e["value"]}
+        _learn_words(_taught(scope),told,rows)
         # Copies of one picture, and the maps of one material, show one thing: what is known of one holds for the others as a hint.
         kinds={p:{ask:decide(x["said"][ask]) for ask in ASKS} for p,x in told.items()};by=defaultdict(list)
         for p in told:by[("same-picture",heads[p])].append(p)  # first: a smaller copy shows the same
@@ -340,6 +371,10 @@ def correct(root,ident,answers,*,paths=None,choice=None,learn=True,together=Fals
                     for key,game in ((("sha:"+r["sha"]),""),*(((("at:"+_seat(up,r["path"])),r["game"]),) if r["game"] else ())):
                         if key[:4]=="sha:" or v=="auto":m.execute("DELETE FROM texture_answers WHERE game=? AND key=? AND ask=?",(game,key,k))
                         if v!="auto":m.execute("INSERT INTO texture_answers VALUES(?,?,?,?,1,?) ON CONFLICT(game,key,ask,value) DO UPDATE SET files=files+1,at=excluded.at",(game,key,k,v,now))
+                    if k=="map" or not r["game"]:continue
+                    for w in _own_words(r["path"]):
+                        key=f"word:{w}:{_thing(r['material'])}";m.execute("DELETE FROM texture_answers WHERE game=? AND key=? AND ask=?",(r["game"],key,k))
+                        if v!="auto":m.execute("INSERT INTO texture_answers VALUES(?,?,?,?,1,?)",(r["game"],key,k,v,now))
     return {"changed":len(rows),"learned":bool(learn),**sort(root,ident)}
 
 # ---- the command line

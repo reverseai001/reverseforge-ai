@@ -61,6 +61,28 @@ class Work(Base):
         m=modpacks._models([{"row":{"backend":"lanczos","class":"data","scale":2}},{"row":{"backend":"model","model":"pbrify-v4"}}]);self.assertEqual(["Calculation without AI","PBRify Upscaler V4"],[x["name"] for x in m.values()])
 
 @unittest.skipIf(np is None,"needs Pillow and numpy")
+class Words(Base):
+    """What the person corrects teaches words of names, in the same game only, and a word that fits two things teaches nothing."""
+    def take(self,name,files,game="ffxii"):
+        from reverseforge import texture_kinds as k
+        f=self.base/name
+        for i,n in enumerate(files):noise(f/f"{n}_albedo.png",sum(map(ord,n))+i,(16,16))
+        i=sets.add(self.root,f,authorized=True)["id"];sets.scan(self.root,i,authorized=True);k.sort(self.root,i,game=game);return i
+    def said(self,i):
+        from reverseforge import texture_kinds as k
+        return {Path(r["path"]).stem.removesuffix("_albedo"):(r["object"]["value"],r["object"]["by"]) for r in k.listed(self.root,i)["files"]}
+    def test_two_things_with_one_word_are_a_hint_for_the_third(self):
+        from reverseforge import texture_kinds as k
+        i=self.take("a",["zorblat_one","zorblat_two","zorblat_three","quimble_four"]);self.assertEqual({None},{v for v,_ in self.said(i).values()})
+        k.correct(self.root,i,{"object":"weapons"},paths=["zorblat_one_albedo.png"]);self.assertIsNone(self.said(i)["zorblat_three"][0],"one is not enough")
+        k.correct(self.root,i,{"object":"weapons"},paths=["zorblat_two_albedo.png"]);self.assertEqual(("weapons","same-word"),self.said(i)["zorblat_three"]);self.assertIsNone(self.said(i)["quimble_four"][0])
+        j=self.take("b",["zorblat_nine"]);self.assertEqual(("weapons","same-word"),self.said(j)["zorblat_nine"],"also in the next folder of this game");self.assertIsNone(self.said(self.take("c",["zorblat_ten"],"skyrim"))["zorblat_ten"][0],"and in no other game")
+        k.correct(self.root,i,{"object":"auto"},paths=["zorblat_one_albedo.png"]);self.assertIsNone(self.said(i)["zorblat_three"][0],"taken back")
+    def test_one_that_is_something_else_takes_the_word_away(self):
+        from reverseforge import texture_kinds as k
+        i=self.take("a",["old_alpha","old_beta","old_gamma","old_house"]);k.correct(self.root,i,{"object":"weapons"},paths=["old_alpha_albedo.png","old_beta_albedo.png"]);v=self.said(i);self.assertEqual("architecture",v["old_house"][0]);self.assertIsNone(v["old_gamma"][0])
+
+@unittest.skipIf(np is None,"needs Pillow and numpy")
 class Blocks(unittest.TestCase):
     def off(self,g):
         h,w=g.shape;o=np.asarray(Image.frombytes("L",(w,h),dds._values(g).tobytes(),"bcn",4)).astype(int);return float(abs(o-g).mean())

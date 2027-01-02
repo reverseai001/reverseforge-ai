@@ -1,9 +1,11 @@
 """Commands for textures and for measuring graphics."""
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
-COMMANDS=("texture-purpose","texture-learn","texture-forget","texture-set","texture-kinds","texture-packs","texture-versions","texture-classify","texture-models","texture-advice","texture-profile","texture-map","normal-convention","texture-trial","texture-upscale","texture-dds","texture-dds-info","frame-report","frame-compare")
+COMMANDS=("texture-pipeline","texture-purpose","texture-learn","texture-forget","texture-set","texture-kinds","texture-packs","texture-versions","texture-classify","texture-models","texture-advice","texture-profile","texture-map","normal-convention","texture-trial","texture-upscale","texture-dds","texture-dds-info","frame-report","frame-compare")
 
 def _dds(p,need):
     p.add_argument("--format",required=need,default="png",choices=(*(() if need else ("png",)),"rgba8","bc1","bc3","bc4","bc5","bc7"));p.add_argument("--header",choices=("auto","legacy","dx10"),default="auto",help="auto: legacy for bc1 and bc3, dx10 for the others");p.add_argument("--encoder",choices=("etcpak","texconv"),default="etcpak",help="For bc7; texconv only on Windows");p.add_argument("--no-mipmaps",dest="mips",action="store_false")
@@ -11,6 +13,8 @@ def _dds(p,need):
 def _frames(p):p.add_argument("--application",help="Name of the program, if the capture has several");p.add_argument("--skip-seconds",type=float,default=0,help="Leave out the start of each capture, for example loading")
 
 def register(sub):
+    from .pipeline import STEPS
+    p=sub.add_parser("texture-pipeline",help="From the files of a game to finished packs with one recipe: take out, read, sort, plan, make, check and pack. Running it again goes on with what is missing");p.add_argument("action",choices=("recipe","steps","plan","run","reports"));p.add_argument("recipe",type=Path,nargs="?",help="The recipe (JSON). reports: the folder of the project");p.add_argument("--only",nargs="+",choices=STEPS);p.add_argument("--until",choices=STEPS);p.add_argument("--report",type=Path,help="Write the report to this new file too");p.add_argument("--follow",action="store_true",help="Tell each step as one JSON line on the error output");p.add_argument("--authorized",action="store_true",help="You may read these files and write where the recipe says")
     p=sub.add_parser("texture-purpose",help="What textures are for (color, normal, roughness, packed channels and so on), from the materials of the project, the format, the pixels and names, and how sure that is");p.add_argument("files",type=Path,nargs="+");p.add_argument("--materials",type=Path,help="Folder of an open project (Unity, Godot, glTF, .nif) whose materials may name them");p.add_argument("--authorized",action="store_true",help="You may read these files")
     p=sub.add_parser("texture-learn",help="Learn from the materials of a project how it names its textures, for all later projects. Only words and counts are kept");p.add_argument("folder",type=Path);p.add_argument("--authorized",action="store_true",help="You may read this project")
     p=sub.add_parser("texture-forget",help="What one source taught counts no more");p.add_argument("source",help="S-..., as texture-learn gave it");p.add_argument("why")
@@ -52,6 +56,12 @@ def run(args,parser):
                 known=purpose.sources();r=[purpose.one(p,materials=args.materials,known=known) for p in args.files]
             else:r=purpose.learn(args.folder,authorized=args.authorized) if args.command=="texture-learn" else purpose.forget(args.source,args.why)
             print(json.dumps(r,ensure_ascii=False,separators=(",",":")));return 0
+        if args.command=="texture-pipeline":
+            from . import needs,pipeline
+            if args.action in ("plan","run") and not os.environ.get("REVERSEFORGE_PIPELINE") and not os.path.samefile(python:=needs.worker_python(),sys.executable):
+                # One Python for the whole way: the one of the worker, which has the packages and the card.
+                return subprocess.run([python,"-m","reverseforge.cli",*sys.argv[1:]],env={**needs.worker_env(python),"REVERSEFORGE_PIPELINE":"1"}).returncode
+            r=pipeline.main(args);print(json.dumps(r,indent=2,ensure_ascii=False));return 0 if r.get("ok",True) else 1
         if args.command=="texture-set":
             from . import texture_sets
             print(json.dumps(texture_sets.main(args),ensure_ascii=False,**({} if args.follow else {"indent":2})));return 0

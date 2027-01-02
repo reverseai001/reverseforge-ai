@@ -57,9 +57,9 @@ def take(package,folder,*,find=None,authorized,most=sets.MOST,say=lambda n,of:No
                 if b[:4]!=b"DDS ":raise ValueError("Not a texture, whatever its name says")
             except (ValueError,IndexError) as e:bad.append({"path":r["path"],"why":str(e)[:200]});continue
             p=work/to;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);said[to.casefold()]=[to,r["path"]];size+=len(b);say(i+1,len(rows))
-        s=package.stat();(work/SOURCE).write_text(json.dumps({"schema_version":1,"kind":"textures-out","package":str(package.resolve()),"size":s.st_size,"mtime":s.st_mtime_ns,"files":dict(said.values())},ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");work.rename(folder)
+        s=package.stat();(work/SOURCE).write_text(json.dumps({"schema_version":1,"kind":"textures-out","package":str(package.resolve()),"size":s.st_size,"mtime":s.st_mtime_ns,"find":find,"files":dict(said.values())},ensure_ascii=False)+"\n",encoding="utf-8",newline="\n");work.rename(folder)
     except BaseException:shutil.rmtree(work,ignore_errors=True);raise  # made here, a moment ago
-    return {"status":"written","folder":str(folder),"textures":len(said),"bytes":size,"left_out":len(bad),"left_out_examples":bad[:20],"partial":bool(bad)}
+    return {"status":"written","folder":str(folder),"textures":len(said),"bytes":size,"package_bytes":s.st_size,"stored_bytes_taken":sum(r["size"] for r,_ in rows),"left_out":len(bad),"left_out_examples":bad[:20],"partial":bool(bad)}
 
 # ---- where a file goes
 
