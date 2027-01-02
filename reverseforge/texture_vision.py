@@ -18,7 +18,8 @@ from pathlib import Path
 from . import texture_eyes as eyes,texture_sets as sets,texture_vectors as store
 from .evidence import is_link
 
-ORDER=("dinov2-base","dinov2-small","dinov3-base","dinov3-small");WORDS="siglip2-base"  # the first that is here is used for likeness
+# The small models were as right as the large ones and reached as far or further, in a fourth of the bytes (docs/BENCHMARK.md, 50). The word for a thing goes further with DINOv3; public examples of materials come with DINOv2.
+ORDER=("dinov2-small","dinov2-base","dinov3-small","dinov3-base");FIRST={"object":("dinov3-small","dinov3-base")};WORDS="siglip2-base"
 ASKED=("object","stuff","fine");LEAST=32;AT_ONCE=64
 def _seen(shas):
     """{model: how many of these pictures it saw}, the one that saw the most first."""
@@ -27,10 +28,10 @@ def _seen(shas):
     with store.opened() as db:n={i:len(store.have(db,eyes.version(i),shas)) for i in ORDER}
     return {i:n[i] for i in sorted((i for i in n if n[i]),key=lambda i:-n[i])}
 def chosen(which="auto",shas=()):
-    """The models that will look: one for likeness, and SigLIP 2 for its sentences if it is there. None that is missing is an error when the person named it, and is told otherwise. shas: pictures; the model that saw most of them already goes on, so that one collection is seen by one model."""
+    """The models that will look: one DINOv2, one DINOv3 if the person took it, and SigLIP 2 for its sentences if it is there. None that is missing is an error when the person named it, and is told otherwise. shas: pictures; the model that saw most of them already goes on, so that one collection is seen by one model."""
     if which in (None,"none"):return []
     if which=="auto":
-        r=eyes.ready();seen=_seen(shas);most=[i for i in seen if seen[i]*2>len(set(shas)) and (i in r or seen[i]==len(set(shas)))];return [*(most or [i for i in ORDER if i in r])[:1],*([WORDS] if WORDS in r else [])]
+        r=eyes.ready();seen=_seen(shas);most=[i for i in seen if seen[i]*2>len(set(shas)) and (i in r or seen[i]==len(set(shas)))];v=most or [i for i in ORDER if i in r];return [*[next(i for i in v if i.startswith(f)) for f in ("dinov2","dinov3") if any(i.startswith(f) for i in v)],*([WORDS] if WORDS in r else [])]
     which=[which] if isinstance(which,str) else list(which)
     for i in which:eyes.spec(i)
     if miss:=[i for i in which if i not in eyes.ready()]:raise ValueError("Not ready on this computer: "+", ".join(miss)+". See texture-vision status")
@@ -150,7 +151,7 @@ def sight(shas,use=None):
     from . import texture_ask,texture_eye,texture_learn as learn
     shas=sorted({s for s in shas if s});out={};about={"eyes":[],"examples_of_the_person":{},"in_conflict":0}
     if not shas or not store.there():return out,None
-    add=lambda s,*x:out.setdefault(s,[]).append(x);said=None;reached={a:set() for a in ASKED}
+    add=lambda s,*x:out.setdefault(s,[]).append(x);saw={}
     for i in (*_seen(shas),WORDS):
         if use is not None and i not in use:continue
         v=eyes.version(i);keys,rows=store.vectors(v,shas)
@@ -163,14 +164,18 @@ def sight(shas,use=None):
         if i==WORDS and not b and (w:=eyes.words(rows)):
             for s,(n,lead) in zip(keys,w):
                 if a:=texture_eye.answer(n,lead):add(s,"stuff",a,"eye",f"{name}: the sentence for it fits best (ahead by {lead:.3f}; the limit was measured)")
-        if i==WORDS:continue
-        # The words of the person go on through the model that saw the most; another one only where that one saw nothing.
-        if said is None:said=_words_of_person()
-        ks,K=store.vectors(v,said);second={a:(x[0],[w.rpartition("/")[2] for w in x[1]]) for a,x in (b or {}).items()}  # without public examples nobody can contradict, so a material goes only to what looks the same
-        for ask in ASKED:
-            have=[j for j,s in enumerate(ks) if ask in said[s]];new=[j for j,s in enumerate(keys) if s not in reached[ask]]
+        if i!=WORDS:saw[i]=(keys,rows,b or {})
+    # The words of the person go on through the model that saw the most and was measured as the best for the question; another one only where that one saw nothing.
+    said=_words_of_person() if saw else {};known={i:store.vectors(eyes.version(i),said) for i in saw};most=max((len(x[0]) for x in saw.values()),default=0)
+    for ask in ASKED:
+        reached=set()
+        for i in sorted(saw,key=lambda i:(len(saw[i][0])<.9*most,i not in FIRST.get(ask,()),-len(saw[i][0]))):
+            keys,rows,b=saw[i];ks,K=known[i];have=[j for j,s in enumerate(ks) if ask in said[s]];new=[j for j,s in enumerate(keys) if s not in reached]
             if not have or not new:continue
-            reached[ask]|={keys[j] for j in new};free=[j for j in new if ask not in said.get(keys[j],{})];A=[said[ks[j]][ask] for j in have];rule,check=learn.own_limit(K[have],A,ask);rule=(max(rule[0],learn.SAME),rule[1]) if rule and ask!="object" and ask not in second else rule;given,conflict=learn.spread(K[have],A,rows[free],rule=rule,public=second.get(ask))
+            # Without public examples nobody can contradict, so a material goes only to what looks the same.
+            public=(b[ask][0],[w.rpartition("/")[2] for w in b[ask][1]]) if ask in b else None;reached|={keys[j] for j in new};free=[j for j in new if ask not in said.get(keys[j],{})];A=[said[ks[j]][ask] for j in have];rule,check=learn.own_limit(K[have],A,ask)
+            if rule and ask!="object" and not public:rule=(max(rule[0],learn.SAME),rule[1])
+            given,conflict=learn.spread(K[have],A,rows[free],rule=rule,public=public)
             for r,(a,like,_) in given.items():add(keys[free[r]],ask,a,"alike",f"looks like a picture that you named ({like:.2f}, clearly ahead of every other word)")
             # Two words of the person for what looks the same: both are kept, so judge() leaves it open and says why.
             for r,(x,y,p,q) in conflict.items():add(keys[free[r]],ask,x,"alike",f"looks like a picture that you named ({p:.2f})");add(keys[free[r]],ask,y,"alike",f"looks as much like another one that you named ({q:.2f})")
@@ -203,7 +208,7 @@ def representatives(rows,count,*,ask=("object","stuff")):
     w=np.array([many[s]*(1.5 if s in fight else 1) for s in keys],np.float32);v=learn.choose(V,count,learn.GROUP,known=known if len(known) else None,weight=w);reach=sum(n for _,n in v)
     return [(path[keys[j]],n) for j,n in v],{"eye":i,"textures_open":len(open_),"different_pictures":len(many),"looked_at":len(keys),"chosen":len(v),"pictures_they_stand_for":reach,"like":learn.GROUP}
 def status():
-    use=chosen();return {"kind":"texture-vision","providers":eyes.listed(),"used_by_itself":use,"why_none":None if use else "No model that looks is ready. Names, tables, models and pixels still answer. texture-vision get dinov2-base --authorized","answers_by_itself":{i:{"limits":{a:dict(x[2]) for a,x in b.items()}} if (b:=bank(i)) else None for i in use} if use else {},"store":store.status()}
+    use=chosen();return {"kind":"texture-vision","providers":eyes.listed(),"used_by_itself":use,"why_none":None if use else "No model that looks is ready. Names, tables, models and pixels still answer. texture-vision get dinov2-small --authorized","answers_by_itself":{i:{"limits":{a:dict(x[2]) for a,x in b.items()}} if (b:=bank(i)) else None for i in use} if use else {},"store":store.status()}
 
 def pick(what,ident,folder,*,count=60,game=None,find=None,root=None,authorized):
     """Numbered sheets with the few pictures that stand for the most others. what: a project (with ident) or a package (with root, the project that gets the pictures)."""

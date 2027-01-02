@@ -15,8 +15,8 @@ param(
   [string]$Jogo = "ffxii",
   [int]$Amostra = 200,                       # figuras que medem. Nada aprende com elas
   [int]$Folhas = 60,                         # figuras que ensinam: as que representam mais texturas
-  [string]$Modelo = "dinov2-base",
-  [switch]$Instalar,                         # deixa baixar o que falta (DINOv2 base: 346 MB)
+  [string]$Modelo = "dinov2-small",
+  [switch]$Instalar,                         # deixa baixar o que falta (DINOv2 small: 88 MB)
   [switch]$Dinov3,
   [ValidateSet("","4b","8b")][string]$Qwen = "", [int]$Perguntas = 300,
   [string]$Python = "C:\ReverseAI\FF12-Lab\gpu-env\Scripts\python.exe"
@@ -42,7 +42,7 @@ function respondidas([string]$tabela) { @(Get-Content -LiteralPath $tabela | Sel
 
 passo "O que esta pronto"
 $e = rf @("texture-vision","status") "1-estado.json"
-$querer = @($Modelo); if ($Dinov3) { $querer += "dinov3-base" }
+$querer = @($Modelo); if ($Dinov3) { $querer += "dinov3-small" }
 foreach ($m in $querer) {
   $p = $e.providers | Where-Object { $_.id -eq $m }
   if (-not $p) { throw "Modelo desconhecido: $m" }
@@ -90,7 +90,7 @@ if (-not (feito "7-medida.json")) { passo "Precisao antes de ensinar"; rf @("tex
 if ((Test-Path -LiteralPath $t2) -and (respondidas $t2) -and -not (feito "8-ensinar.json")) { passo "O que voce disse vale para as figuras iguais"; rf @("texture-vision","teach",$ensinar,"--package",$Pacote,"--authorized") "8-ensinar.json" | Out-Null }
 if ($Dinov3 -and (feito "8-ensinar.json") -and -not (feito "9-dinov3.json")) {
   passo "Os dois modelos nas mesmas figuras, cada um sozinho. O DINOv3 so responde com o que voce ensinou"
-  rf @("texture-sample","score",$medir,"--again","--eye",$Modelo) "9-dinov2.json" | Out-Null; rf @("texture-sample","score",$medir,"--again","--eye","dinov3-base") "9-dinov3.json" | Out-Null
+  rf @("texture-sample","score",$medir,"--again","--eye",$Modelo) "9-dinov2.json" | Out-Null; rf @("texture-sample","score",$medir,"--again","--eye","dinov3-small") "9-dinov3.json" | Out-Null
 }
 if ($Qwen -and -not (feito "10-qwen.json")) {
   passo "O Qwen3-VL ve so o que sobrou, e a amostra para ser medido"

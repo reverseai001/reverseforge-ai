@@ -83,11 +83,14 @@ class Folder(Eyes):
         self.assertEqual({},learn.spread(known,["skin",*words[1:]],new,rule=(.5,.2),public=public)[0],"a word that the public examples do not know needs the same look")
     def test_a_second_model_that_saw_only_a_few_does_not_hold_the_words_back(self):
         """It happened: the sheet for learning was seen by another model too, which came first and knew nothing else."""
-        self.folder({f"a/{i:02}x.dds":self.colored(self.RED,i) for i in range(6)});self.on=["dinov2-small"];vision.look_set(self.root,self.ident);self.on=["dinov2-base","dinov2-small"]
-        self.assertEqual(["dinov2-small"],[e["eye"] for e in vision.look_set(self.root,self.ident)["eyes"]],"the model that saw these goes on");self.assertEqual(["dinov2-base"],vision.chosen())
+        self.folder({f"a/{i:02}x.dds":self.colored(self.RED,i) for i in range(6)});self.on=["dinov2-base"];vision.look_set(self.root,self.ident);self.on=["dinov2-small","dinov2-base"]
+        self.assertEqual(["dinov2-base"],[e["eye"] for e in vision.look_set(self.root,self.ident)["eyes"]],"the model that saw these goes on");self.assertEqual(["dinov2-small"],vision.chosen())
         kinds.correct(self.root,self.ident,{"object":"walls"},paths=["a/00x.dds"]);sha=next(s for s,w in vision._words_of_person().items())
-        with store.opened() as db:store.put(db,eyes.version("dinov2-base"),[sha],eyes.unit(np.ones((1,3),np.float32)))
-        about=kinds.sort(self.root,self.ident)["vision"]["examples_of_the_person"]["object"];self.assertEqual(("dinov2-small",5),(about["eye"],about["carried_to"]));self.assertEqual("walls",self.of()["a/05x.dds"]["object"]["value"])
+        with store.opened() as db:store.put(db,eyes.version("dinov2-small"),[sha],eyes.unit(np.ones((1,3),np.float32)))
+        about=kinds.sort(self.root,self.ident)["vision"]["examples_of_the_person"]["object"];self.assertEqual(("dinov2-base",5),(about["eye"],about["carried_to"]));self.assertEqual("walls",self.of()["a/05x.dds"]["object"]["value"])
+    def test_each_question_goes_through_the_model_that_was_better_at_it(self):
+        self.folder({f"a/{i:02}x.dds":self.colored(self.RED,i) for i in range(6)});self.on=["dinov2-small","dinov3-small"];self.assertEqual(self.on,vision.chosen());vision.look_set(self.root,self.ident)
+        kinds.correct(self.root,self.ident,{"object":"walls","stuff":"stone"},paths=["a/00x.dds"]);e=kinds.sort(self.root,self.ident)["vision"]["examples_of_the_person"];self.assertEqual(("dinov3-small","dinov2-small",5),(e["object"]["eye"],e["stuff"]["eye"],e["object"]["carried_to"]))
     def test_a_pass_that_is_stopped_goes_on(self):
         self.folder({f"{i:02}x.dds":self.colored(self.RED,i) for i in range(7)})
         with patch.object(vision,"AT_ONCE",4):
