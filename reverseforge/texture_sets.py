@@ -508,6 +508,8 @@ def main(args):
     """texture-set of the command line."""
     from . import texture_runs
     a=args.action
+    if a in ("pause","continue"):return (texture_runs.pause if a=="pause" else texture_runs.go_on)(args.root,args.what)
+    if a=="check":return texture_runs.audit(args.root,args.what)
     if a in ("plan","run","status","files","methods"):
         from . import capabilities
         from .upscale import ready

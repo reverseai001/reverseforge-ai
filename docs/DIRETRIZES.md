@@ -697,3 +697,25 @@ Guardado palavra por palavra; só a marcação das listas mudou. Vale como diret
 > Em caso de falha, investigue a causa em vez de simplesmente flexibilizar os critérios de aprovação.
 > Não expanda para outras engines ou áreas não relacionadas enquanto a parte de texturas não estiver funcional de ponta a ponta no Studio.
 > Mantenha o desenvolvimento na branch atual, sem publicar release ou mesclar na main. Ao terminar, apresente commits, testes, funcionalidades efetivamente integradas e o que ainda depende da minha validação local.
+
+# Pedido do dono de 02/01/2027: motor independente da interface gráfica
+
+> A partir desta etapa, altere a prioridade do desenvolvimento do ReverseForge AI para o motor independente da interface gráfica.
+> O Studio deve ser um cliente opcional do motor. Toda funcionalidade relevante deve poder ser executada por CLI, API Python ou MCP, permitindo que agentes de IA conduzam projetos completos sem interação gráfica.
+> Considere todos os testes e preferências já registrados em DIRETRIZES.md, TESTES_REAIS.md e no roadmap. Não repita benchmarks concluídos nem descarte as escolhas anteriores do proprietário.
+> Prioridades:
+>
+> 1. Consolidar os ambientes locais de execução e as dependências. Atualmente o gpu-env do FF12-Lab possui etcpak 0.9.15, mas o venv-texturas utilizado pelo worker do Studio não possui etcpak. Eliminar divergências de configuração, sem duplicar desnecessariamente bibliotecas e modelos.
+> 2. Criar ou aprimorar um diagnóstico headless completo de GPU, CUDA, formatos DDS, modelos, dependências e capacidade dos workers.
+> 3. Validar pausa, retomada, checkpoints e reaproveitamento de arquivos concluídos, incluindo lotes executados na GPU.
+> 4. Garantir que logs, receipts, filas e manifestos identifiquem o modelo efetivamente utilizado. A interface chegou a identificar tarefas de IA como Lanczos, embora os logs confirmassem os modelos corretos.
+> 5. Integrar classificação, agrupamento de materiais, perfis, processamento e empacotamento em um pipeline automatizável.
+> 6. Preservar as quatro IAs escolhidas: UltraSharp V2, PBRify Upscaler V4, PBRify SPAN V4 e RealisticRescaler, respeitando as regras visuais por material já registradas, com saídas opcionais 2x e 4x.
+> 7. Aprimorar a classificação baseada em conhecimento dos jogos, documentação, pesquisas autorizadas e correções anteriores.
+> 8. Validar o acesso seletivo a arquivos e a criação de pacotes modulares, evitando extrações integrais desnecessárias.
+> 9. Validar e ampliar a integração MCP para permitir que Claude Code, Codex e outros agentes utilizem o motor diretamente.
+> 10. Criar testes de integração completos sem depender do Studio, com relatórios estruturados e possibilidade de testar etapas individualmente, sem repetir todo o benchmark.
+>
+> Atualize o roadmap e a documentação, diferenciando funcionalidades implementadas, testes automatizados, testes aprovados na RTX 5070 e testes efetivamente realizados em jogos.
+> Não priorize refinamentos visuais do Studio nesta etapa. Corrija apenas os defeitos que comprometam a confiabilidade do motor e de seus resultados.
+> Não baixe modelos adicionais, não utilize serviços pagos e não publique releases sem autorização. Ao terminar, forneça os comandos exatos para validar os avanços localmente no Windows.

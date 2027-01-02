@@ -246,6 +246,11 @@ class Model:
             card_again(self.torch)
     def peak(self):return None if self.device=="cpu" else self.torch.cuda.max_memory_reserved()
 
+def maker(r):
+    """Who really made a texture, in one shape for logs, receipts, queues and manifests. r: backend, model, class and scale. The backend "lanczos" is an old word for everything without a model; for most maps the calculation is another one, so nobody should show that word."""
+    ai=r["backend"]!="lanczos";ident=(r.get("model") or "x4plus") if ai else None;k=r.get("class")
+    return {"ai":ai,"model":ident,"name":known().get(ident,{}).get("name",ident) if ai else "another format, the same pixels" if r.get("scale")==1 else "calculation without AI: "+("vectors" if k in ("normal","normal-xy") else "bicubic, each channel" if k=="data" else "Lanczos")}
+
 # ---- which kind of texture
 
 _NAMES={"normal":{"n","nrm","norm","normal","normals","nmap","nml","normalmap"},"color":{"albedo","diffuse","diff","dif","d","basecolor","base","color","colour","col"},
@@ -446,5 +451,5 @@ def enlarge_file(source,folder,*,kind,scale,edges="mirror",tones="source",model=
         out.save(folder/name,format="PNG")
         with Image.open(folder/name) as again:same= again.size==(image.width*scale,image.height*scale) and again.tobytes()==out.tobytes()
         if not same:raise ValueError("The written image differs from the result")
-    r={"schema_version":1,"kind":"texture-upscale","engine":__version__,"input":meta,"class":kind,"scale":scale,"native_scale":getattr(model,"about",{}).get("native_scale",scale) if model else None,"edges":edges,"backend":getattr(model,"backend","realesrgan") if model else "lanczos","tones":tones if model else None,"runtime":{**(model.about if model else {"device":"cpu"}),"pillow":_pillow()[1],"numpy":numpy.__version__},"memory":{**limit.state(),"peak_bytes":model.peak()} if model else None,"measured":facts,**extra,"output":{"file":name,"width":out.width,"height":out.height,**stream_hash(folder/name)}}
+    r={"schema_version":1,"kind":"texture-upscale","engine":__version__,"input":meta,"class":kind,"scale":scale,"native_scale":getattr(model,"about",{}).get("native_scale",scale) if model else None,"edges":edges,"backend":getattr(model,"backend","realesrgan") if model else "lanczos","made_by":maker({"backend":"model" if model else "lanczos","model":getattr(model,"about",{}).get("id"),"class":kind,"scale":scale}),"tones":tones if model else None,"runtime":{**(model.about if model else {"device":"cpu"}),"pillow":_pillow()[1],"numpy":numpy.__version__},"memory":{**limit.state(),"peak_bytes":model.peak()} if model else None,"measured":facts,**extra,"output":{"file":name,"width":out.width,"height":out.height,**stream_hash(folder/name)}}
     (folder/"receipt.json").write_text(json.dumps(r,indent=2)+"\n",encoding="utf-8",newline="\n");return r

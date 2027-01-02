@@ -78,6 +78,22 @@ def _padded(a):
     h,w=a.shape[:2];return np.pad(a,((0,-h%4),(0,-w%4),(0,0)),mode="edge")
 def _strip(raw):return raw[148:] if raw[84:88]==b"DX10" else raw[128:]
 
+def _values(channel,rows=256):
+    """One channel as BC4 blocks: also the alpha of BC3, and each half of BC5. The writer of Pillow uses six of the eight steps and chooses them
+    badly, which costs three to five times the error (docs/BENCHMARK.md, 44). Here the two ends are the smallest and the largest value with six steps
+    between them; where a block holds 0 or 255 beside other values, four steps with an exact 0 and 255 are tried too, and the nearer one stays."""
+    import numpy as np
+    h,w=channel.shape;out=[]
+    for at in range(0,h,4*rows):
+        part=channel[at:at+4*rows];b=part.reshape(part.shape[0]//4,4,w//4,4).transpose(0,2,1,3).reshape(-1,16).astype(np.int16);lo,hi=b.min(1,keepdims=True),b.max(1,keepdims=True);span=np.maximum(hi-lo,1)
+        t=((hi-b)*14+span)//(2*span);index=np.where(t==0,0,np.where(t==7,1,t+1));first,second=hi,lo;flat=hi==lo;index[flat[:,0]]=0
+        edge=((b==0)|(b==255));some=np.flatnonzero((edge.any(1)&~edge.all(1)))
+        if len(some):
+            c=b[some];e=edge[some];l=np.where(e,255,c).min(1,keepdims=True);m=np.where(e,0,c).max(1,keepdims=True);s=np.maximum(m-l,1);u=np.clip(((c-l)*10+s)//(2*s),0,5);six=np.where(c==0,6,np.where(c==255,7,np.where(u==0,0,np.where(u==5,1,u+1))))
+            old=abs(c-(hi[some]-(t[some]*span[some]*2+7)//14)).sum(1);new=np.where(e,0,abs(c-(l+(u*s*2+5)//10))).sum(1);take=new<old;k=some[take];first=first.copy();second=second.copy();first[k]=l[take];second[k]=m[take];index[k]=six[take]
+        bits=(index.astype(np.uint64)<<(np.arange(16,dtype=np.uint64)*3)).sum(1,dtype=np.uint64);out.append((first[:,0].astype(np.uint64)|second[:,0].astype(np.uint64)<<np.uint64(8)|bits<<np.uint64(16)).astype("<u8"))
+    return np.concatenate(out)
+
 def _encode(levels,format,encoder,srgb):
     import numpy as np
     from PIL import Image
@@ -92,9 +108,12 @@ def _encode(levels,format,encoder,srgb):
             except ImportError:raise ValueError("bc7 needs etcpak: install the bc7 extra") from None
             # All channels count the same: the default weights are for photos and bend normal maps.
             how=etcpak.BC7CompressBlockParams();how.init_linear_weights();how.m_uber_level=1 if srgb else 4;out.append(etcpak.compress_bc7(a.tobytes(),a.shape[1],a.shape[0],how));continue
+        if format=="bc4":out.append(_values(a[...,0]).tobytes());continue
+        if format=="bc5":out.append(np.stack([_values(a[...,0]),_values(a[...,1])],1).tobytes());continue
+        im=Image.fromarray(a if format=="bc3" else a[...,:3]);b=io.BytesIO();im.save(b,"DDS",pixel_format={"bc1":"DXT1","bc3":"DXT5"}[format]);raw=_strip(b.getvalue())
         # The first half of a BC3 block is a BC4 block of the alpha channel.
-        im=Image.fromarray(np.dstack([a[...,:3]*0,a[...,0]]) if format=="bc4" else a if format=="bc3" else a[...,:3]);b=io.BytesIO();im.save(b,"DDS",pixel_format={"bc1":"DXT1","bc3":"DXT5","bc4":"DXT5","bc5":"BC5"}[format]);raw=_strip(b.getvalue())
-        out.append(np.frombuffer(raw,np.uint8).reshape(-1,16)[:,:8].tobytes() if format=="bc4" else raw)
+        if format=="bc3":v=np.frombuffer(raw,"<u8").reshape(-1,2).copy();v[:,0]=_values(a[...,3]);raw=v.tobytes()
+        out.append(raw)
     return out
 
 def texconv_path():
@@ -218,7 +237,7 @@ def write(image,path,*,kind,format,header="auto",encoder="etcpak",mips=True,srgb
     if bad:raise ValueError("The compressed file differs too much from the texture; it was not accepted")
     if kind in ("normal","normal-xy"):
         n=lambda b:_unit(b,format=="bc5" or kind=="normal-xy");angle=np.degrees(np.arccos(np.clip((n(decode(d))*n(levels[0])).sum(-1),-1,1)));facts["angle_degrees"]={"mean":round(float(angle.mean()),3),"p99":round(float(np.quantile(angle,.99)),3)}
-    return {"format":format,"header":d["header"],"srgb":d["srgb"],"mipmaps":len(levels),"encoder":encoder if format=="bc7" else "none" if format in PLAIN else "pillow","gpu_memory_bytes":sum(len(x["data"]) for x in d["levels"]),"measured":facts}
+    return {"format":format,"header":d["header"],"srgb":d["srgb"],"mipmaps":len(levels),"encoder":encoder if format=="bc7" else "none" if format in PLAIN else "own" if format in ("bc4","bc5") else "pillow","gpu_memory_bytes":sum(len(x["data"]) for x in d["levels"]),"measured":facts}
 
 def _unit(a,xy):
     from .upscale import _vectors

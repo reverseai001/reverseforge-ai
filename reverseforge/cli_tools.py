@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-COMMANDS=("tools-needs","tools-install","tools-check","tools-environments","tools-use","tools-list","tools-try","tools-installed","tools-remove","tools-place")
+COMMANDS=("tools-needs","tools-install","tools-check","tools-environments","tools-use","tools-list","tools-try","tools-installed","tools-remove","tools-place","tools-align","doctor")
 
 def register(sub):
     from .needs import PARTS,SHOWN,TASKS
@@ -20,6 +20,9 @@ def register(sub):
     p=sub.add_parser("tools-place",help="Use a tool that is already on this computer in a folder of its own; it is not copied or changed");p.add_argument("tool",choices=tuple(SHOWN));p.add_argument("folder",type=Path,nargs="?",help="Without it, the tool is forgotten again");p.add_argument("--authorized",action="store_true")
     p=sub.add_parser("tools-use",help="Work with a Python environment that is already there; it is checked and not changed");g=p.add_mutually_exclusive_group(required=True);g.add_argument("folder",type=Path,nargs="?");g.add_argument("--default",action="store_true",help="Back to the environment of the setup");p.add_argument("--authorized",action="store_true")
 
+    p=sub.add_parser("tools-align",help="Compare the Python environments with the one of the worker, and add the small packages that it lacks (etcpak and so on) after an approval. PyTorch and models are never fetched or copied");p.add_argument("--also",type=Path,nargs="+",metavar="FOLDER",help="Environments in other places too, for example the one of a lab");p.add_argument("--approve",metavar="CODE");p.add_argument("--authorized",action="store_true")
+    p=sub.add_parser("doctor",help="Everything that textures need on this computer, really tried: environments, card, CUDA, DDS formats, models, and what a worker would take. Ends with 1 if something is wrong");p.add_argument("--device",choices=("gpu","cpu"),help="Without it, the card if there is one");p.add_argument("--infer",nargs="*",metavar="ID",help="Also a small picture through these models, or through the four of the profile");p.add_argument("--also",type=Path,nargs="+",metavar="FOLDER",help="Compare these environments too");p.add_argument("--out",type=Path,help="Write the answer to this new file too")
+
 def run(args,parser):
     from . import needs,registry
     log=lambda m:print(m,file=sys.stderr,flush=True)
@@ -34,6 +37,11 @@ def run(args,parser):
         elif c=="tools-environments":r={"environments":needs.environments()}
         elif c=="tools-list":r=registry.look(needs.facts(),[(str(p),p) for p in args.root])
         elif c=="tools-try":r=registry.check(args.tool,needs.facts(),authorized=args.authorized);bad=not r["ok"]
+        elif c in ("tools-align","doctor"):
+            from . import doctor
+            r=doctor.main(args);bad=c=="doctor" and not r["ready"]
+            if c=="doctor" and args.out:
+                with args.out.open("x",encoding="utf-8",newline="\n") as f:f.write(json.dumps(r,indent=1,ensure_ascii=False)+"\n")
         else:r=needs.use(None if args.default else args.folder,authorized=args.authorized)
         print(json.dumps(r,indent=2,ensure_ascii=False));return 1 if bad else 0
     except (ValueError,OSError) as e:parser.exit(2,f"Error: {e}\n")

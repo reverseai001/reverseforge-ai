@@ -340,6 +340,52 @@ def clean(root,ident,what,*,zips=(),approve=None,authorized=False):
         gone+=0 if x.exists() else b
     return {"status":"removed",**told,"bytes":gone,"kept":r["kept"]}
 
+# ---- who made what
+
+def makers(rows):
+    """Every model that really made something here, with its pinned file, and what was made by calculation. Counted from the finished textures, so a stop, another computer or a second model in the same job loses none."""
+    from .upscale import known,maker
+    out={}
+    for r in rows:
+        if r.get("problem"):continue
+        m=maker(r);e=out.setdefault(m["model"] or m["name"],{**m,**({"weights_sha256":known().get(m["model"],{}).get("sha256")} if m["ai"] else {}),"textures":0,"seconds":0.0,"devices":[]});e["textures"]+=1;e["seconds"]=round(e["seconds"]+(r.get("seconds") or 0),3)
+        if r.get("device") not in (*e["devices"],None):e["devices"].append(r["device"])
+    return list(out.values())
+def audit(root,ident,*,deep=True):
+    """Whether plan, queue, log, rows, summary and files of this folder tell the same story: the same model, the same device, and every file as it was written. deep: read every result again. Nothing is changed."""
+    from .upscale import maker
+    d=sets.load(root,ident);now=_states(root);out=[];seen={};twice=0
+    for run in d.get("runs",[]):
+        for j in run["jobs"]:
+            rows=results(root,j);bad=[];say=lambda what,**k:bad.append({"what":what,**k}) if len(bad)<50 else None;base=_inside(root,f"runs/jobs/{j}/out")[1]
+            if not rows:out.append({"job":j,"state":now.get(j,{}).get("state","removed"),"textures":0,"problems":[]});continue
+            try:spec=jobs.Queue(root).show(j)["spec"];plan=load_object(_inside(root,spec["inputs"][0]["path"])[1],64*MIB);asked={(r["path"],r["to"][0]):r for r in plan["files"]};p=spec["params"]
+            except (ValueError,OSError,KeyError,IndexError):asked=None;p={}
+            for r in rows:
+                if r.get("problem"):continue
+                w=(asked or {}).get((r["path"],r["to"][0]));who=maker(r)
+                if asked is not None and (w is None or maker(w)["model"]!=who["model"] or any(w[k]!=r[k] for k in ("class","scale","format"))):say("not what the plan asked",path=r["path"],asked=w and maker(w)["name"],made=who["name"])
+                if who["ai"] and p and not r.get("reused") and r["device"]!=p.get("device"):say("another device",path=r["path"],asked=p.get("device"),used=r["device"])
+                if not run.get("compare"):twice+=_key(r) in seen;seen[_key(r)]=j
+                for to in r["to"]:
+                    at=base/"files"/to
+                    if not at.is_file():say("the file is gone",path=to)
+                    elif at.stat().st_size!=r["size"] or deep and stream_hash(at)["sha256"]!=r["output_sha"]:say("the file was changed",path=to)
+            names={maker(r)["model"] for r in rows if not r.get("problem") and maker(r)["ai"]}
+            if p and not names<=set(p.get("models") or (["x4plus"] if p.get("backend")!="lanczos" else [])):say("the queue names other models",queue=p.get("models"),made=sorted(names))
+            log=jobs.folder(root,j)/"log.txt"
+            if log.is_file():
+                told={x.get("id") for l in log.read_text(encoding="utf-8",errors="replace").splitlines() if l.startswith("model: {") for x in [_line(l[7:])]}
+                if told-{None}-names and all(not r.get("problem") for r in rows):say("the log names other models",log=sorted(told-{None}),made=sorted(names))
+            s=_inside(root,f"runs/jobs/{j}/out/summary.json")[1]
+            if s.is_file() and (m:=load_object(s,MIB).get("made_by")) is not None and {x["model"] for x in m if x["ai"]}!=names:say("the summary names other models",made=sorted(names))
+            out.append({"job":j,"state":now.get(j,{}).get("state","done"),"textures":sum(not r.get("problem") for r in rows),"refused":sum(bool(r.get("problem")) for r in rows),"made_by":makers(rows),"problems":bad})
+    return {"kind":"texture-audit","set":ident,"ok":not any(x["problems"] for x in out),"read_again":deep,"jobs":out,"made_twice":twice,"scope":"Whether the records agree with each other and with the files. It says nothing about how a texture looks, and nothing about a game."}
+def _line(t):
+    try:v=json.loads(t)
+    except ValueError:return {}
+    return v if isinstance(v,dict) else {}
+
 # ---- the job
 
 def check_plan(p,root=None):
@@ -398,14 +444,14 @@ def run(ctx):
             if place.exists():shutil.rmtree(place)
             x=before.get(_key(r))
             if x and x[0].is_file() and stream_hash(x[0])=={"size":x[1]["size"],"sha256":x[1]["output_sha"]}:
-                place.mkdir(parents=True);shutil.copyfile(x[0],place/"image");out=place/"image";row={**x[1],**base}
+                place.mkdir(parents=True);shutil.copyfile(x[0],place/"image");out=place/"image";row={**x[1],**base,"reused":True}
             else:
                 if keep.exists() and ai and old.get("at")!=i:shutil.rmtree(keep)
                 if ai:remember_at(i)
                 # What takes the place of a DDS gets the same kind of header, the same word about colors and mipmaps down to the same size.
                 like=dds.as_before(src,r["format"],r["scale"]) if r["format"]!="png" and src.suffix.lower()==".dds" else {}
                 fresh.add(i);got=u.enlarge_file(src,place,**like,kind=r["class"],scale=r["scale"],model=model if ai else None,limit=limit if ai else None,tones=r.get("tones") or "source",format=r["format"],parts=keep if ai else None,tick=lambda *_:remember_at(i) if ai else None);o=got["output"];out=place/o["file"]
-                row={**base,"width":o["width"],"height":o["height"],"pixels":o["width"]*o["height"],"size":o["size"],"output_sha":o["sha256"],"device":"gpu" if ai and p["device"]=="gpu" else "cpu","seconds":round(time.monotonic()-start,3),"measured":got["measured"],**({"native_scale":got["native_scale"]} if got.get("native_scale") else {}),**({"dds":got["dds"]} if "dds" in got else {})}
+                row={**base,"made_by":got["made_by"]["name"],"width":o["width"],"height":o["height"],"pixels":o["width"]*o["height"],"size":o["size"],"output_sha":o["sha256"],"device":"gpu" if ai and p["device"]=="gpu" else "cpu","seconds":round(time.monotonic()-start,3),"measured":got["measured"],**({"native_scale":got["native_scale"]} if got.get("native_scale") else {}),**({"dds":got["dds"]} if "dds" in got else {})}
                 if plan.get("reference"):
                     try:x=_reference(u,src,r["class"],r["scale"],**({"model":model,"limit":limit,"tones":r.get("tones") or "source"} if ai else {}))
                     except ValueError:x=None  # the small copy of a map was refused; the result itself was not
@@ -441,7 +487,7 @@ def run(ctx):
             for i,r in enumerate(v,done):
                 if i in fresh and "seconds" in r:r.update(ram_peak_bytes=held.most,gpu_peak_bytes=model.peak() if r["backend"]!="lanczos" else None)
         write(v);have+=v;done+=len(v);old.pop("at",None);remember(done)
-        for r in v:print(r["path"],"problem: "+r["problem"] if r.get("problem") else f"{r['width']} x {r['height']}",flush=True)
+        for r in v:print(r["path"],"problem: "+r["problem"] if r.get("problem") else f"{r['width']} x {r['height']}, {u.maker(r)['name']}, {r['device']}",flush=True)
         if keep.exists():shutil.rmtree(keep)
     for x in (tmp,keep):
         if x.exists():shutil.rmtree(x)
@@ -453,4 +499,4 @@ def run(ctx):
             with sets.closing(sets._db(ctx.root,plan["set"])) as db:forms=dict(db.execute("SELECT path,form FROM files"))
             print("remembered:",texture_advice.learned(have,form_of=forms.get),"comparisons, as numbers without names",flush=True)
         except (ValueError,OSError) as e:print("not remembered:",str(e)[:200],flush=True)  # the comparison itself is done
-    (ctx.out/"summary.json").write_text(json.dumps({"schema_version":1,"kind":"texture-set-result","set":plan["set"],"part":plan["part"],"ready":n-len(bad),"failed":len(bad),"model":model.about if model else None,"memory":limit.state() if limit else None},indent=2)+"\n",encoding="utf-8",newline="\n")
+    (ctx.out/"summary.json").write_text(json.dumps({"schema_version":1,"kind":"texture-set-result","set":plan["set"],"part":plan["part"],"ready":n-len(bad),"failed":len(bad),"model":model.about if model else None,"made_by":makers(have),"memory":limit.state() if limit else None},indent=2)+"\n",encoding="utf-8",newline="\n")

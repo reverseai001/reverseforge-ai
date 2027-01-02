@@ -165,7 +165,7 @@ def results(root,*,job=None,file=None,limit=30,offset=0):
         elif (facts:=filecare.picture_facts(at)):row.update(_pixels(facts))
         if texture(d):
             try:
-                t=load_object(_inside(root,f"{base}{source}/receipt.json")[1],MIB);row.update({"from_pixels":f"{t['input']['width']}x{t['input']['height']}","method":t["backend"],"device":"gpu" if t["runtime"].get("device")=="cuda" else "cpu" if t["runtime"].get("device")=="cpu" or t["backend"]=="lanczos" else "not recorded"})
+                t=load_object(_inside(root,f"{base}{source}/receipt.json")[1],MIB);row.update({"from_pixels":f"{t['input']['width']}x{t['input']['height']}","method":t["backend"],**({"model":t["runtime"].get("model")} if t["backend"]!="lanczos" else {}),"device":"gpu" if t["runtime"].get("device")=="cuda" else "cpu" if t["runtime"].get("device")=="cpu" or t["backend"]=="lanczos" else "not recorded"})
             except (ValueError,OSError,KeyError,TypeError,AttributeError):pass
         else:row["type"]=d["spec"]["type"]
         return row

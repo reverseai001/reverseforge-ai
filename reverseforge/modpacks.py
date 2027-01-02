@@ -185,7 +185,7 @@ def _models(files):
     for f in files:
         m=f["row"].get("model") if f["row"]["backend"]!="lanczos" else None
         if m or f["row"]["backend"]!="lanczos":m=m or "x4plus";e=out.setdefault(m,{**{k:known()[m][k] for k in ("name","author","license","page")},"files":0})
-        else:e=out.setdefault("lanczos",{"name":"Lanczos","author":None,"license":None,"page":None,"files":0,"note":"An exact method without AI, for data, normal maps and text, or where no model was there"})
+        else:e=out.setdefault("lanczos",{"name":"Calculation without AI","author":None,"license":None,"page":None,"files":0,"note":"Vectors for normal maps, bicubic for each channel of data, Lanczos for colors and text"})
         e["files"]+=1
     return out
 def _zip(z,name,b):i=zipfile.ZipInfo(name,(1980,1,1,0,0,0));i.compress_type=zipfile.ZIP_DEFLATED;i.external_attr=0o644<<16;z.writestr(i,b,compresslevel=6)
@@ -214,7 +214,7 @@ def build(root,ident,out,*,title=None,version="1.0.0",by="object",scales=None,cu
     if short and not partial:raise ValueError(("Not everything of this plan is ready ("+", ".join(short)+"). Make the rest, or say --partial, and the packs say that they are not complete")[:600])
     packs=[p for p in packs if p["files"]]
     if not packs:raise ValueError("Nothing of this plan is ready yet")
-    originals=None
+    originals=None;from .upscale import maker
     if source:
         if not source[0] or not Path(source[0]).exists():raise ValueError("These textures go back into files of the game. Say where those are: --package with the .vbf, or a folder with its files")
         originals=_Originals(*source)
@@ -237,7 +237,7 @@ def build(root,ident,out,*,title=None,version="1.0.0",by="object",scales=None,cu
                         except ValueError as e:
                             if not partial or "was changed" in str(e):raise ValueError(f"{path[:200]}: {e}") from None
                             bad.append({"path":path,"why":str(e)[:200]});continue
-                        _zip(z,f["to"],b);files.append({"path":f["to"],"size":len(b),"sha256":sha(b),"from":[x["width"],x["height"]],"to":[r["width"],r["height"]],"scale":r["scale"],"method":r.get("model") or ("lanczos" if r["backend"]=="lanczos" else "x4plus"),"object":x["object"],"map":x["map"],"stuff":x["stuff"],"trust":{a:json.loads(x["told"]).get(a,{}).get("trust") for a in kinds.ASKS},"material":hashlib.sha256((x["material"] or path).encode()).hexdigest()[:12]});say(n,total)
+                        _zip(z,f["to"],b);files.append({"path":f["to"],"size":len(b),"sha256":sha(b),"from":[x["width"],x["height"]],"to":[r["width"],r["height"]],"scale":r["scale"],"method":r.get("model") or ("lanczos" if r["backend"]=="lanczos" else "x4plus"),"made_by":maker(r)["name"],"object":x["object"],"map":x["map"],"stuff":x["stuff"],"trust":{a:json.loads(x["told"]).get(a,{}).get("trust") for a in kinds.ASKS},"material":hashlib.sha256((x["material"] or path).encode()).hexdigest()[:12]});say(n,total)
                     if not files:raise ValueError(f"No file of {p['id']} could be made: {bad[0]['why'] if bad else ''}")
                     lost=len(p["left"])+len(bad);m={"schema_version":1,"kind":"reverseforge-texture-pack","id":full,"series":name,"title":f"{title} — {p['title']}","version":version,"made":time.strftime("%Y-%m-%d",time.gmtime()),"game":lay["name"],"layout":lay["id"],"game_root":lay.get("root",""),"needs":lay["needs"],"part":[i,len(parts)],"partial":bool(lost),"missing":lost,"not_made":bad[:50],
                         "instead_of":sorted(everyone[q["id"]] for q in packs if p["group"] and q["group"]==p["group"] and q is not p),"clashes_with":sorted(everyone[c] for c in p["clash"] if c in everyone),"scales":sorted({f["scale"] for f in files}),"methods":_models([f for path,f in part if any(y["path"]==f["to"] for y in files)]) if bad else _models([f for _,f in part]),"files":files,"note":lay["note"],"scope":SCOPE}

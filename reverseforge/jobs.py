@@ -126,6 +126,11 @@ CREATE TABLE IF NOT EXISTS events(n INTEGER PRIMARY KEY AUTOINCREMENT,job TEXT N
 
 class Full(ValueError):pass  # too many jobs wait
 
+def _nets(p):
+    """The AI models that a job was asked to use, or that it uses none, so that no list has to guess it from the backend."""
+    if "backend" not in p:return {}
+    return {"ai":False} if p["backend"]=="lanczos" else {"ai":True,"models":p.get("models") or [p.get("model") or "x4plus"]}
+
 class Queue:
     """submit, claim, heartbeat, finish, fail, release, cancel, retry. shared.py has the same for several computers."""
     poll=2
@@ -286,7 +291,7 @@ class Queue:
             self._set(c,job,"queued again",state="queued",attempt=0,cancel=0,error=None,**({"progress":None} if r["state"]=="removed" else {}))
         return "queued"
     def _row(self,r):
-        spec=json.loads(r["spec"]);return {"job_id":r["id"],"about":{"count":len(spec["inputs"]),"names":[x["path"].rsplit("/",1)[-1] for x in spec["inputs"][:3]],**{k:spec["params"][k] for k in ("scale","class","format","backend") if k in spec["params"]}},"type":spec["type"],"mode":spec["mode"],"state":"cancelling" if r["state"]=="running" and r["cancel"] else r["state"],"priority":r["priority"],"attempt":r["attempt"],"worker":r["worker"],"progress":json.loads(r["progress"]) if r["progress"] else None,"error":None if r["state"]=="cancelled" else r["error"]}  # an older engine wrote the stop of the person as an error
+        spec=json.loads(r["spec"]);return {"job_id":r["id"],"about":{"count":len(spec["inputs"]),"names":[x["path"].rsplit("/",1)[-1] for x in spec["inputs"][:3]],**{k:spec["params"][k] for k in ("scale","class","format","backend") if k in spec["params"]},**_nets(spec["params"])},"type":spec["type"],"mode":spec["mode"],"state":"cancelling" if r["state"]=="running" and r["cancel"] else r["state"],"priority":r["priority"],"attempt":r["attempt"],"worker":r["worker"],"progress":json.loads(r["progress"]) if r["progress"] else None,"error":None if r["state"]=="cancelled" else r["error"]}  # an older engine wrote the stop of the person as an error
     @staticmethod
     def _away(c):c.execute("CREATE TABLE IF NOT EXISTS away(job TEXT PRIMARY KEY)")
     def put_away(self,ids):
