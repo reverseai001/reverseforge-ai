@@ -365,6 +365,16 @@ jobs:
           $c = if ($z.Count -gt 1) { rf texture-packs check $z[0] --more $z[1..($z.Count-1)] } else { rf texture-packs check $z[0] }
           $c
           if (-not ($c | Out-String | ConvertFrom-Json).any_order) { exit 1 }
+          # The same in one command, as a person starts it: one batch, and then the rest with its ZIPs.
+          $um = @{ Projeto = "$lab\outro projeto"; Texturas = $tex; Python = $py; ChaiNNer = $exe; Saida = "$lab\lotes2"; Limite = 50; Jogo = "none" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\produzir.ps1 -Projeto "$lab\outro projeto" -Texturas $tex -Python $py -SoInventario -Jogo none
+          if ($LASTEXITCODE) { exit 1 }
+          $t2 = (rf texture-set add "$lab\outro projeto" $tex --authorized | ConvertFrom-Json).id
+          rf texture-set settle "$lab\outro projeto" $t2 --model pbrify-span-v4
+          .\scripts\produzir.ps1 @um -Lotes 1
+          if ($LASTEXITCODE) { exit 1 }
+          .\scripts\produzir.ps1 @um -Zips "$lab\zips2"
+          if ($LASTEXITCODE -or -not (Get-ChildItem "$lab\zips2\*.zip")) { exit 1 }
           exit 0
       - uses: actions/upload-artifact@v4
         if: always()

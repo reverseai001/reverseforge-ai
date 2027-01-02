@@ -73,6 +73,15 @@ def main():
             p=rf("texture-packs","build",root,ident,"--out",base/"pacotes","--by","theme","--game","none","--title","Teste","--authorized",ok=False);assert "packs" in p,p;z=sorted((base/"pacotes").glob("*.zip"));v=rf("texture-packs","check",z[0],"--more",*z[1:]);assert v["any_order"] and not v["overlaps"],v
             with zipfile.ZipFile(sorted((base/"pacotes").glob("*.zip"))[0]) as z:inside=z.namelist()[:6]
             step("packs",packs=[x["file"] for x in p["packs"]],any_order=v["any_order"],paths_of_the_first=inside);assert sums()==before,"a model file changed";step("models",unchanged=True)
+            # The sequence in one command, stopped after one batch and started again.
+            if a.engine=="pytorch":
+                two=base/"projeto2";rec.write_text(json.dumps({**json.loads(rec.read_text(encoding="utf-8")),"project":str(two)}),encoding="utf-8");i2=rf("texture-pipeline","run",rec,"--until","sort","--authorized")["set"];rf("texture-set","settle",two,i2,"--model",a.models[0]);more=[two,i2,"--out",base/"lotes2","--template","albedo","--limit",2,*where,"--hours",a.minutes/75,"--authorized"]
+                g=rf("chainner","go",*more,"--batches",1);assert (g["ok"],g["state"],g["taken"])==(True,"stopped after the number of batches",2),g;h=rf("chainner","go",*more,"--engine","auto");assert h["ok"] and h["state"]=="finished" and h["batches"]>=1,h;left=[p.name for p in (base/"lotes2").rglob("*.png")];assert not left,left;step("go",first=g["taken"],then=h["taken"],seconds=h["seconds"],events=sum(1 for _ in open(h["events"],encoding="utf-8")))
+                # What is asked of an engine, asked of PyTorch with small tiles: the pictures, the cuts and the limits themselves are tried in the real program.
+                small=min(a.models,key=lambda m:upscale.at(m).stat().st_size);found=chainner.program(a.program);w=upscale.at(small);r=chainner.tiles(found,w,128,{"model":w,"tile":128});step("tiles",model=small,why=chainner.judge(r),pictures=r["pictures"]);assert chainner.judge(r) is None,chainner.judge(r)
+                step("speed",model=small,ways=chainner.paces(found,{"pytorch":({"model":w,"tile":0},0),"pytorch tile 128":({"model":w,"tile":128},0),"with the border of an engine":({"model":w,"tile":128},chainner.PAD)},"64,128",2))
+            else:
+                x=rf("chainner","speed",*where,"--models",*a.models,"--authorized",ok=False);step("speed",ok=x.get("ok"),models=x.get("models",x));assert x.get("ok"),x
             side=a.size*2;sheet=Image.new("RGBA",(side*2,side*len(shown)),(90,90,90,255))
             for n,(o,m) in enumerate(shown):m=m.crop(((m.width-side)//2,(m.height-side)//2,(m.width+side)//2,(m.height+side)//2));sheet.paste(o,(0,n*side),o);sheet.paste(m,(side,n*side),m)  # as it is seen: what is transparent has a color too
             picture=base/"folha.png";sheet.convert("RGB").save(picture);picture=picture.read_bytes()
