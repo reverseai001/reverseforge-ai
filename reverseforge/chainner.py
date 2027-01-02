@@ -52,7 +52,7 @@ def chain(template,*,source,out,model=None,engine=None,edges="mirror",tile=0):
     def wire(a,i,b,j):edges_.append({"id":_id(template,a,str(i),b,str(j)),"sourceHandle":f"{n(a)}-{i}","targetHandle":f"{n(b)}-{j}","source":n(a),"target":n(b),"type":"main","animated":False,"data":{}})
     cubic={1:0,2:200,3:1,4:1,5:3,6:0}  # 200 %, Catmull-Rom. Never "Auto", which is Lanczos when it enlarges
     node("load","chainner:image:load_images",(0,0),{0:str(source),1:0,2:0,3:"**/*",4:0,5:10,6:0},"generator")
-    node("save","chainner:image:save",(4,0),{1:str(out),4:"png",5:95,6:"BC1_UNORM_SRGB",7:0,8:0,9:0,10:0,11:"4:2:2",12:0,13:0,14:0,15:"u8",16:"u8",17:"4:2:0",18:5,1000:1})
+    node("save","chainner:image:save",(4,0),{1:str(out),4:"png",5:95,6:"BC1_UNORM_SRGB",7:0,8:0,9:0,10:0,11:0x211111,12:0,13:0,14:0,15:"u8",16:"u8",17:"4:2:0",18:5,1000:1})
     wire("load",3,"save",3)
     last="upscale"
     if engine:
@@ -117,6 +117,24 @@ def precision(model,found):
     if not model:return None
     if found is None:return "unknown"
     p=found["pytorch"];return "fp16" if p.get("use_fp16") is True and not p.get("use_cpu") and not MODELS[model]["architecture"].startswith("DAT") else "fp32"
+QUIET=(10,300)  # seconds without a word after an error: when a value of the chain is wrong, and when it may still go on with other pictures
+def _go(found,chain,log,seconds):
+    """Run a chain and give its exit code, or why it was stopped. After an error chaiNNer 0.26.1 may neither go on nor end, so its words are read while it works."""
+    from .worker import _end_tree
+    with Path(log).open("ab") as f:
+        start=f.tell();p=subprocess.Popen([found["path"],"run",str(chain)],cwd=Path(found["path"]).parent,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,start_new_session=os.name!="nt");end=time.monotonic()+seconds;size=start;since=time.monotonic();said=""
+        try:
+            while True:
+                try:return p.wait(1)
+                except subprocess.TimeoutExpired:pass
+                now=time.monotonic();n=Path(log).stat().st_size
+                if n!=size:
+                    size=n;since=now
+                    with Path(log).open("rb") as r:r.seek(max(start,n-MIB));said=r.read().decode("utf-8","replace").partition("Read chain file")[2]
+                if now>end:return "stopped after the longest time"
+                if "Error" in said and now-since>QUIET[0 if "Error enforcing input" in said else 1]:return "stopped: an error inside chaiNNer, and nothing came after it"
+        finally:
+            if p.poll() is None:_end_tree(p.pid);p.wait()
 SIDE=Path(__file__).with_name("chainner_side.py")
 def _side(found,*args,minutes=3):
     """Ask the Python of chaiNNer. It is the one of the owner, and nothing is installed there."""
@@ -324,9 +342,7 @@ def engines(models=None,*,tile=0,numbers=None,path=None,again=False,authorized):
             if r.get("problem"):raise ValueError("ONNX: "+r["problem"])
             e["onnx"]=r;ch.write_text(_build(on,place,name,p,side),encoding="utf-8",newline="\n");begun=time.time()
             if file.exists():file.unlink()  # an engine of this very name, made by this function
-            with log.open("wb") as f:
-                try:code=subprocess.run([found["path"],"run",str(ch)],cwd=Path(found["path"]).parent,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,timeout=7200).returncode
-                except subprocess.TimeoutExpired:code="stopped after two hours"
+            code=_go(found,ch,log,7200)
             if code!=0 or not file.is_file():raise ValueError(f"TensorRT made no engine (chaiNNer ended with {code}). Its log: {log} and the folder logs beside {found['settings']}")
             e.update(file=str(file),sha256=stream_hash(file)["sha256"],size=file.stat().st_size,build_seconds=round(time.time()-begun,1));picture=place/(name+".png");r=_side(found,"compare",weights,file,side,picture,minutes=20)
             if r.get("problem"):raise ValueError("Comparison: "+r["problem"])
@@ -355,10 +371,7 @@ def run(batch,*,path=None,hours=12,authorized):
     m=(d["settings"]["model"] or {});begun=time.time();want={r["name"] for r in d["files"]};ready=lambda:{x.stem for x in (p/OUT).glob("*.png")}&want;before=len(ready())
     for x in (p/OUT).glob("*.png"):
         if x.stem in want and not _whole(x):x.unlink()  # an unfinished picture of a run that was stopped: Skip existing would keep it
-    log=p/"chainner.log"
-    with log.open("ab") as f:
-        try:code=subprocess.run([found["path"],"run",str(p/CHAIN)],cwd=Path(found["path"]).parent,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,timeout=hours*3600).returncode
-        except subprocess.TimeoutExpired:code="stopped after the longest time"
+    log=p/"chainner.log";code=_go(found,p/CHAIN,log,hours*3600)
     have=ready();r={"at":int(begun),"seconds":round(time.time()-begun,1),"code":code,"program":found["path"],"version":found["version"],"precision":eng["precision"] if (eng:=d["settings"].get("engine")) else precision(m.get("id"),found),"made":len(have)-before};d["runs"].append(r);_save(p,d);ok=code==0 and have==want
     return {"kind":"chainner-run","ok":ok,**r,"ready":len(have),"missing":sorted(want-have)[:20],**({} if ok else {"log":log.read_text(encoding="utf-8",errors="replace")[-1500:],"more":"The log of chaiNNer itself: folder logs beside "+found["settings"]}),"next":f'chainner take "{p}" --authorized'}
 def _whole(path):

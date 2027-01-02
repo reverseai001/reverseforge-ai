@@ -1,7 +1,6 @@
 """Batches for chaiNNer. The program itself is not here: a stand-in makes the pictures. The real one runs every template in scripts/verify-chainner.py."""
-import csv,hashlib,json,tempfile,unittest
+import csv,hashlib,json,os,sys,tempfile,time,unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 from reverseforge import chainner as ch,dds,modpacks,texture_kinds as kinds,texture_runs as runs,texture_sets as sets,upscale
 from tests.test_v510 import flat,noise,np
@@ -32,6 +31,14 @@ class Chain(unittest.TestCase):
     def test_the_numbers_are_told_as_the_program_uses_them(self):
         on={"pytorch":{"use_fp16":True}};self.assertEqual(["fp32","fp32","fp16","fp16"],[ch.precision(m,on) for m in ("pbrify-v4","ultrasharp-v2","pbrify-span-v4","realistic-rescaler")],"DAT never, and nobody is told there")
         self.assertEqual("fp32",ch.precision("pbrify-span-v4",{"pytorch":{}}),"a switch that was never written counts as off");self.assertEqual("fp32",ch.precision("pbrify-span-v4",{"pytorch":{"use_fp16":True,"use_cpu":True}}));self.assertEqual("unknown",ch.precision("pbrify-span-v4",None))
+
+    @unittest.skipIf(os.name=="nt","a stand-in that starts by its first line")
+    def test_a_program_that_stays_after_an_error_is_ended(self):
+        with tempfile.TemporaryDirectory() as t:
+            x=Path(t)/"chainner";log=Path(t)/"log";code=lambda v:(x.write_text(f"#!{sys.executable}\n{v}"),x.chmod(0o755));found={"path":str(x)}
+            code("print('ok')");self.assertEqual(0,ch._go(found,"a.chn",log,20));code("import time;print('Read chain file a.chn\\nBackend: Error enforcing input X',flush=True);time.sleep(60)")
+            with patch("reverseforge.chainner.QUIET",(1,300)):begun=time.monotonic();self.assertIn("error inside",ch._go(found,"a.chn",log,40));self.assertLess(time.monotonic()-begun,15)
+            code("import time;time.sleep(60)");self.assertIn("longest time",ch._go(found,"a.chn",log,1))
 
 class Themes(unittest.TestCase):
     def test_every_texture_has_one(self):
@@ -84,10 +91,10 @@ class Batch(Base):
         self.assertTrue(all((p/"saida"/(x["name"]+".png")).is_file() for x in ch.load(p)[1]["files"]),"pictures that nobody took stay");self.assertEqual("given up",ch.listing(self.root)["batches"][0]["state"]);self.prepare(template="albedo")
     def test_running_it_asks_for_the_batch_and_writes_down_the_numbers(self):
         b=self.prepare(template="albedo");asked=[];exe=self.base/"app-0.26.1/chaiNNer.exe";exe.parent.mkdir();exe.write_bytes(b"")
-        def go(args,**k):asked.append(args);made(b["batch"]);return SimpleNamespace(returncode=0)
+        def go(found,chain,log,seconds):Path(log).write_text("");asked.append(str(chain));made(b["batch"]);return 0
         self.assertRaisesRegex(ValueError,"authorization",ch.run,b["batch"],authorized=False)
-        with patch("reverseforge.chainner.program",return_value={"path":str(exe),"version":"0.26.1","settings":"s","pytorch":{"use_fp16":True}}),patch("subprocess.run",go):r=ch.run(b["batch"],authorized=True)
-        self.assertEqual((True,0,"fp32",b["files"]),(r["ok"],r["code"],r["precision"],r["made"]));self.assertEqual([[str(exe),"run",b["chain"]]],asked);self.assertEqual("fp32",ch.take(b["batch"],authorized=True)["precision"])
+        with patch("reverseforge.chainner.program",return_value={"path":str(exe),"version":"0.26.1","settings":"s","pytorch":{"use_fp16":True}}),patch("reverseforge.chainner._go",go):r=ch.run(b["batch"],authorized=True)
+        self.assertEqual((True,0,"fp32",b["files"]),(r["ok"],r["code"],r["precision"],r["made"]));self.assertEqual([b["chain"]],asked);self.assertEqual("fp32",ch.take(b["batch"],authorized=True)["precision"])
     def test_another_model_in_the_window_is_found(self):
         b=self.prepare(template="albedo");p=Path(b["chain"]);made(b["batch"]);p.write_text(p.read_text(encoding="utf-8").replace("4x-","8x-"),encoding="utf-8");self.assertRaisesRegex(ValueError,"another model",ch.take,b["batch"],authorized=True)
     def test_only_folders_of_batches_are_read(self):
@@ -117,9 +124,9 @@ class Engines(unittest.TestCase):
             if what=="probe":return self.here
             if what=="onnx":Path(a[1]).write_bytes(b"onnx");return {"seconds":1}
             Path(a[3]).write_bytes(b"png");return {"pictures":[{"finite":True,"mean":self.off,"shift_red_green_blue":[0,0,0]}],"times_faster":3}
-        def go(args,**k):
-            self.asked.append("build");c=json.loads(Path(args[2]).read_text());v=next(n["data"]["inputData"] for n in c["content"]["nodes"] if n["data"]["schemaId"].endswith("save_engine"));self.numbers=next(n["data"]["inputData"] for n in c["content"]["nodes"] if n["data"]["schemaId"].endswith("build_engine"));Path(v["1"],v["2"]+".engine").write_bytes(b"engine");return SimpleNamespace(returncode=0)
-        for p in (patch("reverseforge.chainner._side",side),patch("subprocess.run",go),patch("reverseforge.chainner.home",return_value=self.base/"c"),patch("reverseforge.chainner._model",return_value=self.weights),patch("reverseforge.chainner.program",return_value={"path":str(self.base/"c.exe"),"version":"0.26.1","settings":"s","python":"p"})):p.start();self.addCleanup(p.stop)
+        def go(found,chain,log,seconds):
+            self.asked.append("build");c=json.loads(Path(chain).read_text());v=next(n["data"]["inputData"] for n in c["content"]["nodes"] if n["data"]["schemaId"].endswith("save_engine"));self.numbers=next(n["data"]["inputData"] for n in c["content"]["nodes"] if n["data"]["schemaId"].endswith("build_engine"));Path(v["1"],v["2"]+".engine").write_bytes(b"engine");return 0
+        for p in (patch("reverseforge.chainner._side",side),patch("reverseforge.chainner._go",go),patch("reverseforge.chainner.home",return_value=self.base/"c"),patch("reverseforge.chainner._model",return_value=self.weights),patch("reverseforge.chainner.program",return_value={"path":str(self.base/"c.exe"),"version":"0.26.1","settings":"s","python":"p"})):p.start();self.addCleanup(p.stop)
     def test_each_is_made_once_and_used_again(self):
         r=ch.engines(authorized=True);self.assertEqual([("pbrify-v4","bf16",256),("ultrasharp-v2","bf16",256),("pbrify-span-v4","fp16",512),("realistic-rescaler","fp16",512)],[(e["model"],e["precision"],e["tile"]) for e in r["engines"]]);self.assertTrue(r["ok"]);self.assertEqual(4,self.asked.count("build"));self.assertEqual(("fp16",512,512),(self.numbers["1"],self.numbers["3"],self.numbers["8"]));self.assertEqual(b"w",self.weights.read_bytes())
         self.assertFalse(list((self.base/"c/engines").glob("*.onnx")),"a file of 120 MB that nobody needs again");r=ch.engines(authorized=True);self.assertEqual(4,self.asked.count("build"));self.assertEqual({False},{e["again"] for e in r["engines"]});self.assertEqual("bf16",ch.engine_of("pbrify-v4")["precision"])
