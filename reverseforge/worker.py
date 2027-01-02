@@ -187,12 +187,12 @@ class Upscale:
         from .tiles import SIDES
         if any(Path(r["path"]).suffix.lower() not in EXT for r in inputs):raise ValueError("Use image files: "+", ".join(sorted(EXT)))
         p=_options(params,{"class":(None,lambda v:v in u.CLASSES),"scale":(2,lambda v:type(v) is int and v in (1,2,4)),"backend":("lanczos",lambda v:v in ("lanczos",*u.NETS)),"edges":("mirror",lambda v:v in ("mirror","wrap")),
-                           "model":("x4plus",lambda v:v in u.MODELS),"tones":("source",lambda v:v in ("source","model")),"device":("auto",lambda v:v in ("auto","cpu","gpu")),"precision":("fp32",lambda v:v in ("fp32","fp16")),"tile":(0,lambda v:type(v) is int and v in (0,*SIDES)),"memory_percent":(80,_whole(10,95)),
+                           "model":("x4plus",lambda v:v in u.MODELS),"tones":("source",lambda v:v in ("source","model")),"device":("auto",lambda v:v in ("auto","cpu","gpu")),"precision":("fp32",lambda v:v in u.PRECISIONS),"tile":(0,lambda v:type(v) is int and v in (0,*SIDES)),"memory_percent":(80,_whole(10,95)),
                            "format":("png",lambda v:isinstance(v,str)),"header":("auto",lambda v:isinstance(v,str)),"encoder":("etcpak",lambda v:isinstance(v,str)),"mipmaps":(1,_whole(0,1))})
         u.check(p["class"],p["scale"],p["backend"],p["edges"],p["format"],model=p["model"] if p["backend"] in u.NETS else None,header=p["header"],encoder=p["encoder"])
         if p["scale"]!=1:u.match(p["model"],p["scale"])
         if p["backend"]=="lanczos" and p["device"]=="gpu":raise ValueError("The classic method calculates on the processor only. Use device=cpu or auto, or a backend with a model")
-        if p["precision"]=="fp16" and p["device"]!="gpu":raise ValueError("fp16 needs device=gpu")
+        if p["precision"]!="fp32" and p["device"]!="gpu":raise ValueError(p["precision"]+" needs device=gpu")
         return p
     @staticmethod
     def needs(params,inputs):
@@ -226,9 +226,11 @@ class TextureSet:
     def check(params,inputs):
         if len(inputs)!=1 or not inputs[0]["path"].startswith("inputs/texture-plans/"):raise ValueError("Use the plan of one texture folder")
         from .upscale import MODELS,NETS,backend_of
-        p=_options(params,{"backend":("lanczos",lambda v:v in ("lanczos",*NETS)),"models":([],lambda v:isinstance(v,list) and len(set(map(str,v)))==len(v)<=len(MODELS) and all(isinstance(x,str) and x in MODELS for x in v)),"scale":(2,lambda v:type(v) is int and v in (1,2,4)),"bc7":(0,_whole(0,1)),"device":("cpu",lambda v:v in ("cpu","gpu")),"memory_percent":(80,_whole(10,95))})
+        p=_options(params,{"backend":("lanczos",lambda v:v in ("lanczos",*NETS)),"models":([],lambda v:isinstance(v,list) and len(set(map(str,v)))==len(v)<=len(MODELS) and all(isinstance(x,str) and x in MODELS for x in v)),"scale":(2,lambda v:type(v) is int and v in (1,2,4)),"bc7":(0,_whole(0,1)),"device":("cpu",lambda v:v in ("cpu","gpu")),"memory_percent":(80,_whole(10,95)),"precision":("fp32",lambda v:v in ("fp32","fast"))})
         ai=p["backend"]!="lanczos"
         if ai and p["scale"]==1 or not ai and (p["device"]=="gpu" or p["models"]) or p["backend"]=="model" and not any(backend_of(x)=="model" for x in p["models"]):raise ValueError("This plan does not fit its method")
+        if p["precision"]!="fp32" and p["device"]!="gpu":raise ValueError("precision=fast is for the graphics card")
+        if p["precision"]=="fp32":del p["precision"]
         if not p["models"]:del p["models"]  # a plan with Real-ESRGAN stays the same job as before
         return p
     @staticmethod

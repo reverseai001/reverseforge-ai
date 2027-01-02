@@ -513,7 +513,7 @@ def main(args):
     if a in ("plan","run","status","files","methods"):
         from . import capabilities
         from .upscale import ready
-        ai=ready(capabilities.discover(args.root)["packages"]);return plan(args.root,args.what,ai=ai) if a=="plan" else texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample,compare=args.compare,control=args.control,models=args.models,scale=args.scale,paths=args.paths,subject=args.subject) if a=="run" else texture_runs.listed(args.root,args.what,ai=ai,find=args.find,only=args.only,limit=AT_ONCE) if a=="files" else texture_runs.methods(args.root,args.what,ai=ai,control=args.control,models=args.models,scale=args.scale,paths=args.paths,subject=args.subject) if a=="methods" else texture_runs.state(args.root,args.what,ai=ai)
+        ai=ready(capabilities.discover(args.root)["packages"]);return plan(args.root,args.what,ai=ai) if a=="plan" else texture_runs.begin(args.root,args.what,authorized=args.authorized,device=args.device or "cpu",ai=ai,sample=args.sample,compare=args.compare,control=args.control,models=args.models,scale=args.scale,paths=args.paths,subject=args.subject,precision=args.precision) if a=="run" else texture_runs.listed(args.root,args.what,ai=ai,find=args.find,only=args.only,limit=AT_ONCE) if a=="files" else texture_runs.methods(args.root,args.what,ai=ai,control=args.control,models=args.models,scale=args.scale,paths=args.paths,subject=args.subject) if a=="methods" else texture_runs.state(args.root,args.what,ai=ai)
     if a=="scan":
         stop=threading.Event()
         if args.follow:

@@ -4479,6 +4479,25 @@
       "note": "Found beside BENCHMARK 44: on one picture Pillow has an error of 3.47 and etcpak 2.94. Not begun. Measure on many pictures first; etcpak is already a dependency.",
       "proof": "pending",
       "accept": "Less error on public color textures, with the same cut-out alpha, and no format lost where etcpak is missing."
+    },
+    {
+      "id": "texture-fast",
+      "title": "Smaller numbers on the card for whole folders: fp16 or bf16, as each model allows",
+      "area": "mods",
+      "priority": 2,
+      "depends": [
+        "verify-engine"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "--precision fast for texture-set, recipes and MCP; back to fp32 by itself when numbers run over; each row names its numbers. On a processor bf16 changes the picture by at most 0.6 of 255 on average (BENCHMARK 46). Open: time, memory and fp16 on the RTX 5070, then the owner decides about the standard. TensorRT stays out until this is measured.",
+      "proof": "partial",
+      "accept": "The stage speed passes on the RTX 5070 and shows time, memory and difference for the four models; the owner has seen the pictures.",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
     }
   ]
 }

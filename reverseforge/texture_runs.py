@@ -158,10 +158,11 @@ def _parts(rows):
     return out
 def _states(root):return {r["job_id"]:r for r in jobs.Queue(root).list()} if _inside(root,"private/queue.db")[1].is_file() else {}
 
-def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_percent=80,control=False,models=None,scale=None,paths=None,subject="color"):
-    """Queue what is missing. scale: 2 or 4, to have the other size too; the plan of the person stays as it is. paths: only these textures. subject: what a comparison is about. device is where the model calculates, cpu or gpu, and is never exchanged later."""
+def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_percent=80,control=False,models=None,scale=None,paths=None,subject="color",precision="fp32"):
+    """Queue what is missing. precision: fast lets each model use smaller numbers on the card; what is ready is not made again for it. scale: 2 or 4, to have the other size too; the plan of the person stays as it is. paths: only these textures. subject: what a comparison is about. device is where the model calculates, cpu or gpu, and is never exchanged later."""
     if not authorized:raise ValueError("Explicit authorization required")
     if device not in ("cpu","gpu"):raise ValueError("Say where to calculate: cpu or gpu")
+    if precision not in ("fp32","fast") or precision=="fast" and device!="gpu":raise ValueError("precision: fp32, or fast with the graphics card")
     d=d_=sets.load(root,ident)
     if not Path(d["folder"]).is_dir():raise ValueError("This folder is not there now")
     if flow.settings(root)["mode"]=="cloud":raise ValueError("A texture folder is read on this computer, and this project works only in the cloud. Change the mode of the project")
@@ -185,7 +186,7 @@ def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_pe
     for i,p in enumerate(parts):
         plan={"schema_version":1,"kind":"texture-plan","set":ident,"folder":d["folder"],"part":[i+1,len(parts)],"made":time.time_ns(),"files":[{k:r[k] for k in ("path","sha",*HOW,*NET,"to")} for r in p],**({"reference":True} if compare else {})};name=f"{ident}-{digest_object(plan)[:12]}.json"
         (place/name).write_text(json.dumps(plan,ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n");a=artifacts.add(root,"inputs/texture-plans/"+name,authorized=True,origin="Plan of the texture folder "+"".join(c if c.isprintable() else "_" for c in d["name"])[:200])["id"]
-        used=sorted({r.get("model") or "x4plus" for r in p if r["backend"]!="lanczos"});model=bool(used);params={"backend":"model" if any(backend_of(m)=="model" for m in used) else "realesrgan" if model else "lanczos",**({"models":used} if any(backend_of(m)=="model" for m in used) else {}),"scale":p[0]["scale"],"bc7":int(any(r["format"]=="bc7" for r in p)),"device":device if model else "cpu","memory_percent":memory_percent}
+        used=sorted({r.get("model") or "x4plus" for r in p if r["backend"]!="lanczos"});model=bool(used);params={"backend":"model" if any(backend_of(m)=="model" for m in used) else "realesrgan" if model else "lanczos",**({"models":used} if any(backend_of(m)=="model" for m in used) else {}),"scale":p[0]["scale"],"bc7":int(any(r["format"]=="bc7" for r in p)),"device":device if model else "cpu","memory_percent":memory_percent,**({"precision":precision} if model and precision!="fp32" else {})}
         size=sum(_out(r["pixels"],r["format"])*len(r["to"]) for r in p);out.append(flow.start(root,"texture-set",[a],params=params,limits={"seconds":86400,"output_bytes":max(GIB,3*size)},authorized=True)["job_id"])
     with projects._lock(root):d=sets.load(root,ident);d["runs"]=[*d.get("runs",[]),{"jobs":out,"at":stamp,"sample":sample,**({"compare":True} if compare else {}),**({"scale":scale} if scale and scale!=d_["plan"]["scale"] else {}),"files":sum(map(len,parts))}][-MOST_RUNS:];sets._save(root,d)
     return {"status":"queued","jobs":out,"files":sum(map(len,parts)),**({"keep_their_original":{k:out_[k] for k in KEPT if out_.get(k)}} if any(out_.get(k) for k in KEPT) else {})}
@@ -348,8 +349,9 @@ def makers(rows):
     out={}
     for r in rows:
         if r.get("problem"):continue
-        m=maker(r);e=out.setdefault(m["model"] or m["name"],{**m,**({"weights_sha256":known().get(m["model"],{}).get("sha256")} if m["ai"] else {}),"textures":0,"seconds":0.0,"devices":[]});e["textures"]+=1;e["seconds"]=round(e["seconds"]+(r.get("seconds") or 0),3)
+        m=maker(r);e=out.setdefault(m["model"] or m["name"],{**m,**({"weights_sha256":known().get(m["model"],{}).get("sha256")} if m["ai"] else {}),"textures":0,"seconds":0.0,"devices":[],"precisions":[]});e["textures"]+=1;e["seconds"]=round(e["seconds"]+(r.get("seconds") or 0),3)
         if r.get("device") not in (*e["devices"],None):e["devices"].append(r["device"])
+        if r.get("precision") not in (*e["precisions"],None):e["precisions"].append(r["precision"])
     return list(out.values())
 def audit(root,ident,*,deep=True):
     """Whether plan, queue, log, rows, summary and files of this folder tell the same story: the same model, the same device, and every file as it was written. deep: read every result again. Nothing is changed."""
@@ -430,7 +432,7 @@ def run(ctx):
         nonlocal model,limit,named
         if model and name==named:return
         if model:old.clear()  # the limits belong to one model
-        model=None;named=name;model=u.Model(name,p["scale"],device=p["device"]);print("model:",json.dumps(model.about),flush=True)
+        model=None;named=name;model=u.Model(name,p["scale"],device=p["device"],precision=p.get("precision","fp32"));print("model:",json.dumps(model.about),flush=True)
         if model.about["device"]!=("cuda" if p["device"]=="gpu" else "cpu"):raise ValueError("The model would calculate somewhere else than was chosen")
         if plan.get("reference"):model.again()
         limit=tiles.Budget(old["tile"],old["batch"],old["events"]) if old.get("tile") else tiles.budget(model,percent=p["memory_percent"],tile=None)
@@ -451,7 +453,7 @@ def run(ctx):
                 # What takes the place of a DDS gets the same kind of header, the same word about colors and mipmaps down to the same size.
                 like=dds.as_before(src,r["format"],r["scale"]) if r["format"]!="png" and src.suffix.lower()==".dds" else {}
                 fresh.add(i);got=u.enlarge_file(src,place,**like,kind=r["class"],scale=r["scale"],model=model if ai else None,limit=limit if ai else None,tones=r.get("tones") or "source",format=r["format"],parts=keep if ai else None,tick=lambda *_:remember_at(i) if ai else None);o=got["output"];out=place/o["file"]
-                row={**base,"made_by":got["made_by"]["name"],"width":o["width"],"height":o["height"],"pixels":o["width"]*o["height"],"size":o["size"],"output_sha":o["sha256"],"device":"gpu" if ai and p["device"]=="gpu" else "cpu","seconds":round(time.monotonic()-start,3),"measured":got["measured"],**({"native_scale":got["native_scale"]} if got.get("native_scale") else {}),**({"dds":got["dds"]} if "dds" in got else {})}
+                row={**base,"made_by":got["made_by"]["name"],"width":o["width"],"height":o["height"],"pixels":o["width"]*o["height"],"size":o["size"],"output_sha":o["sha256"],"device":"gpu" if ai and p["device"]=="gpu" else "cpu",**({"precision":model.about["precision"]} if ai else {}),"seconds":round(time.monotonic()-start,3),"measured":got["measured"],**({"native_scale":got["native_scale"]} if got.get("native_scale") else {}),**({"dds":got["dds"]} if "dds" in got else {})}
                 if plan.get("reference"):
                     try:x=_reference(u,src,r["class"],r["scale"],**({"model":model,"limit":limit,"tones":r.get("tones") or "source"} if ai else {}))
                     except ValueError:x=None  # the small copy of a map was refused; the result itself was not

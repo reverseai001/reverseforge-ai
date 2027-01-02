@@ -536,6 +536,7 @@ Quatro coisas diferentes. Uma nunca vale pela outra. Os testes automatizados rod
 | Pipeline da pasta até os ZIPs (`texture-pipeline`) | Sim | Sim | **Não** | **Não** |
 | Tirar só as texturas pedidas de um pacote | Sim | Sim, com um VBF nosso | Não usa a placa | **Não** com o VBF do jogo |
 | Palavras que as correções ensinam | Sim | Sim, e medido com 880 nomes públicos | Não usa a placa | **Não** |
+| Cálculo rápido na placa (`--precision fast`) | Sim | Só a diferença na imagem, no processador | **Não**: o ganho de tempo é desconhecido | **Não** |
 | Agente que conduz pelo MCP (`texture_work`) | Sim | Sim, com um servidor de verdade e um cliente do teste; nenhum modelo de linguagem participou | **Não** | **Não** |
 
 ### Checkpoint 6p — 01/01/2027: RTX 5070, modelos preferidos e classificação
@@ -685,6 +686,12 @@ git fetch origin claude/advanced-engine-a; git switch claude/advanced-engine-a; 
 & $py scripts\verify-engine.py --list                                        # as etapas
 & $py scripts\verify-engine.py --device gpu --only pause crash --authorized  # só algumas; cada uma vale sozinha
 ```
+Para comparar só o cálculo rápido com o normal, em tempo, memória e imagem:
+```powershell
+& $py scripts\verify-engine.py --device gpu --only speed --authorized
+```
+O ZIP traz, para cada modelo, uma imagem com o normal, o rápido e a diferença aumentada 32 vezes. O rápido só vira padrão depois que você vir isto.
+
 Se `pause` ou `crash` disser `PENDENTE` porque o lote acabou cedo demais, acrescente `--batch 200`.
 
 **4. Um caso seu, do pacote do jogo aos ZIPs.** O jogo só é lido:

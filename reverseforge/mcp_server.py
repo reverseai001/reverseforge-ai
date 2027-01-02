@@ -179,7 +179,7 @@ def _work(grants,project=None,action="status",set=None,plan=None,make=None):
         texture_sets.settle(root,set,**plan)
     elif action=="start":
         m=make or {}
-        if builtins.set(m)-{"scales","device","sample","packs","until"}:raise ValueError("make: scales, device, sample, packs, until")
+        if builtins.set(m)-{"scales","device","precision","sample","packs","until"}:raise ValueError("make: scales, device, precision, sample, packs, until")
         return pipeline.start(root,set,authorized=True,**m)
     elif action=="pause":return pipeline.pause(root,set)
     elif action=="check":return texture_runs.audit(root,set)
@@ -248,7 +248,7 @@ TOOLS={
         say={"type":"object","description":"{\"chr/c10##/**\": {\"object\": \"characters\", \"stuff\": \"skin\"}}; * in a name, ** any folders, # a digit; null takes back. Only what you know"},propose={"type":"object","description":"scale, goal (remaster, faithful, detailed, fast, creative), model, rules [{where: {object, stuff, map or path}, scale, model, keep}]"}),
     "texture_work":_tool("Make textures","The whole way of a folder of textures on the owner's computer: models, sizes, DDS and packs. status: what is ready at each size, by which model, and the pass at work. plan: change what is made. start: a pass that makes what is missing, checks it and packs it; it returns at once and goes on where an earlier one stopped. pause. check: records against files. doctor: what this computer can do. The profile of the owner says which model fits which material; keep it unless the person asks.",_work,("project",),writes=True,of=("work",),
         action={"type":"string","enum":["status","plan","start","pause","check","doctor"],"default":"status"},set=_WORD("T-..., if there are several","^T-[0-9a-f]{16}$",18),plan={"type":"object","description":"like propose of textures, and maps (keep, exact, ai), profile"},
-        make={"type":"object","description":"scales [2, 4], device (cpu, gpu: never exchanged), sample (a few of each kind first), packs {by: category, object, map, stuff or all; title, version}, until (a step)"}),
+        make={"type":"object","description":"scales [2, 4], device (cpu, gpu: never exchanged), precision (fp32, or fast with gpu), sample (a few of each kind first), packs {by: category, object, map, stuff or all; title, version}, until (a step)"}),
     "research":_tool("Research","Search public sources for what already exists: mods of a game, GitHub projects, packages, Microsoft docs, answers, GitHub issues. Kept results are shared by all agents. read: the text of one result by its id. terms: open, weak or strong (share alike), limited, unknown (ask the author before copying). No result proves nothing.",_research,("project",),writes=True,of=("web",),
         kind={"type":"string","enum":["mods","projects","packages","docs","answers","issues"]},text=_WORD("a few English words; for issues also owner/repo first"),game=_WORD("for mods, if no game is linked",most=120),place={"type":"string","enum":["nuget","npm","maven","crates","pypi"]},read=_WORD("id of a result",most=300),limit=_NUMBER(1,20,8),offset=_NUMBER(0,100000,0),max_chars=_NUMBER(200,12000,4000)),
     "job_submit":_tool("Queue a job","Put one job of an allowed type (see projects) in the queue of the owner's computer. It does not start a worker. The same job is queued only once.",_with_jobs(_submit),("project","type","files"),writes=True,of=("jobs",),

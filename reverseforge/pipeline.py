@@ -27,10 +27,10 @@ STEPS=("computer","project","take","read","sort","plan","make","check","pack","v
 PLACE="private/pipelines";LOCK="private/pipeline.lock"
 PLAN=("scale","method","format","off","model","tones","normal_model","goal","rules","maps","profile")
 PACKS=("by","custom","maps","only","base","title","version","fomod","partial")
-KEYS={"schema_version","kind","project","title","source","game","plan","corrections","suggestions","scales","device","memory_percent","sample","packs"}
+KEYS={"schema_version","kind","project","title","source","game","plan","corrections","suggestions","scales","device","precision","memory_percent","sample","packs"}
 EXAMPLE={"schema_version":1,"kind":"texture-recipe","project":"C:/ReverseForge/projetos/meu-jogo","title":"Meu jogo",
     "source":{"package":"D:/Jogos/FFXII/FFXII_TZA.vbf","find":["**/map/sav01/**"],"folder":"C:/ReverseForge/texturas/sav01"},
-    "game":"ffxii","plan":{"profile":"remaster","maps":"keep"},"scales":[2,4],"device":"gpu","memory_percent":80,"sample":False,
+    "game":"ffxii","plan":{"profile":"remaster","maps":"keep"},"scales":[2,4],"device":"gpu","precision":"fp32","memory_percent":80,"sample":False,
     "corrections":[{"where":{"path":"**/sav0101/*"},"to":{"object":"walls","stuff":"stone"}}],
     "packs":{"folder":"C:/ReverseForge/pacotes","by":"category","title":"Remaster sav01","version":"1.0.0"}}
 
@@ -53,6 +53,7 @@ def check(r,at=None):
     scales=r.get("scales",[])
     if not isinstance(scales,list) or any(type(k) is not int or k not in (2,4) for k in scales) or len(set(scales))!=len(scales):raise ValueError("scales: 2, 4 or both")
     if r.get("device","cpu") not in ("cpu","gpu"):raise ValueError("device: cpu or gpu. It is never exchanged for the other one")
+    if r.get("precision","fp32") not in ("fp32","fast") or r.get("precision")=="fast" and r.get("device")!="gpu":raise ValueError("precision: fp32, or fast with the graphics card")
     if type(r.get("sample",False)) is not bool or type(r.get("memory_percent",80)) is not int or not 10<=r.get("memory_percent",80)<=95:raise ValueError("sample is true or false, and memory_percent between 10 and 95")
     for k in ("corrections","suggestions"):
         v=r.get(k,[])
@@ -176,7 +177,7 @@ class Run:
             if v["missing"]:
                 was=v["ready"]
                 for sample in ((True,) if self.r.get("sample") else (False,)):
-                    b=runs.begin(self.root,i,authorized=True,device=self.r["device"],ai=self._ai(),sample=sample,scale=k,memory_percent=self.r.get("memory_percent",80));ran+=b["jobs"];self._work(b["jobs"])
+                    b=runs.begin(self.root,i,authorized=True,device=self.r["device"],ai=self._ai(),sample=sample,scale=k,memory_percent=self.r.get("memory_percent",80),precision=self.r.get("precision","fp32"));ran+=b["jobs"];self._work(b["jobs"])
                 v=self._at(k);made+=v["ready"]-was
             out[f"{k}x"]={a:v[a] for a in ("wanted","ready","missing")}
         q=jobs.Queue(self.root)
@@ -261,13 +262,13 @@ def running(root):
     fd=_hold(root)
     if fd is not None:os.close(fd)
     return fd is None
-def start(root,ident,*,authorized,scales=None,device="cpu",sample=False,packs=None,until=None):
+def start(root,ident,*,authorized,scales=None,device="cpu",precision="fp32",sample=False,packs=None,until=None):
     """Begin a pass over a set that is in this project, in the Python of the worker, and return. The packs go to a fixed folder beside the projects, so nobody names a path."""
     if not authorized:raise ValueError("Explicit authorization required")
     root=projects._root(root);d=sets.load(root,ident)
     if packs is not None and (not isinstance(packs,dict) or set(packs)-{"by","maps","only","title","version","fomod","partial"}):raise ValueError("packs: by, maps, only, title, version, fomod, partial")
     if until not in (None,*STEPS):raise ValueError("Steps: "+", ".join(STEPS))
-    r=check({"schema_version":1,"kind":"texture-recipe","project":str(root),"source":{"folder":d["folder"]},"scales":scales or [],"device":device,"sample":sample,**({"packs":{**packs,"folder":str(needs.home()/"packs"/projects.status(root)["slug"])}} if packs is not None else {})})
+    r=check({"schema_version":1,"kind":"texture-recipe","project":str(root),"source":{"folder":d["folder"]},"scales":scales or [],"device":device,"precision":precision,"sample":sample,**({"packs":{**packs,"folder":str(needs.home()/"packs"/projects.status(root)["slug"])}} if packs is not None else {})})
     if running(root):raise ValueError("A pass is at work already. Ask for its state, or pause it")
     from . import stores,studio
     place=_inside(root,PLACE)[1];artifacts._make(root,place);stores._write(root,place/"now.recipe",{"recipe":r,"until":until});(place/"now.state").unlink(missing_ok=True);log=place/"now.log";python=needs.worker_python();code=str(Path(__file__).resolve().parents[1])

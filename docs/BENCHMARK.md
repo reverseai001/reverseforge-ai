@@ -1468,3 +1468,15 @@ Depois de duas ou mais correções com o mesmo sentido, uma palavra do nome pass
 - Uma palavra que contradiz outra resposta é descartada. Sem essa regra, o acerto caía para 93,3% e 86,6%.
 - A resposta fica como provável, nunca como certa, e diz a palavra que a deu (`same-word`).
 - **Limites:** os nomes do Poly Haven são descritivos. Códigos como `c1004` ensinam por pasta, não por palavra. Nenhum jogo foi medido.
+
+## 46. Números de 16 bits: quanto a imagem muda
+Uma imagem nossa, de tijolos com granulado, 32 pixels para 128, no processador, com `bf16` contra `fp32`. Diferenças de 255.
+
+| Modelo | Média | Maior | Em `fast`, na placa |
+| --- | ---: | ---: | --- |
+| UltraSharp V2 | 0,08 | 1 | `bf16` |
+| PBRify V4 | 0,13 | 2 | `bf16` |
+| PBRify SPAN V4 | 0,26 | 2 | `fp16` |
+| RealisticRescaler | 0,60 | 4 | `fp16` |
+
+- **Limites:** uma imagem pequena. O processador só imita esses números: **nenhum tempo foi medido**, e `fp16` nos dois últimos só roda na placa. Falta a etapa `speed` na RTX 5070 (TESTES_REAIS 6u).

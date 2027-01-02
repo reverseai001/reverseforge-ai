@@ -24,7 +24,7 @@ def read_bytes():
     p=Path("/proc/self/io");return int(next(l.split()[1] for l in p.read_text().splitlines() if l.startswith("rchar"))) if p.is_file() else None
 
 class Bench:
-    def __init__(self,a,base,python):self.a=a;self.base=base;self.python=python;self.env={**os.environ,"PYTHONPATH":str(ROOT),"PYTHONUTF8":"1","REVERSEFORGE_PIPELINE":"1"};self.n=0
+    def __init__(self,a,base,python):self.a=a;self.base=base;self.python=python;self.env={**os.environ,"PYTHONPATH":str(ROOT),"PYTHONUTF8":"1","REVERSEFORGE_PIPELINE":"1"};self.n=0;self.pictures=[]
     def rf(self,*args,bad=False,timeout=1800):
         """One command of the engine, as a person or an agent types it."""
         p=subprocess.run([self.python,"-m","reverseforge.cli",*map(str,args)],env=self.env,stdin=subprocess.DEVNULL,capture_output=True,timeout=timeout);t=p.stdout.decode("utf-8","replace")
@@ -109,6 +109,27 @@ def scales(b):
         for x,p in rows:i=dds.read(p);assert (i["format"],i["width"],len(i["levels"]))==("bc7",b.a.size*x["scale"],(b.a.size*x["scale"]).bit_length()) and x["model"]==m and x["device"]==b.a.device,(x,i["format"],i["width"])
         out[m]={f"{x['scale']}x":{"seconds":x["seconds"],"size":x["size"]} for x,_ in rows}
     return out
+def speed(b):
+    """Cálculo rápido (fp16 ou bf16) contra fp32: tempo, memória da placa e diferença na imagem, em cada modelo"""
+    import gc,statistics
+    import numpy as np
+    from PIL import Image
+    from reverseforge import texture_runs as runs,upscale
+    have=b.models();gpu=b.a.device=="gpu";side=min(b.a.size,256) if gpu else 32;a=np.stack([np.asarray(picture(7,side))]);out={};bad=[]
+    for m in have:
+        got={}
+        for p in ("fp32","fast" if gpu else "bf16"):
+            net=upscale.Model(m,4,device=b.a.device,precision=p);y=net.infer(a);net.again();took=[]
+            for _ in range(7 if gpu else 1):s=time.perf_counter();y=net.infer(a);took.append(time.perf_counter()-s)
+            got[p]={"used":net.about["precision"],"went_back_from":net.about.get("went_back_from"),"seconds":round(statistics.median(took),4),"card_peak_mib":round(net.peak()/2**20) if gpu else None};got[p+"_"]=y[0].astype(int);del net;gc.collect()
+            if gpu:import torch;torch.cuda.empty_cache()
+        x,y=[got.pop(k) for k in list(got) if k.endswith("_")];d=abs(x-y);one,two=got.values()
+        out[m]={"fp32":one,"small":two,**({"times_faster":round(one["seconds"]/two["seconds"],2)} if gpu else {"note":"no speed on a processor, which only imitates these numbers"}),"difference_of_255":{"mean":round(float(d.mean()),3),"p99":float(np.percentile(d,99)),"max":int(d.max()),"shift":round(float((y-x).mean()),3)}}
+        i=Image.fromarray(np.concatenate([x,y,np.clip(d*32,0,255)],1).astype(np.uint8));q=b.base/f"{m}-fp32-{two['used']}-diferenca-x32.png";i.save(q);b.pictures.append(q)
+        if d.mean()>1 or two["went_back_from"] or gpu and two["used"]=="fp32":bad.append(m)
+    if gpu:
+        at=b.place("rapido");f=folder(at,("stone_wall_albedo","metal_plate_albedo"),b.a.size);d=b.rf("texture-pipeline","run",b.recipe(at,f,precision="fast"),"--authorized");root=at/"projeto";rows=[r for j in next(x for x in d["steps"] if x["step"]=="make")["facts"]["jobs"] for r in runs.results(root,j)];assert d["complete"] and rows and all(r["precision"] in ("fp16","bf16") for r in rows),rows;assert b.rf("texture-set","check",root,d["set"])["ok"]
+    assert not bad,json.dumps({"too different or not faster numbers":bad,"models":out});return out
 def formats(b):
     """Erro de BC4, BC5 e do alfa de BC3 contra o melhor que o formato permite"""
     import numpy as np
@@ -146,7 +167,7 @@ def mcp(b):
         c=tool(action="check")
     finally:p.stdin.close();p.wait(20)
     assert s["last_pass"]["complete"],s["last_pass"];assert c["ok"];assert s["sizes"]["2x"]=={**s["sizes"]["2x"],"wanted":2,"ready":2,"missing":0};return {"made_by":s["made_by"],"packs":[x["file"] for x in s["packs"]],"steps_seen":sorted(x for x in seen if x),"models_on_this_computer":have}
-STAGES={f.__name__:f for f in (computer,names,pause,crash,scales,formats,classify,selective,mcp)}
+STAGES={f.__name__:f for f in (computer,names,pause,crash,scales,speed,formats,classify,selective,mcp)}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument("--list",action="store_true");p.add_argument("--device",choices=("cpu","gpu"));p.add_argument("--only",nargs="+",choices=STAGES);p.add_argument("--models",nargs="+",choices=FOUR,default=list(FOUR));p.add_argument("--size",type=int,choices=(64,128,256,512),default=256);p.add_argument("--batch",type=int,default=40,help="Textures in the batch that is interrupted");p.add_argument("--also",nargs="+",metavar="FOLDER",help="computer: compare these Python environments too");p.add_argument("--out",type=Path,default=Path.cwd());p.add_argument("--authorized",action="store_true");a=p.parse_args()
@@ -155,7 +176,7 @@ def main():
     from reverseforge import __version__,needs,upscale
     python=needs.worker_python()
     if not os.environ.get("RF_VERIFY_INSIDE") and not os.path.samefile(python,sys.executable):return subprocess.run([python,*sys.argv],env={**os.environ,"RF_VERIFY_INSIDE":"1","PYTHONPATH":str(ROOT),"PYTHONUTF8":"1"}).returncode
-    env=Path(needs.chosen() or needs.home()/"venv");os.environ["REVERSEFORGE_MODELS"]=str(upscale.models_home());rows=[];begun=f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}";tools=str(needs.tools_home())
+    env=Path(needs.chosen() or needs.home()/"venv");os.environ["REVERSEFORGE_MODELS"]=str(upscale.models_home());rows=[];seen=[];begun=f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}";tools=str(needs.tools_home())
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True,prefix="rf-verify-") as t:
         base=Path(t).resolve();home=base/"home";home.mkdir();os.environ["REVERSEFORGE_HOME"]=str(home)
         if needs._python(env).is_file():(home/"tools.json").write_text(json.dumps({"environment":str(env)}),encoding="utf-8")
@@ -166,10 +187,13 @@ def main():
             except NotDone as e:state,facts="not done",{"why":str(e)}
             except Exception as e:state,facts="failed",{"problem":(str(e) or type(e).__name__)[:1200],"where":[f"{Path(x.filename).name}:{x.lineno}" for x in traceback.extract_tb(e.__traceback__)[-4:]]}
             rows.append({"stage":n,"state":state,"seconds":round(time.monotonic()-start,1),"facts":facts});print(f"{ {'passed':'OK','failed':'FALHOU','not done':'PENDENTE'}[state]} {n} ({rows[-1]['seconds']} s)"+(": "+str(facts.get("problem") or facts.get("why")) if state!="passed" else ""),flush=True)
+        seen=[(p.name,p.read_bytes()) for p in b.pictures]
     count={s:sum(r["state"]==s for r in rows) for s in ("passed","failed","not done")};rev=subprocess.run(["git","-C",str(ROOT),"rev-parse","--short","HEAD"],capture_output=True,text=True).stdout.strip()
     text=json.dumps({"schema_version":1,"kind":"verify-engine","engine":__version__,"commit":rev,"device":a.device,"system":platform.system(),"python":platform.python_version(),"size":a.size,"batch":a.batch,"count":count,"stages":rows,"says_nothing_about":"any game, and how a texture looks"},indent=1,ensure_ascii=False)
     for x in (str(Path.home()),str(Path.home()).replace("\\","\\\\")):text=text.replace(x,"$HOME")
     z=a.out/f"motor-{begun}.zip";(a.out/f"motor-{begun}.json").write_text(text+"\n",encoding="utf-8",newline="\n")
-    with zipfile.ZipFile(z,"w",zipfile.ZIP_DEFLATED) as f:f.writestr("report.json",text)
+    with zipfile.ZipFile(z,"w",zipfile.ZIP_DEFLATED) as f:
+        f.writestr("report.json",text)
+        for n,x in seen:f.writestr(n,x)
     print(f"\n{'ENGINE_FAILED' if count['failed'] else 'ENGINE_OK'}: {count['passed']} passaram, {count['failed']} falharam, {count['not done']} pendentes. Mande este arquivo: {z}");return 1 if count["failed"] else 0
 if __name__=="__main__":sys.exit(main())

@@ -60,7 +60,7 @@ A model is only taken for what it was made for: one for colors is refused for no
 | `model` | an id of `texture-models`. Name it: a single task with `realesrgan` and no name takes `x4plus` |
 | `tones` | `source` (default) brings back the original colors over areas of 8 pixels; `model` leaves them |
 | `edges` | `mirror` (default), `wrap` for textures that repeat |
-| `device`, `precision` | `auto`, `cpu`, `gpu`; `fp32`, or `fp16` with `gpu` for less memory |
+| `device`, `precision` | `auto`, `cpu`, `gpu`; `fp32`, or with `gpu` also `fp16`, `bf16` or `fast` |
 | `memory_percent`, `tile` | share of the free GPU memory (80); largest tile |
 
 ## Which method for which texture
@@ -169,6 +169,13 @@ Expected: the same order as in section 26, much faster. Another order, or defect
 - After an out-of-memory error the batch is halved, then the tile gets smaller, down to 32 pixels. The lower values stay for the rest of the job, also after a restart.
 - Finished strips are kept, so an interrupted image continues where it stopped.
 - Tiles overlap by 32 pixels, and no step was measurable at their borders. The result still depends slightly on the tile size, mostly with `x2plus`. The receipt records it.
+
+## Faster numbers on the card
+`fp32` is the standard. `texture-set run --device gpu --precision fast`, or `"precision": "fast"` in a recipe, lets each model calculate with the 16-bit numbers that it was made for: `fp16` for PBRify SPAN V4 and RealisticRescaler, `bf16` for UltraSharp V2 and PBRify Upscaler V4, which cannot use `fp16`.
+- Nothing has to be installed: no TensorRT, no ONNX, no CUDA Toolkit.
+- With `bf16` the weights and the last layer stay `fp32`, because a number of 8 bits is too coarse to write a picture with. If the small numbers run over, `fast` goes back to `fp32` by itself and says so.
+- Every result names the numbers it was made with. What is ready is not made again for another precision.
+- `python scripts/verify-engine.py --device gpu --only speed --authorized` compares time, memory and picture for the four models. **How much faster it is on the RTX 5070 is not measured yet**, so it is no standard. How little the picture changes: BENCHMARK 46.
 
 ## Limits
 - 8 bits per channel; up to 4096 pixels per side before and 8192 after enlarging. No HDR, arrays, cube maps or color profiles.

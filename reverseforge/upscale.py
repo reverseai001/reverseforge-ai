@@ -179,11 +179,16 @@ def _card(torch):
         return (True,None) if ok else (False,"the GPU calculated a wrong result")
     except RuntimeError as e:return False,"PyTorch stopped on the GPU: "+str(e).splitlines()[0][:200]
 
+PRECISIONS=("fp32","fp16","bf16","fast")
+
 class Model:
     """A pinned model of the list in PyTorch, as a backend for tiles.py. One that makes a map from a color texture has the scale 1.
 
     x4plus can also make a texture twice as large: its result is halved. That was closer to the original than x2plus in
-    all checked materials, but takes about 3 to 4 times as long."""
+    all checked materials, but takes about 3 to 4 times as long.
+
+    precision: fp32 is exact. fp16 and bf16 are smaller numbers, for which the card has units of its own. fast takes the one that the model
+    was made for, and goes back to fp32 by itself if the numbers run over. about["precision"] says what was really used."""
     def __init__(self,name,scale,*,device="auto",precision="fp32"):
         m=known().get(name)
         if m and m["does"]!="upscale" and scale!=1:raise ValueError("This model makes a map of the same size")
@@ -197,8 +202,8 @@ class Model:
         if device=="gpu" and not gpu:raise ValueError("The GPU was asked for, but cannot be used: "+why)
         self.note=None if gpu or device=="cpu" else why
         self.torch=torch;self.scale=scale;self.shrink=native//scale;self.device="cuda" if gpu and device!="cpu" else "cpu"
+        if precision not in PRECISIONS:raise ValueError("precision: "+", ".join(PRECISIONS))
         if precision=="fp16" and self.device=="cpu":raise ValueError("fp16 needs a GPU")
-        self.type=torch.float16 if precision=="fp16" else torch.float32
         # weights_only: the file is data and cannot run code while it is read.
         import typing
         if path.suffix==".safetensors":
@@ -209,17 +214,35 @@ class Model:
         for k in ("params_ema","params","state_dict"):
             if isinstance(state,dict) and isinstance(state.get(k),dict):state=state[k];break
         m=ModelLoader().load_from_state_dict(state)
-        if precision=="fp16" and name not in FIRST and not m.supports_half:raise ValueError("This model needs precision=fp32")
+        half=name in FIRST or m.supports_half;brain=name in FIRST or m.supports_bfloat16
+        if precision=="fp16" and not half or precision=="bf16" and not brain:raise ValueError("This model cannot use "+precision+". Use precision=fast, or fp32")
+        self.fast=precision=="fast"
+        if self.fast:precision="fp32" if self.device=="cpu" else "fp16" if half else "bf16" if brain and torch.cuda.is_bf16_supported() else "fp32"
+        self.type=torch.float16 if precision=="fp16" else torch.float32;self.mixed=precision=="bf16"
         if not isinstance(m,ImageModelDescriptor) or m.scale!=native or (m.input_channels,m.output_channels)!=(3,3):raise ValueError("The file holds another kind of model")
         m.to(self.device,self.type).eval();self.backend=backend_of(name);self.reads=tuple(known()[name]["for"])
         self.net=m.model if name in FIRST else m  # the description of a model also fills up a piece that is smaller than it can read
+        if self.mixed:self._last(torch)
         self.about={"model":known()[name]["name"],"id":name,"license":known()[name]["license"],"halved":native!=scale,"native_scale":native,"reduced_by":f"mean of {native//scale} x {native//scale} pixels" if native!=scale else None,"weights_sha256":known()[name]["sha256"],"torch":torch.__version__,"device":self.device,"precision":precision,"gpu":torch.cuda.get_device_name(0) if self.device=="cuda" else None}
+    def _last(self,torch):
+        """bf16 has only 8 bits for a number, as many as a picture has. So the weights stay fp32, and the last layer, which writes the picture, calculates in fp32."""
+        net=self.net if isinstance(self.net,torch.nn.Module) else self.net.model;layer=[x for x in net.modules() if isinstance(x,torch.nn.Conv2d)]
+        if not layer:return
+        layer=layer[-1];before=layer.forward;kind=self.device
+        def forward(x):
+            with torch.autocast(kind,enabled=False):return before(x.float())
+        layer.forward=forward
+    def _run(self,patches):
+        torch=self.torch;x=torch.from_numpy(patches).to(self.device).permute(0,3,1,2).to(self.type)/255
+        with torch.autocast(self.device,torch.bfloat16,enabled=self.mixed):return self.net(x).float()
     def infer(self,patches):
         torch=self.torch;lost=False
         try:
             with torch.inference_mode():
-                x=torch.from_numpy(patches).to(self.device).permute(0,3,1,2).to(self.type)/255;y=self.net(x).float()
-                if not bool(torch.isfinite(y).all()):raise ValueError("The model returned invalid numbers. Use --param precision=fp32")
+                y=self._run(patches);good=bool(torch.isfinite(y).all())
+                if not good and self.fast and self.about["precision"]!="fp32":
+                    self.net.to(torch.float32);self.type=torch.float32;self.mixed=False;self.about.update(precision="fp32",went_back_from=self.about["precision"]);print("model: the small numbers ran over, so it goes on with fp32",flush=True);y=self._run(patches);good=bool(torch.isfinite(y).all())
+                if not good:raise ValueError("The model returned invalid numbers. Use --param precision=fp32")
                 y=y.clamp(0,1)
                 if self.shrink>1:y=torch.nn.functional.avg_pool2d(y,self.shrink)
                 return (y*255).round().to(torch.uint8).permute(0,2,3,1).contiguous().cpu().numpy()
@@ -229,7 +252,7 @@ class Model:
             lost=True
         # Outside of the handler, so that the error no longer holds the tensors.
         if lost:
-            x=y=None
+            y=None
             if self.device=="cuda":torch.cuda.empty_cache()
             raise tiles.OutOfMemory
     def free(self):

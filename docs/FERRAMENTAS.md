@@ -39,7 +39,8 @@ Em **Gráficos & GPU**, **Testar agora** usa o Python escolhido. Se ele não tem
 - Se já existe um programa seu que serve, ele é usado antes do nosso e nunca é alterado.
 - A aprovação vale só para a lista mostrada. Se algo mudar, o Studio pede de novo.
 - Sem espaço livre suficiente, nada começa. Nada é apagado para abrir espaço.
-- CUDA Toolkit, ComfyUI e chaiNNer não são necessários para ampliar texturas.
+- CUDA Toolkit, TensorRT, ComfyUI e chaiNNer não são necessários para ampliar texturas.
+- **Se usar o chaiNNer, deixe-o com o Python dele.** O 0.26.1 pede NumPy 1.24.4 e Pillow 9.2.0 e pode trocar os pacotes do `venv-texturas`.
 - **Testar** inicia ou lê cada parte uma vez. "Encontrado" não é o mesmo que "testado".
 
 ## Acompanhar, parar e retomar

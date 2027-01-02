@@ -59,6 +59,15 @@ class Way(Base):
         with q._tx() as c:c.execute("UPDATE jobs SET expires=0 WHERE state='running'")  # the minutes that a lost worker keeps its work
         x=subprocess.run(args,env=env,stdin=subprocess.DEVNULL,capture_output=True,timeout=110);d=json.loads(x.stdout);self.assertEqual((0,True),(x.returncode,d["complete"]),d["steps"][-1]);self.assertEqual([j],self.facts(d,"make")["jobs"],"the same job goes on")
         done=root/"runs/jobs"/j/"out/files";now={f.name:(f.read_bytes(),f.stat().st_mtime_ns) for f in done.rglob("*.png")};self.assertEqual(40,len(now));self.assertEqual({f.name:v for f,v in ready.items()},{f.name:now[f.name] for f in ready},"what was ready was neither made nor written again");self.assertEqual(0,self.facts(d,"check")["made_twice"])
+    def test_fast_numbers_are_asked_for_and_never_taken_by_themselves(self):
+        from reverseforge import worker
+        good=json.loads(json.dumps(pipeline.EXAMPLE));good.update(project=str(self.base/"p"),source={"folder":str(self.base/"t")},packs={"folder":str(self.base/"z")});self.assertEqual("fast",pipeline.check({**good,"precision":"fast"})["precision"])
+        for bad in ({"precision":"fast","device":"cpu"},{"precision":"bf16"}):
+            with self.assertRaisesRegex(ValueError,"precision"):pipeline.check({**good,**bad})
+        d=self.go(until="plan");self.assertRaisesRegex(ValueError,"precision",runs.begin,self.base/"novo",d["set"],authorized=True,device="cpu",ai=False,precision="fast")
+        said=lambda **k:worker.TextureSet.check({"backend":"model","models":["pbrify-v4"],"device":"gpu",**k},[{"path":"inputs/texture-plans/a.json"}])
+        self.assertEqual("fast",said(precision="fast")["precision"]);self.assertNotIn("precision",said(precision="fp32"),"the same job as before this choice")
+        with self.assertRaisesRegex(ValueError,"graphics card"):said(precision="fast",device="cpu")
     def test_every_pass_keeps_its_report_and_other_commands_do_not_load_this(self):
         self.go(until="sort");had=len(pipeline.reports(self.base/"novo",limit=99))
         for _ in range(4):self.go(only=["project"])
