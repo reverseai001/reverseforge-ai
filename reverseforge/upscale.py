@@ -180,6 +180,12 @@ def _card(torch):
     except RuntimeError as e:return False,"PyTorch stopped on the GPU: "+str(e).splitlines()[0][:200]
 
 PRECISIONS=("fp32","fp16","bf16","fast")
+def refuse_precision(precision,device,names=()):
+    """Before anything is queued or loaded: numbers that the device or one of these models cannot use. Nothing is exchanged for something else."""
+    if precision not in PRECISIONS:raise ValueError("precision: "+", ".join(PRECISIONS))
+    if precision=="fp32":return
+    if device!="gpu":raise ValueError(f"precision={precision} is for the graphics card (device gpu)")
+    if precision=="fp16" and (bad:=[n for n in names if str(known().get(n,{}).get("architecture","")).startswith("DAT")]):raise ValueError("fp16 is not for "+", ".join(bad)+": its numbers run over there. Use bf16, or fast, which takes the one that each model was made for. Nothing was started")
 
 class Model:
     """A pinned model of the list in PyTorch, as a backend for tiles.py. One that makes a map from a color texture has the scale 1.
@@ -187,8 +193,9 @@ class Model:
     x4plus can also make a texture twice as large: its result is halved. That was closer to the original than x2plus in
     all checked materials, but takes about 3 to 4 times as long.
 
-    precision: fp32 is exact. fp16 and bf16 are smaller numbers, for which the card has units of its own. fast takes the one that the model
-    was made for, and goes back to fp32 by itself if the numbers run over. about["precision"] says what was really used."""
+    precision: fp32 is exact. fp16 and bf16 are smaller numbers, for which the card has units of its own. fast takes fp16
+    where the model was made for it, and bf16 otherwise. None goes back to fp32 by itself: what cannot be used is refused, and numbers that run
+    over end the texture with that reason. about["precision"] says what was really used."""
     def __init__(self,name,scale,*,device="auto",precision="fp32"):
         m=known().get(name)
         if m and m["does"]!="upscale" and scale!=1:raise ValueError("This model makes a map of the same size")
@@ -215,9 +222,11 @@ class Model:
             if isinstance(state,dict) and isinstance(state.get(k),dict):state=state[k];break
         m=ModelLoader().load_from_state_dict(state)
         half=name in FIRST or m.supports_half;brain=name in FIRST or m.supports_bfloat16
-        if precision=="fp16" and not half or precision=="bf16" and not brain:raise ValueError("This model cannot use "+precision+". Use precision=fast, or fp32")
-        self.fast=precision=="fast"
-        if self.fast:precision="fp32" if self.device=="cpu" else "fp16" if half else "bf16" if brain and torch.cuda.is_bf16_supported() else "fp32"
+        if precision=="fp16" and not half or precision=="bf16" and not brain:raise ValueError("This model cannot use "+precision+". Use fp32, or fast, which takes the one that it can")
+        if precision=="fast":
+            if self.device=="cpu" or not (half or brain):raise ValueError("precision=fast is for a graphics card and a model that can use fp16 or bf16. Use fp32")
+            precision="fp16" if half else "bf16"
+        if precision=="bf16" and self.device=="cuda" and not torch.cuda.is_bf16_supported():raise ValueError("This card has no bf16. Use fp32")
         self.type=torch.float16 if precision=="fp16" else torch.float32;self.mixed=precision=="bf16"
         if not isinstance(m,ImageModelDescriptor) or m.scale!=native or (m.input_channels,m.output_channels)!=(3,3):raise ValueError("The file holds another kind of model")
         m.to(self.device,self.type).eval();self.backend=backend_of(name);self.reads=tuple(known()[name]["for"])
@@ -240,9 +249,7 @@ class Model:
         try:
             with torch.inference_mode():
                 y=self._run(patches);good=bool(torch.isfinite(y).all())
-                if not good and self.fast and self.about["precision"]!="fp32":
-                    self.net.to(torch.float32);self.type=torch.float32;self.mixed=False;self.about.update(precision="fp32",went_back_from=self.about["precision"]);print("model: the small numbers ran over, so it goes on with fp32",flush=True);y=self._run(patches);good=bool(torch.isfinite(y).all())
-                if not good:raise ValueError("The model returned invalid numbers. Use --param precision=fp32")
+                if not good:raise ValueError(f"The model returned invalid numbers (NaN or infinite) with {self.about['precision']}. Nothing was written"+("; choose precision fp32 for this texture" if self.about["precision"]!="fp32" else ""))
                 y=y.clamp(0,1)
                 if self.shrink>1:y=torch.nn.functional.avg_pool2d(y,self.shrink)
                 return (y*255).round().to(torch.uint8).permute(0,2,3,1).contiguous().cpu().numpy()
@@ -272,7 +279,7 @@ class Model:
 def maker(r):
     """Who really made a texture, in one shape for logs, receipts, queues and manifests. r: backend, model, class and scale. The backend "lanczos" is an old word for everything without a model; for most maps the calculation is another one, so nobody should show that word."""
     ai=r["backend"]!="lanczos";ident=(r.get("model") or "x4plus") if ai else None;k=r.get("class")
-    return {"ai":ai,"model":ident,"name":known().get(ident,{}).get("name",ident) if ai else "another format, the same pixels" if r.get("scale")==1 else "calculation without AI: "+("vectors" if k in ("normal","normal-xy") else "bicubic, each channel" if k=="data" else "Lanczos")}
+    return {"ai":ai,"model":ident,"name":known().get(ident,{}).get("name",ident) if ai else "another format, the same pixels" if r.get("scale")==1 else "calculation without AI: "+("vectors" if k in ("normal","normal-xy") else "bicubic, each channel" if k=="data" else "Lanczos"),**({"program":r["by"]} if r.get("by") else {})}
 
 # ---- which kind of texture
 
@@ -393,7 +400,9 @@ def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=No
     if k==1:return image,{}
     check(kind,k,getattr(model,"backend","realesrgan") if model else "lanczos",edges,model=model.about.get("id") if model and hasattr(model,"backend") else None)
     if max(image.size)*k>MAX_OUT:raise ValueError(f"The result would be larger than {MAX_OUT} pixels")
-    a=np.asarray(image);has=a.shape[2]==4;rgb,alpha=a[...,:3],a[...,3:].astype(np.float32);facts={}
+    a=np.asarray(image)
+    if hasattr(model,"fit"):model.fit(a,kind)
+    has=a.shape[2]==4;rgb,alpha=a[...,:3],a[...,3:].astype(np.float32);facts={}
     if kind in ("normal","normal-xy"):
         xy=kind=="normal-xy";v,none=_vectors(a,xy)
         if model:big,_=_vectors(_with_model(np.dstack([_bytes((v[...,:2]+1)*127.5),np.zeros(v.shape[:2],np.uint8)]),model,limit,edges,parts,tick),True)  # these models read and write X and Y, with an empty blue
@@ -401,7 +410,7 @@ def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=No
         out=_bytes((big+1)*127.5)
         if xy:out[...,2:]=_bytes(_resize(a[...,2:3].astype(np.float32),k,edges,"BICUBIC"))
         s=_shrink(big,k);s/=np.maximum(np.sqrt((s**2).sum(-1,keepdims=True)),1e-6);angle=np.degrees(np.arccos(np.clip((s*v).sum(-1),-1,1)));facts={"angle_after_shrinking_degrees":{"mean":round(float(angle.mean()),3),"max":round(float(angle.max()),3)},"pixels_without_direction":none}
-    elif kind=="data" and model:out,facts=_values(rgb,model,limit,edges,parts,tick)
+    elif kind=="data" and model and getattr(model,"ai",True):out,facts=_values(rgb,model,limit,edges,parts,tick)
     else:
         source=_fill(rgb,a[...,3]) if kind=="cutout" and has else rgb
         if model:out=_with_model(source,model,limit,edges,parts,tick)
@@ -409,7 +418,7 @@ def enlarge(image,*,kind,scale,edges="mirror",tones="source",model=None,limit=No
         off=lambda:round(float(abs(_shrink(out.astype(np.float32),k)-source).mean()),3);facts={"mean_difference_after_shrinking":off()}
         if model and tones=="source":out=_tones(out,source,k,edges);facts={"mean_difference_after_shrinking":off(),"before_tones":facts["mean_difference_after_shrinking"]}
     if has:
-        b=_resize(alpha,k,edges,"BICUBIC" if kind=="data" else "LANCZOS")
+        b=given.astype(np.float32) if (given:=getattr(model,"alpha",None)) is not None else _resize(alpha,k,edges,"BICUBIC" if kind=="data" else "LANCZOS")
         if kind=="cutout":
             share=float((alpha>=128).mean())
             b=_cover(b,share)
@@ -441,6 +450,7 @@ def _values(rgb,model,limit,edges,parts,tick):
 
 def _with_model(source,model,limit,edges,parts,tick):
     import numpy as np
+    if (ready:=getattr(model,"picture",None)) is not None:return ready  # another program made it from this texture (chainner.Given)
     h,w=source.shape[:2];k=model.scale;out=np.empty((h*k,w*k,3),np.uint8);y=0
     if parts is not None:
         parts.mkdir(exist_ok=True)
@@ -474,5 +484,5 @@ def enlarge_file(source,folder,*,kind,scale,edges="mirror",tones="source",model=
         out.save(folder/name,format="PNG")
         with Image.open(folder/name) as again:same= again.size==(image.width*scale,image.height*scale) and again.tobytes()==out.tobytes()
         if not same:raise ValueError("The written image differs from the result")
-    r={"schema_version":1,"kind":"texture-upscale","engine":__version__,"input":meta,"class":kind,"scale":scale,"native_scale":getattr(model,"about",{}).get("native_scale",scale) if model else None,"edges":edges,"backend":getattr(model,"backend","realesrgan") if model else "lanczos","made_by":maker({"backend":"model" if model else "lanczos","model":getattr(model,"about",{}).get("id"),"class":kind,"scale":scale}),"tones":tones if model else None,"runtime":{**(model.about if model else {"device":"cpu"}),"pillow":_pillow()[1],"numpy":numpy.__version__},"memory":{**limit.state(),"peak_bytes":model.peak()} if model else None,"measured":facts,**extra,"output":{"file":name,"width":out.width,"height":out.height,**stream_hash(folder/name)}}
+    r={"schema_version":1,"kind":"texture-upscale","engine":__version__,"input":meta,"class":kind,"scale":scale,"native_scale":getattr(model,"about",{}).get("native_scale",scale) if model else None,"edges":edges,"backend":getattr(model,"backend","realesrgan") if model else "lanczos","made_by":maker({"backend":"model" if model and getattr(model,"ai",True) else "lanczos","model":getattr(model,"about",{}).get("id"),"class":kind,"scale":scale}),"tones":tones if model else None,"runtime":{**(model.about if model else {"device":"cpu"}),"pillow":_pillow()[1],"numpy":numpy.__version__},"memory":{**limit.state(),"peak_bytes":model.peak()} if model and limit else None,"measured":facts,**extra,"output":{"file":name,"width":out.width,"height":out.height,**stream_hash(folder/name)}}
     (folder/"receipt.json").write_text(json.dumps(r,indent=2)+"\n",encoding="utf-8",newline="\n");return r

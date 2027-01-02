@@ -114,22 +114,23 @@ def speed(b):
     import gc,statistics
     import numpy as np
     from PIL import Image
-    from reverseforge import texture_runs as runs,upscale
+    from reverseforge import defects,texture_runs as runs,upscale
     have=b.models();gpu=b.a.device=="gpu";side=min(b.a.size,256) if gpu else 32;a=np.stack([np.asarray(picture(7,side))]);out={};bad=[]
     for m in have:
         got={}
         for p in ("fp32","fast" if gpu else "bf16"):
             net=upscale.Model(m,4,device=b.a.device,precision=p);y=net.infer(a);net.again();took=[]
-            for _ in range(7 if gpu else 1):s=time.perf_counter();y=net.infer(a);took.append(time.perf_counter()-s)
-            got[p]={"used":net.about["precision"],"went_back_from":net.about.get("went_back_from"),"seconds":round(statistics.median(took),4),"card_peak_mib":round(net.peak()/2**20) if gpu else None};got[p+"_"]=y[0].astype(int);del net;gc.collect()
+            for _ in range(7 if gpu else 1):s=time.perf_counter();again=net.infer(a);took.append(time.perf_counter()-s)
+            # infer refuses NaN and infinite numbers, so a picture that is here has none.
+            got[p]={"used":net.about["precision"],"seconds":round(statistics.median(took),4),"slowest":round(max(took),4),"same_each_time":bool((again==y).all()),"card_peak_mib":round(net.peak()/2**20) if gpu else None,"defects":[x["defect"] for x in defects.look(a[0],y[0],"color")]};got[p+"_"]=y[0].astype(int);del net;gc.collect()
             if gpu:import torch;torch.cuda.empty_cache()
-        x,y=[got.pop(k) for k in list(got) if k.endswith("_")];d=abs(x-y);one,two=got.values()
-        out[m]={"fp32":one,"small":two,**({"times_faster":round(one["seconds"]/two["seconds"],2)} if gpu else {"note":"no speed on a processor, which only imitates these numbers"}),"difference_of_255":{"mean":round(float(d.mean()),3),"p99":float(np.percentile(d,99)),"max":int(d.max()),"shift":round(float((y-x).mean()),3)}}
+        x,y=[got.pop(k) for k in list(got) if k.endswith("_")];d=abs(x-y);one,two=got.values();colors=[round(float(v),3) for v in (y-x).mean((0,1))]
+        out[m]={"fp32":one,"small":two,**({"times_faster":round(one["seconds"]/two["seconds"],2)} if gpu else {"note":"no speed on a processor, which only imitates these numbers"}),"difference_of_255":{"mean":round(float(d.mean()),3),"p99":float(np.percentile(d,99)),"max":int(d.max()),"shift_red_green_blue":colors}}
         i=Image.fromarray(np.concatenate([x,y,np.clip(d*32,0,255)],1).astype(np.uint8));q=b.base/f"{m}-fp32-{two['used']}-diferenca-x32.png";i.save(q);b.pictures.append(q)
-        if d.mean()>1 or two["went_back_from"] or gpu and two["used"]=="fp32":bad.append(m)
+        if d.mean()>1 or max(map(abs,colors))>.5 or set(two["defects"])-set(one["defects"]):bad.append(m)
     if gpu:
         at=b.place("rapido");f=folder(at,("stone_wall_albedo","metal_plate_albedo"),b.a.size);d=b.rf("texture-pipeline","run",b.recipe(at,f,precision="fast"),"--authorized");root=at/"projeto";rows=[r for j in next(x for x in d["steps"] if x["step"]=="make")["facts"]["jobs"] for r in runs.results(root,j)];assert d["complete"] and rows and all(r["precision"] in ("fp16","bf16") for r in rows),rows;assert b.rf("texture-set","check",root,d["set"])["ok"]
-    assert not bad,json.dumps({"too different or not faster numbers":bad,"models":out});return out
+    assert not bad,json.dumps({"too different, shifted in color, or with a new defect":bad,"models":out});return out
 def formats(b):
     """Erro de BC4, BC5 e do alfa de BC3 contra o melhor que o formato permite"""
     import numpy as np

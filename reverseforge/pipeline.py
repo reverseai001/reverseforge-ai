@@ -53,7 +53,8 @@ def check(r,at=None):
     scales=r.get("scales",[])
     if not isinstance(scales,list) or any(type(k) is not int or k not in (2,4) for k in scales) or len(set(scales))!=len(scales):raise ValueError("scales: 2, 4 or both")
     if r.get("device","cpu") not in ("cpu","gpu"):raise ValueError("device: cpu or gpu. It is never exchanged for the other one")
-    if r.get("precision","fp32") not in ("fp32","fast") or r.get("precision")=="fast" and r.get("device")!="gpu":raise ValueError("precision: fp32, or fast with the graphics card")
+    from .upscale import refuse_precision
+    refuse_precision(r.get("precision","fp32"),r.get("device","cpu"))
     if type(r.get("sample",False)) is not bool or type(r.get("memory_percent",80)) is not int or not 10<=r.get("memory_percent",80)<=95:raise ValueError("sample is true or false, and memory_percent between 10 and 95")
     for k in ("corrections","suggestions"):
         v=r.get(k,[])

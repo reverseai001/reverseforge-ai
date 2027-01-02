@@ -74,7 +74,7 @@ class RunTests(unittest.TestCase):
         with patch("reverseforge.upscale.found",return_value=["x4plus"]):r=self.begin(ai=True,sample=True)
         spec=jobs.Queue(self.root).show(r["jobs"][0])["spec"];self.assertEqual(("realesrgan","cpu"),(spec["params"]["backend"],spec["params"]["device"]));self.assertIn("x4plus",spec["needs"]["tools"]);plan=json.loads((self.root/spec["inputs"][0]["path"]).read_text(encoding="utf-8"));self.assertEqual({"color":"realesrgan","normal":"lanczos","data":"lanczos"},{x["class"]:x["backend"] for x in plan["files"]})
         class Fake:
-            def __init__(self,*a,**k):self.scale=2;self.about={"device":"cpu"}
+            def __init__(self,*a,**k):self.scale=2;self.about={"device":"cpu","precision":"fp32"}
             def infer(self,x):return np.repeat(np.repeat(x,2,1),2,2)
             def free(self):return None
             def peak(self):return None
@@ -90,7 +90,7 @@ class RunTests(unittest.TestCase):
         with patch("reverseforge.upscale.found",return_value=["x4plus","x2plus"]):r=self.begin(ai=True,compare=True,control=True)
         plan=json.loads((self.root/jobs.Queue(self.root).show(r["jobs"][0])["spec"]["inputs"][0]["path"]).read_text(encoding="utf-8"));self.assertEqual({"lanczos":4,"x4plus":4,"x4plus-tones":4,"x2plus":4},{k:sum(x["to"][0].startswith(k+"/") for x in plan["files"]) for k in ("lanczos","x4plus","x4plus-tones","x2plus")});self.assertEqual({"color"},{x["class"] for x in plan["files"]})
         class Fake:
-            def __init__(self,name,scale,device):self.scale=scale;self.about={"device":"cpu"};self.add=10 if name=="x2plus" else 0
+            def __init__(self,name,scale,device,precision="fp32"):self.scale=scale;self.about={"device":"cpu","precision":precision};self.add=10 if name=="x2plus" else 0
             def infer(self,x):return np.repeat(np.repeat(np.clip(x.astype(int)+self.add,0,255).astype(np.uint8),2,1),2,2)
             def free(self):return None
             def peak(self):return 5000

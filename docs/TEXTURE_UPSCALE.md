@@ -171,9 +171,9 @@ Expected: the same order as in section 26, much faster. Another order, or defect
 - Tiles overlap by 32 pixels, and no step was measurable at their borders. The result still depends slightly on the tile size, mostly with `x2plus`. The receipt records it.
 
 ## Faster numbers on the card
-`fp32` is the standard. `texture-set run --device gpu --precision fast`, or `"precision": "fast"` in a recipe, lets each model calculate with the 16-bit numbers that it was made for: `fp16` for PBRify SPAN V4 and RealisticRescaler, `bf16` for UltraSharp V2 and PBRify Upscaler V4, which cannot use `fp16`.
+`fp32` is the standard and the reference for quality. `texture-set run --device gpu --precision fp16`, `bf16` or `fast` (in a recipe: `"precision"`) asks for 16-bit numbers. `fast` takes for each model the ones that it was made for: `fp16` for PBRify SPAN V4 and RealisticRescaler, `bf16` for UltraSharp V2 and PBRify Upscaler V4, which cannot use `fp16`.
 - Nothing has to be installed: no TensorRT, no ONNX, no CUDA Toolkit.
-- With `bf16` the weights and the last layer stay `fp32`, because a number of 8 bits is too coarse to write a picture with. If the small numbers run over, `fast` goes back to `fp32` by itself and says so.
+- With `bf16` the weights and the last layer stay `fp32`, because a number of 8 bits is too coarse to write a picture with. Nothing goes back to `fp32` by itself: `fp16` is refused before the start if a texture needs UltraSharp V2 or PBRify V4, and a texture whose numbers run over (NaN or infinite) gets that as its problem and no picture.
 - Every result names the numbers it was made with. What is ready is not made again for another precision.
 - `python scripts/verify-engine.py --device gpu --only speed --authorized` compares time, memory and picture for the four models. **How much faster it is on the RTX 5070 is not measured yet**, so it is no standard. How little the picture changes: BENCHMARK 46.
 

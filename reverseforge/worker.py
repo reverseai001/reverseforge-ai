@@ -225,17 +225,19 @@ class TextureSet:
     @staticmethod
     def check(params,inputs):
         if len(inputs)!=1 or not inputs[0]["path"].startswith("inputs/texture-plans/"):raise ValueError("Use the plan of one texture folder")
-        from .upscale import MODELS,NETS,backend_of
-        p=_options(params,{"backend":("lanczos",lambda v:v in ("lanczos",*NETS)),"models":([],lambda v:isinstance(v,list) and len(set(map(str,v)))==len(v)<=len(MODELS) and all(isinstance(x,str) and x in MODELS for x in v)),"scale":(2,lambda v:type(v) is int and v in (1,2,4)),"bc7":(0,_whole(0,1)),"device":("cpu",lambda v:v in ("cpu","gpu")),"memory_percent":(80,_whole(10,95)),"precision":("fp32",lambda v:v in ("fp32","fast"))})
+        from .upscale import MODELS,NETS,PRECISIONS,backend_of,refuse_precision
+        p=_options(params,{"backend":("lanczos",lambda v:v in ("lanczos",*NETS)),"models":([],lambda v:isinstance(v,list) and len(set(map(str,v)))==len(v)<=len(MODELS) and all(isinstance(x,str) and x in MODELS for x in v)),"scale":(2,lambda v:type(v) is int and v in (1,2,4)),"bc7":(0,_whole(0,1)),"device":("cpu",lambda v:v in ("cpu","gpu")),"memory_percent":(80,_whole(10,95)),"precision":("fp32",lambda v:v in PRECISIONS),"received":(0,_whole(0,1))})
         ai=p["backend"]!="lanczos"
         if ai and p["scale"]==1 or not ai and (p["device"]=="gpu" or p["models"]) or p["backend"]=="model" and not any(backend_of(x)=="model" for x in p["models"]):raise ValueError("This plan does not fit its method")
-        if p["precision"]!="fp32" and p["device"]!="gpu":raise ValueError("precision=fast is for the graphics card")
+        refuse_precision(p["precision"],p["device"],p["models"] or ["x4plus"])
         if p["precision"]=="fp32":del p["precision"]
+        if p["received"] and (p["device"]!="cpu" or p.get("precision")):raise ValueError("What another program made needs no device here")
+        if not p["received"]:del p["received"]
         if not p["models"]:del p["models"]  # a plan with Real-ESRGAN stays the same job as before
         return p
     @staticmethod
     def needs(params,inputs):
-        ai=params["backend"]!="lanczos";return _needs(tools=tuple(params.get("models") or ("x4plus",)) if ai else (),packages=("pillow","numpy",*(("torch","spandrel") if ai else ()),*(("etcpak",) if params["bc7"] else ())),ram=4*GIB,vram=3*GIB if ai and params["device"]=="gpu" else 0,disk=2*GIB)
+        ai=params["backend"]!="lanczos" and not params.get("received");return _needs(tools=tuple(params.get("models") or ("x4plus",)) if ai else (),packages=("pillow","numpy",*(("torch","spandrel") if ai else ()),*(("etcpak",) if params["bc7"] else ())),ram=4*GIB,vram=3*GIB if ai and params["device"]=="gpu" else 0,disk=2*GIB)
     @staticmethod
     def run(ctx):
         from .texture_runs import run

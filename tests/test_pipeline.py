@@ -62,12 +62,23 @@ class Way(Base):
     def test_fast_numbers_are_asked_for_and_never_taken_by_themselves(self):
         from reverseforge import worker
         good=json.loads(json.dumps(pipeline.EXAMPLE));good.update(project=str(self.base/"p"),source={"folder":str(self.base/"t")},packs={"folder":str(self.base/"z")});self.assertEqual("fast",pipeline.check({**good,"precision":"fast"})["precision"])
-        for bad in ({"precision":"fast","device":"cpu"},{"precision":"bf16"}):
+        for bad in ({"precision":"fast","device":"cpu"},{"precision":"bf16","device":"cpu"},{"precision":"half"}):
             with self.assertRaisesRegex(ValueError,"precision"):pipeline.check({**good,**bad})
+        for p in ("fp16","bf16"):self.assertEqual(p,pipeline.check({**good,"precision":p})["precision"])
         d=self.go(until="plan");self.assertRaisesRegex(ValueError,"precision",runs.begin,self.base/"novo",d["set"],authorized=True,device="cpu",ai=False,precision="fast")
         said=lambda **k:worker.TextureSet.check({"backend":"model","models":["pbrify-v4"],"device":"gpu",**k},[{"path":"inputs/texture-plans/a.json"}])
         self.assertEqual("fast",said(precision="fast")["precision"]);self.assertNotIn("precision",said(precision="fp32"),"the same job as before this choice")
         with self.assertRaisesRegex(ValueError,"graphics card"):said(precision="fast",device="cpu")
+        self.assertEqual("bf16",said(precision="bf16")["precision"]);self.assertEqual("fp16",said(precision="fp16",models=["pbrify-span-v4","realistic-rescaler"])["precision"])
+        with self.assertRaisesRegex(ValueError,"fp16 is not for pbrify-v4"):said(precision="fp16",models=["pbrify-v4","pbrify-span-v4"])
+    def test_numbers_that_run_over_end_the_texture_and_nothing_takes_their_place(self):
+        """No silent way back to fp32."""
+        try:import torch
+        except ImportError:self.skipTest("needs PyTorch")
+        from reverseforge import upscale
+        m=object.__new__(upscale.Model);m.torch=torch;m.device="cpu";m.type=torch.float32;m.mixed=False;m.shrink=1;m.about={"precision":"bf16"};n=[];m.net=lambda x:n.append(1) or x/0
+        with self.assertRaisesRegex(ValueError,"invalid numbers .* with bf16"):m.infer(np.ones((1,8,8,3),np.uint8))
+        self.assertEqual(([1],{"precision":"bf16"}),(n,m.about))
     def test_every_pass_keeps_its_report_and_other_commands_do_not_load_this(self):
         self.go(until="sort");had=len(pipeline.reports(self.base/"novo",limit=99))
         for _ in range(4):self.go(only=["project"])

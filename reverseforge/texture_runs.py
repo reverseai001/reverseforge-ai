@@ -8,6 +8,7 @@ import errno
 import functools
 import json
 import os
+import re
 import shutil
 import statistics
 import struct
@@ -159,10 +160,11 @@ def _parts(rows):
 def _states(root):return {r["job_id"]:r for r in jobs.Queue(root).list()} if _inside(root,"private/queue.db")[1].is_file() else {}
 
 def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_percent=80,control=False,models=None,scale=None,paths=None,subject="color",precision="fp32"):
-    """Queue what is missing. precision: fast lets each model use smaller numbers on the card; what is ready is not made again for it. scale: 2 or 4, to have the other size too; the plan of the person stays as it is. paths: only these textures. subject: what a comparison is about. device is where the model calculates, cpu or gpu, and is never exchanged later."""
+    """Queue what is missing. precision: fp32, or smaller numbers on the card: fp16, bf16, or fast (the one that each model was made for); what is ready is not made again for it. scale: 2 or 4, to have the other size too; the plan of the person stays as it is. paths: only these textures. subject: what a comparison is about. device is where the model calculates, cpu or gpu, and is never exchanged later."""
+    from .upscale import refuse_precision
     if not authorized:raise ValueError("Explicit authorization required")
     if device not in ("cpu","gpu"):raise ValueError("Say where to calculate: cpu or gpu")
-    if precision not in ("fp32","fast") or precision=="fast" and device!="gpu":raise ValueError("precision: fp32, or fast with the graphics card")
+    refuse_precision(precision,device)
     d=d_=sets.load(root,ident)
     if not Path(d["folder"]).is_dir():raise ValueError("This folder is not there now")
     if flow.settings(root)["mode"]=="cloud":raise ValueError("A texture folder is read on this computer, and this project works only in the cloud. Change the mode of the project")
@@ -182,6 +184,7 @@ def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_pe
     from .upscale import backend_of,found
     gone=sorted({r.get("model") or "x4plus" for p in parts for r in p if r["backend"]!="lanczos"}-set(found()))
     if gone:raise ValueError("Not on this computer: "+", ".join(gone)+". texture-models --download --authorized --only "+" ".join(gone)+" fetches it. Nothing was started, and no other model takes its place")
+    refuse_precision(precision,device,sorted({r.get("model") or "x4plus" for p in parts for r in p if r["backend"]!="lanczos"}))
     place=_inside(root,"inputs/texture-plans")[1];artifacts._make(root,place);out=[];stamp=int(time.time())
     for i,p in enumerate(parts):
         plan={"schema_version":1,"kind":"texture-plan","set":ident,"folder":d["folder"],"part":[i+1,len(parts)],"made":time.time_ns(),"files":[{k:r[k] for k in ("path","sha",*HOW,*NET,"to")} for r in p],**({"reference":True} if compare else {})};name=f"{ident}-{digest_object(plan)[:12]}.json"
@@ -190,6 +193,15 @@ def begin(root,ident,*,authorized,device,ai,sample=False,compare=False,memory_pe
         size=sum(_out(r["pixels"],r["format"])*len(r["to"]) for r in p);out.append(flow.start(root,"texture-set",[a],params=params,limits={"seconds":86400,"output_bytes":max(GIB,3*size)},authorized=True)["job_id"])
     with projects._lock(root):d=sets.load(root,ident);d["runs"]=[*d.get("runs",[]),{"jobs":out,"at":stamp,"sample":sample,**({"compare":True} if compare else {}),**({"scale":scale} if scale and scale!=d_["plan"]["scale"] else {}),"files":sum(map(len,parts))}][-MOST_RUNS:];sets._save(root,d)
     return {"status":"queued","jobs":out,"files":sum(map(len,parts)),**({"keep_their_original":{k:out_[k] for k in KEPT if out_.get(k)}} if any(out_.get(k) for k in KEPT) else {})}
+def receive(root,ident,rows,batch,models):
+    """Queue the pictures that another program made from a batch (chainner.py). They go the way of every result: checked, written as the plan says, and kept as a job. rows: of _wanted, with given (the name in the folder) and given_sha. batch: {folder, edges, by, precision}."""
+    d=sets.load(root,ident);plan={"schema_version":1,"kind":"texture-plan","set":ident,"folder":d["folder"],"part":[1,1],"made":time.time_ns(),"received":batch,"files":[{k:r[k] for k in ("path","sha",*HOW,*NET,"to","given","given_sha")} for r in rows]};check_plan(plan,root)
+    place=_inside(root,"inputs/texture-plans")[1];artifacts._make(root,place);name=f"{ident}-{digest_object(plan)[:12]}.json";(place/name).write_text(json.dumps(plan,ensure_ascii=False,indent=1)+"\n",encoding="utf-8",newline="\n")
+    a=artifacts.add(root,"inputs/texture-plans/"+name,authorized=True,origin="Pictures that "+batch["by"]+" made")["id"];size=sum(_out(r["pixels"],r["format"])*len(r["to"]) for r in rows)
+    if shutil.disk_usage(root).free<size+GIB:raise ValueError("Not enough free disk space for the results")
+    j=flow.start(root,"texture-set",[a],params={"backend":"model" if models else "lanczos",**({"models":models} if models else {}),"scale":rows[0]["scale"],"bc7":int(any(r["format"]=="bc7" for r in rows)),"device":"cpu","received":1},limits={"seconds":86400,"output_bytes":max(GIB,3*size)},authorized=True)["job_id"]
+    with projects._lock(root):d=sets.load(root,ident);d["runs"]=[*d.get("runs",[]),{"jobs":[j],"at":int(time.time()),"sample":False,"scale":rows[0]["scale"],"files":len(rows)}][-MOST_RUNS:];sets._save(root,d)
+    return j
 def _all(root,d,ai=True,**which):
     s,v=sets._where(**which)
     with sets.closing(sets._db(root,d["id"])) as db:return list(sets.steps(d,db.execute(f"SELECT *,{sets._KIND} is_,{sets._TRUST} trust FROM files WHERE {s} ORDER BY path",v),ai))
@@ -231,7 +243,7 @@ def _rates(rows):
     """{(method, format, model): seconds for a million pixels, one number for each texture}"""
     out={}
     for r in rows:
-        if r.get("seconds") and r.get("pixels"):out.setdefault(_kind(r),[]).append(r["seconds"]/r["pixels"]*1e6)
+        if r.get("seconds") and r.get("pixels") and not r.get("by"):out.setdefault(_kind(r),[]).append(r["seconds"]/r["pixels"]*1e6)
     return out
 def estimate(todo,done,device=None):
     """Seconds for the rest as a range, from results of this computer. Groups without a measurement are named and not guessed."""
@@ -367,7 +379,7 @@ def audit(root,ident,*,deep=True):
                 if r.get("problem"):continue
                 w=(asked or {}).get((r["path"],r["to"][0]));who=maker(r)
                 if asked is not None and (w is None or maker(w)["model"]!=who["model"] or any(w[k]!=r[k] for k in ("class","scale","format"))):say("not what the plan asked",path=r["path"],asked=w and maker(w)["name"],made=who["name"])
-                if who["ai"] and p and not r.get("reused") and r["device"]!=p.get("device"):say("another device",path=r["path"],asked=p.get("device"),used=r["device"])
+                if who["ai"] and p and not r.get("reused") and r["device"]!=("chaiNNer" if p.get("received") else p.get("device")):say("another device",path=r["path"],asked=p.get("device"),used=r["device"])
                 if not run.get("compare"):twice+=_key(r) in seen;seen[_key(r)]=j
                 for to in r["to"]:
                     at=base/"files"/to
@@ -401,6 +413,9 @@ def check_plan(p,root=None):
             names.add(n.casefold())
     # Only a folder that the person chose in this project is read, whatever a plan says.
     if root is not None and sets.load(root,p["set"])["folder"]!=p["folder"]:raise ValueError("The plan names another folder than the one that was chosen")
+    if (g:=p.get("received")) is not None:
+        if not isinstance(g,dict) or set(g)-{"border"}!={"folder","edges","by","precision"} or type(g.get("border",0)) is not int or not 0<=g.get("border",0)<=64 or not isinstance(g["by"],str) or not 0<len(g["by"])<=60 or any(not isinstance(r.get("given"),str) or not re.fullmatch(r"[0-9A-Za-z._-]{1,120}\.png",r["given"]) for r in p["files"]):raise ValueError("The plan names an invalid place")
+        if root is not None and g["folder"] not in [b["folder"] for b in sets.load(root,p["set"]).get("batches",[])]:raise ValueError("The plan names a folder that is no batch of these textures")
     return p
 def _earlier(root,d,own):
     """Results of attempts that never ended, for example from an older version: {key: (file, row)}."""
@@ -425,9 +440,10 @@ def _crowd(rows,free):
     return max(1,min(8,(os.cpu_count() or 2)-1,int((free or 2*GIB)//2//(most*64))))
 def run(ctx):
     from . import dds,monitor,tiles,upscale as u,usage
-    p=ctx.params;plan=check_plan(load_object(ctx.inputs[0][0],64*MIB),ctx.root);folder=Path(plan["folder"]);rows=plan["files"];n=len(rows);old=ctx.checkpoint or {};files=ctx.out/"files";log=ctx.out/ROWS;tmp=ctx.work/"one";keep=ctx.work/"parts";model=limit=None;named=None;fresh=set()
+    from .chainner import Given
+    p=ctx.params;plan=check_plan(load_object(ctx.inputs[0][0],64*MIB),ctx.root);folder=Path(plan["folder"]);rows=plan["files"];n=len(rows);old=ctx.checkpoint or {};files=ctx.out/"files";got_=plan.get("received");log=ctx.out/ROWS;tmp=ctx.work/"one";keep=ctx.work/"parts";model=limit=None;named=None;fresh=set()
     if not folder.is_dir():raise ValueError("The folder with the textures is not there now")
-    files.mkdir(exist_ok=True);done=min(old.get("done",0),n);have=_lines(log)[:done] if log.is_file() else [];done=len(have);log.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in have),encoding="utf-8",newline="\n");before=_earlier(ctx.root,sets.load(ctx.root,plan["set"]),ctx.job)
+    files.mkdir(exist_ok=True);have=_lines(log)[:n] if log.is_file() else [];done=next((i for i,r in enumerate(have) if r.get("path")!=rows[i]["path"]),len(have));have=have[:done];log.write_text("".join(json.dumps(r,ensure_ascii=False)+"\n" for r in have),encoding="utf-8",newline="\n");before=_earlier(ctx.root,sets.load(ctx.root,plan["set"]),ctx.job)
     def ready(name):
         nonlocal model,limit,named
         if model and name==named:return
@@ -439,7 +455,7 @@ def run(ctx):
     def remember(i):ctx.save({"done":i,**(limit.state() if limit else {k:old[k] for k in ("tile","batch","events") if k in old})},i,n)
     def one(i,r):
         """One texture: its row, with a problem instead of a result if it could not be done."""
-        start=time.monotonic();src=folder/r["path"];place=tmp/str(i);ai=r["backend"]!="lanczos";base={**{k:r[k] for k in ("path","sha",*HOW,"to")},**{k:r.get(k) for k in NET}}
+        start=time.monotonic();src=folder/r["path"];place=tmp/str(i);ai=r["backend"]!="lanczos" and not got_;base={**{k:r[k] for k in ("path","sha",*HOW,"to")},**{k:r.get(k) for k in NET},**({"by":got_["by"]} if got_ else {})}
         try:
             if sets._linked(folder,r["path"]):raise ValueError("Links are not followed")
             if stream_hash(src)["sha256"]!=r["sha"]:raise ValueError("The texture changed since the plan was made. Read the folder again")
@@ -452,8 +468,8 @@ def run(ctx):
                 if ai:remember_at(i)
                 # What takes the place of a DDS gets the same kind of header, the same word about colors and mipmaps down to the same size.
                 like=dds.as_before(src,r["format"],r["scale"]) if r["format"]!="png" and src.suffix.lower()==".dds" else {}
-                fresh.add(i);got=u.enlarge_file(src,place,**like,kind=r["class"],scale=r["scale"],model=model if ai else None,limit=limit if ai else None,tones=r.get("tones") or "source",format=r["format"],parts=keep if ai else None,tick=lambda *_:remember_at(i) if ai else None);o=got["output"];out=place/o["file"]
-                row={**base,"made_by":got["made_by"]["name"],"width":o["width"],"height":o["height"],"pixels":o["width"]*o["height"],"size":o["size"],"output_sha":o["sha256"],"device":"gpu" if ai and p["device"]=="gpu" else "cpu",**({"precision":model.about["precision"]} if ai else {}),"seconds":round(time.monotonic()-start,3),"measured":got["measured"],**({"native_scale":got["native_scale"]} if got.get("native_scale") else {}),**({"dds":got["dds"]} if "dds" in got else {})}
+                fresh.add(i);given=Given(got_,r) if got_ else None;got=u.enlarge_file(src,place,**like,kind=r["class"],scale=r["scale"],model=given or (model if ai else None),edges=got_["edges"] if got_ else "mirror",limit=limit if ai else None,tones=r.get("tones") or ("model" if given and not given.ai else "source"),format=r["format"],parts=keep if ai else None,tick=lambda *_:remember_at(i) if ai else None);o=got["output"];out=place/o["file"]
+                row={**base,"made_by":got["made_by"]["name"],"width":o["width"],"height":o["height"],"pixels":o["width"]*o["height"],"size":o["size"],"output_sha":o["sha256"],"device":"chaiNNer" if got_ else "gpu" if ai and p["device"]=="gpu" else "cpu",**({"precision":model.about["precision"]} if ai else {"precision":got_["precision"],"given_sha":r["given_sha"]} if got_ else {}),"seconds":round(time.monotonic()-start,3),"measured":got["measured"],**({"native_scale":got["native_scale"]} if got.get("native_scale") else {}),**({"dds":got["dds"]} if "dds" in got else {})}
                 if plan.get("reference"):
                     try:x=_reference(u,src,r["class"],r["scale"],**({"model":model,"limit":limit,"tones":r.get("tones") or "source"} if ai else {}))
                     except ValueError:x=None  # the small copy of a map was refused; the result itself was not
@@ -472,8 +488,8 @@ def run(ctx):
     print(f"start: {done} of {n} are ready",flush=True)
     while done<n:
         held=None
-        if rows[done]["backend"]!="lanczos":
-            ready(rows[done].get("model") or "x4plus")
+        if rows[done]["backend"]!="lanczos" or got_:
+            if not got_:ready(rows[done].get("model") or "x4plus")
             with usage.Held() if plan.get("reference") else nullcontext() as held:v=[one(done,rows[done])]
         else:
             part=[]

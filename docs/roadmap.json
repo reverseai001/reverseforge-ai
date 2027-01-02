@@ -4491,7 +4491,7 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "--precision fast for texture-set, recipes and MCP; back to fp32 by itself when numbers run over; each row names its numbers. On a processor bf16 changes the picture by at most 0.6 of 255 on average (BENCHMARK 46). Open: time, memory and fp16 on the RTX 5070, then the owner decides about the standard. TensorRT stays out until this is measured.",
+      "note": "--precision fast for texture-set, recipes and MCP; or fp16/bf16 by name; never back to fp32 by itself, invalid numbers end the texture; each row names its numbers. On a processor bf16 changes the picture by at most 0.6 of 255 on average (BENCHMARK 46). Open: time, memory and fp16 on the RTX 5070, then the owner decides about the standard. TensorRT stays out until this is measured.",
       "proof": "partial",
       "accept": "The stage speed passes on the RTX 5070 and shows time, memory and difference for the four models; the owner has seen the pictures.",
       "evidence": [

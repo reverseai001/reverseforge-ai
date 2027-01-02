@@ -11,7 +11,7 @@ sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def fake(made):
     class Fake(Net):
         """Writes down what it was asked to load, as the real one says it."""
-        def __init__(self,name,scale,device="cpu",**k):super().__init__(scale);made.append(name);self.about={"id":name,"model":upscale.MODELS[name]["name"],"device":"cpu","weights_sha256":upscale.MODELS[name]["sha256"]};self.backend=upscale.backend_of(name)
+        def __init__(self,name,scale,device="cpu",**k):super().__init__(scale);made.append(name);self.about={"id":name,"model":upscale.MODELS[name]["name"],"device":"cpu","precision":"fp32","weights_sha256":upscale.MODELS[name]["sha256"]};self.backend=upscale.backend_of(name)
         def free(self):return None
         def peak(self):return None
     return Fake
