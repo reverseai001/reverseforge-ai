@@ -1024,3 +1024,59 @@ Guardado palavra por palavra; só a marcação das listas mudou. Vale como diret
 > Preserve todo o trabalho anterior de GPU, PyTorch, TensorRT, chaiNNer, DDS e automação.
 > Quero entender a causa raiz dessa baixa cobertura antes de avançarmos para o processamento em massa. Apresente evidências do código, o que foi efetivamente reaproveitado, o que estava desconectado e o que precisa ser corrigido.
 > Não considere testes sintéticos suficientes para declarar o reconhecimento pronto. Nosso objetivo é produzir texture packs de jogos reais, não apenas passar testes automatizados.
+
+# Pedido do dono de 02/01/2027: reconhecimento visual híbrido
+Texto integral:
+
+> Li integralmente a auditoria RECONHECIMENTO.md. Concordo com a correção estrutural e com a necessidade de medir a precisão, mas não quero que o reconhecimento visual complementar fique apenas como pesquisa ou recomendação futura.
+>
+> Continue o desenvolvimento do motor enquanto estou longe do computador.
+>
+> Implemente uma arquitetura híbrida e modular de reconhecimento visual de texturas, reaproveitando integralmente as funcionalidades existentes.
+>
+> Prioridades:
+>
+> 1. Audite e aproveite a integração existente do SigLIP 2, verificando se ela está efetivamente conectada ao classificador unificado e aos fluxos automatizados.
+> 2. Implemente um provedor DINOv2 para extração de características, similaridade visual, agrupamento de texturas e classificação por exemplos.
+> 3. Avalie e implemente DINOv3 como provedor opcional, respeitando sua licença e verificando se oferece benefícios concretos.
+> 4. Implemente um adaptador opcional para Qwen3-VL 4B e 8B, destinado principalmente aos casos desconhecidos, ambíguos ou conflitantes.
+> 5. Combine evidências estruturais da engine, nomes, modelos 3D, análise técnica dos pixels, reconhecimento visual e conhecimento aprendido.
+> 6. Implemente reconhecimento hierárquico de categoria, material, submaterial e tipo de mapa, mantendo essas dimensões independentes.
+> 7. Implemente agrupamento por similaridade, armazenamento persistente dos embeddings, deduplicação e reaproveitamento das classificações.
+> 8. Desenvolva aprendizado por exemplos e propagação controlada de rótulos, evitando que eu precise classificar milhares de texturas manualmente.
+> 9. Separe os conjuntos de aprendizado, calibração e avaliação para evitar resultados artificialmente inflados.
+> 10. Implemente processamento em lote, retomada após interrupção, cache, registro de desempenho e gerenciamento de VRAM.
+> 11. Utilize uma estratégia de escalonamento: métodos baratos primeiro e modelos mais sofisticados somente quando necessários.
+> 12. Integre os recursos ao motor, CLI, API, MCP e pipeline existente, sem desenvolver novas telas do Studio neste momento.
+> 13. Prepare a execução local na minha RTX 5070, com instalação opcional dos modelos e verificação de dependências.
+> 14. Realize testes automatizados e benchmarks com conjuntos públicos de texturas devidamente licenciados, sem depender inicialmente do meu FFXII.
+> 15. Preserve os mapas técnicos e os arquivos originais. Nenhuma IA visual deve sobrescrever evidências estruturais confiáveis sem registrar o conflito.
+> 16. Documente licenças, limitações, precisão, cobertura, desempenho, consumo de memória e evidências reais.
+>
+> Não abandone funcionalidades anteriores, não duplique classificadores e não transforme desconhecidos em respostas aparentemente corretas.
+>
+> O objetivo não é simplesmente adicionar modelos de IA, mas construir um sistema de reconhecimento visual integrado, reutilizável, progressivamente mais inteligente e aplicável a diferentes jogos e engines.
+>
+> Não espere minha disponibilidade para avançar nas tarefas que podem ser desenvolvidas na VM. Quando eu retornar ao PC, quero validar o sistema integrado com as 33.792 texturas reais do FFXII.
+>
+> Atualize o roadmap, publique os commits na branch atual e diferencie claramente implementação, testes automatizados, benchmarks públicos e validação real na minha GPU.
+>
+> Complemento após ler seu relatório final:
+>
+> Preserve integralmente as correções recém-implementadas, os 2.404 testes aprovados, o classificador unificado, as evidências da PhyreEngine e a integração com o chaiNNer.
+>
+> Concordo que precisamos medir a precisão com uma amostra rotulada do FFXII, mas isso não deve impedir o desenvolvimento dos provedores visuais enquanto estou longe do computador.
+>
+> Priorize o DINOv2 como primeiro candidato complementar ao SigLIP 2. Avalie DINOv3 e Qwen3-VL mediante benefícios mensuráveis, compatibilidade, licença e consumo de recursos. Não torne todos os modelos obrigatórios.
+>
+> Quero também minimizar o trabalho manual de rotulagem. Desenvolva mecanismos de agrupamento visual, seleção de amostras representativas, aprendizado por exemplos e propagação controlada das minhas correções. Mantenha uma amostra independente para medir a precisão real.
+>
+> Garanta que o reconhecimento visual esteja efetivamente integrado ao inventário, ao classificador unificado e ao pipeline de produção, para não repetirmos o problema de funcionalidades desenvolvidas e posteriormente ignoradas pelo fluxo principal.
+>
+> Não inicie produção em massa nem declare a precisão validada antes dos testes reais no meu computador.
+>
+> Continue autonomamente com tudo que puder desenvolver e testar na VM. Quando eu retornar ao PC, quero executar uma sequência consolidada de validação, preferencialmente automatizada pelo PowerShell, sem precisar repetir dezenas de procedimentos manuais.
+
+**Decisão do dono no mesmo dia, sobre o DINOv3:**
+
+> Eu aceito os termos do dinov3, execute o comando.
