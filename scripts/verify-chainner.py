@@ -74,7 +74,7 @@ def main():
             with zipfile.ZipFile(sorted((base/"pacotes").glob("*.zip"))[0]) as z:inside=z.namelist()[:6]
             step("packs",packs=[x["file"] for x in p["packs"]],any_order=v["any_order"],paths_of_the_first=inside);assert sums()==before,"a model file changed";step("models",unchanged=True)
             side=a.size*2;sheet=Image.new("RGBA",(side*2,side*len(shown)),(90,90,90,255))
-            for n,(o,m) in enumerate(shown):sheet.paste(o,(0,n*side));sheet.paste(m.crop(((m.width-side)//2,(m.height-side)//2,(m.width+side)//2,(m.height+side)//2)),(side,n*side))
+            for n,(o,m) in enumerate(shown):m=m.crop(((m.width-side)//2,(m.height-side)//2,(m.width+side)//2,(m.height+side)//2));sheet.paste(o,(0,n*side),o);sheet.paste(m,(side,n*side),m)  # as it is seen: what is transparent has a color too
             picture=base/"folha.png";sheet.convert("RGB").save(picture);picture=picture.read_bytes()
         except Exception as x:problem=f"{type(x).__name__}: {x}"[:3000]
     report={"schema_version":1,"kind":"verify-chainner","ok":problem is None,"system":platform.platform(),"engine":a.engine,"models":a.models,"size":a.size,"steps":steps,**report,**({"problem":problem} if problem else {}),"picture":"left: the original, twice as large without a filter; right: what came back","says_nothing_about":"any game"};text=json.dumps(report,ensure_ascii=False,indent=1)

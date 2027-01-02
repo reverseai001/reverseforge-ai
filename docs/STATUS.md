@@ -1065,3 +1065,12 @@ Referência: [issue #78](https://github.com/reverseai001/reverseforge-ai/issues/
 - **Achados pelos testes do GitHub:** o relatório de uma passada podia sobrescrever o de outra no mesmo segundo, e todo comando carregava o pipeline ao começar. Corrigidos.
 - **Conferência por etapas** (`scripts/verify-engine.py`, `505f88d`): 9 de 9 no Linux e no Windows do GitHub, com o PBRify SPAN V4 real no processador, incluindo pausa e processo derrubado. Na máquina do projeto, os quatro modelos reais passaram em 2x e 4x, também no processador ([execução 53240745437](https://github.com/reverseai001/reverseforge-ai/actions/runs/53240745437)).
 - **Não validado:** nada deste pedido rodou na RTX 5070 nem em um jogo. Um lote pausado na placa, o `venv-texturas` do dono e o VBF do FFXII esperam a etapa 6u de [TESTES_REAIS.md](TESTES_REAIS.md).
+
+## ReverseForge + chaiNNer, mods de textura 2x (02/01/2027, branch `claude/advanced-engine-a`, sem número de versão novo)
+- Pedidos N e O do dono ([DIRETRIZES.md](DIRETRIZES.md)). Uso, ambiente e limites: [CHAINNER.md](CHAINNER.md). Comando novo: `chainner`. Nenhuma tela.
+- **Precisão:** `fp32`, `fp16` e `bf16` pelo nome. A volta automática para `fp32` saiu: números inválidos viram o problema daquela textura, e cada resultado diz a precisão usada.
+- **Lotes:** uma categoria de chain e um modelo por vez, só 2x, com modelo, hash, configuração e resultado em `lote.json`. O que volta é conferido antes de virar resultado do projeto.
+- **TensorRT:** cada modelo convertido uma vez, comparado com FP32 e reutilizado. Um modelo que não converte, ou que muda a imagem demais, é dito pelo nome e não é usado.
+- **Com o chaiNNer 0.26.1 real:** as cinco chains, a volta, os ZIPs por categoria e a limpeza passaram no Linux e no Windows do GitHub, sem placa, com o PBRify SPAN V4 e sete imagens nossas ([execução 53248011210](https://github.com/reverseai001/reverseforge-ai/actions/runs/53248011210)). Os outros três modelos não passaram por ele.
+- **Achados com o programa real:** um valor do nó Save Image estava errado, e o chaiNNer fica parado depois de um erro em vez de encerrar. O motor agora lê o que ele diz e encerra.
+- **Não validado:** nada rodou na RTX 5070 nem em um jogo. Nenhuma engine do TensorRT foi criada. Etapa 6v de [TESTES_REAIS.md](TESTES_REAIS.md).

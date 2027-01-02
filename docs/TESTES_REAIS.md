@@ -537,6 +537,8 @@ Quatro coisas diferentes. Uma nunca vale pela outra. Os testes automatizados rod
 | Tirar só as texturas pedidas de um pacote | Sim | Sim, com um VBF nosso | Não usa a placa | **Não** com o VBF do jogo |
 | Palavras que as correções ensinam | Sim | Sim, e medido com 880 nomes públicos | Não usa a placa | **Não** |
 | Cálculo rápido na placa (`--precision fast`) | Sim | Só a diferença na imagem, no processador | **Não**: o ganho de tempo é desconhecido | **Não** |
+| Lotes para o chaiNNer e volta aos ZIPs, com PyTorch (`chainner`) | Sim | Sim, com o chaiNNer 0.26.1 real no processador e o PBRify SPAN V4 | **Não** | **Não** |
+| Engines do TensorRT (`chainner engines`) | Sim | Só com substitutos; a exportação para ONNX, com os modelos reais no processador | **Não** | **Não** |
 | Agente que conduz pelo MCP (`texture_work`) | Sim | Sim, com um servidor de verdade e um cliente do teste; nenhum modelo de linguagem participou | **Não** | **Não** |
 
 ### Checkpoint 6p — 01/01/2027: RTX 5070, modelos preferidos e classificação
@@ -707,6 +709,73 @@ notepad C:\ff12\receita.json                                                 # t
 **Não passa se** uma textura pronta for refeita depois da pausa ou da queda, ou se fila, log e pacote disserem modelos diferentes.
 **Isto não prova** nada dentro do jogo: para isso, as etapas 6q e 6r.
 **Para desfazer:** apague as pastas da receita. Para tirar um pacote acrescentado na parte 1: `& $py -m pip uninstall etcpak`.
+
+## 6v. Produção 2x com o chaiNNer (branch `claude/advanced-engine-a`)
+Tudo no PowerShell, com o Studio e o chaiNNer fechados. O que é cada coisa: [CHAINNER.md](CHAINNER.md). O jogo só é lido.
+
+**0. Preparar**, uma vez por janela do PowerShell. Troque os caminhos se forem outros:
+```powershell
+cd C:\ReverseAI\ReverseForge-Lab
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$env:PYTHONPATH = (Get-Location).Path; $env:PYTHONUTF8 = "1"
+$py = "C:\ReverseAI\FF12-Lab\gpu-env\Scripts\python.exe"
+git fetch origin claude/advanced-engine-a; git switch claude/advanced-engine-a; git pull --ff-only
+function rf { & $py -m reverseforge.cli @args }
+```
+**1. O chaiNNer.** Na janela dele: Dependency Manager, instale **PyTorch**, **ONNX** e **TensorRT** no Python integrado. Depois abra Settings uma vez e feche o programa.
+```powershell
+rf texture-models --folder "C:\ReverseAI\FF12-Lab\models" --authorized   # só aponta para os quatro modelos; nada é copiado
+rf chainner env --authorized
+```
+Procure `"usable": true`, `"made_for": true` e, em `tensorrt_numbers`, `fp16` e `bf16`. O que faltar aparece em `notes`. Se ele não achar o programa, acrescente `--program "C:\...\chaiNNer.exe"` a este e aos próximos comandos.
+
+**2. Conferir o caminho inteiro**, com sete imagens pequenas feitas pelo teste. Primeiro com PyTorch, depois com TensorRT:
+```powershell
+& $py scripts\verify-chainner.py --authorized
+& $py scripts\verify-chainner.py --engine tensorrt --authorized
+```
+O segundo cria as quatro engines na primeira vez. Só a exportação dos três modelos maiores levou de 3 a 4 minutos cada em um processador lento; o tempo da conversão na sua placa é desconhecido. Para refazer só uma: `rf chainner engines --models pbrify-v4 --again --authorized`. Se faltar memória da placa: `--tile 192`.
+
+**3. Um caso seu.** Comece com um mapa ou personagem:
+```powershell
+$vbf = "C:\Program Files (x86)\Steam\steamapps\common\FINAL FANTASY XII THE ZODIAC AGE\FFXII_TZA.vbf"
+$p = "C:\ReverseAI\FF12-Lab\projeto"; $tex = "C:\ReverseAI\FF12-Lab\texturas"; $lotes = "C:\ReverseAI\FF12-Lab\lotes"
+rf chainner inventory $vbf --game ffxii --csv C:\ReverseAI\FF12-Lab\inventario.csv     # só nomes; veja em folders o que existe
+rf project-init $p --slug ff12 --title FF12 --authorized
+rf texture-packs take $vbf --out $tex --find "**/c1004/**" --authorized
+$t = (rf texture-set add $p $tex --authorized | ConvertFrom-Json).id
+rf texture-set scan $p $t --authorized
+rf texture-kinds sort $p $t --game ffxii
+rf texture-set settle $p $t --scale 2 --model auto --goal remaster
+rf chainner inventory $p $t --csv C:\ReverseAI\FF12-Lab\texturas.csv                   # olhe a coluna revisar
+```
+Corrigir uma pasta inteira: `rf texture-kinds correct $p $t --where "path=**/pasta/**" --to object=floor stuff=stone`.
+
+**4. Um lote por vez**, até ele dizer `Nothing is left`:
+```powershell
+$lote = (rf chainner prepare $p $t --engine tensorrt --limit 50 --out $lotes --authorized | ConvertFrom-Json).batch
+rf chainner run $lote --authorized
+rf chainner take $lote --authorized
+rf chainner clean $lote              # mostra o que sairia; com --authorized, apaga
+```
+Sem `--engine tensorrt`, o lote usa o PyTorch. `--where theme=monstros` ou `stuff=metal` escolhe. Para ver na janela, abra `chain.chn` do lote, aperte Run e siga no `take`.
+
+**5. ZIPs por categoria:**
+```powershell
+rf texture-packs build $p $t --out C:\ReverseAI\FF12-Lab\zips --by theme --title "FF12 2x" --authorized
+$z = @(Get-ChildItem C:\ReverseAI\FF12-Lab\zips\*.zip).FullName
+if ($z.Count -gt 1) { rf texture-packs check $z[0] --more $z[1..($z.Count-1)] } else { rf texture-packs check $z[0] }
+```
+Instale um ZIP no Vortex, com o External File Loader, e abra o jogo.
+
+**6. A organização dos mods que você já tem**, só pastas e quantidades:
+```powershell
+Get-ChildItem "$env:APPDATA\Vortex\finalfantasy12\mods" -Recurse -File -Include *.dds,*.phyre | Group-Object { ($_.FullName.Substring("$env:APPDATA\Vortex\finalfantasy12\mods".Length+1) -split '\\' | Select-Object -SkipLast 1 | Select-Object -First 9) -join '/' } | Sort-Object Count -Descending | Select-Object Count,Name -First 80 | Out-File C:\ReverseAI\FF12-Lab\vortex-pastas.txt
+```
+**Mande** os dois `chainner-...zip` da parte 2, a resposta do `env` e o `vortex-pastas.txt`. **Não mande** texturas do jogo nem dos mods.
+**Passa se** a parte 2 terminar duas vezes com `CHAINNER_OK`, a parte 4 disser `"ok": true`, a parte 5 `"any_order": true`, e o jogo mostrar a textura nova.
+**Não passa se** uma engine ficar `refused` ou `not convertible` (mande o motivo), a cor mudar, ou aparecer uma emenda.
+**Para desfazer:** tire o ZIP pelo Vortex. As pastas em `FF12-Lab` criadas aqui são `projeto`, `texturas`, `lotes` e `zips`; as engines ficam em `$HOME\ReverseForge\chainner\engines`.
 
 ## 6o. O especialista guiado no Skyrim (branch `claude/advanced-engine-a`, sem instalador ainda)
 **Antes:** a 6n feita, e o Skyrim instalado pela Steam. O motor não escreve na pasta do jogo: quem copia é você.

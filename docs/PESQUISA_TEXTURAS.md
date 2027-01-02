@@ -92,3 +92,6 @@ A lista com licença, hash e medidas está em `texture-models` e em [TEXTURE_UPS
 1. Categoria herdada do modelo que usa a textura (`asset-reference-map`). É o que falta para os mapas do FFXII.
 2. Um segundo jogo da PhyreEngine (FFX), depois de ver um arquivo real.
 3. As avaliações feitas a olho no laboratório do FFXII não estão no projeto. Só a preferência foi registrada, sem números.
+
+## Organização de pacotes do FFXII: o que ficou sem resposta (02/01/2027)
+O PS2 HD Texture Pack (443), o The Zodiac Age Remastered (292) e o FF12specgen não puderam ser lidos: o Nexus recusa leitura automática, a busca não mostra a organização interna, e o repositório do FF12specgen não abriu como público. Nada sobre eles foi suposto. A parte 6 da etapa 6v de [TESTES_REAIS.md](TESTES_REAIS.md) lista só as pastas dos mods que o dono já tem. O que se sabe do External File Loader está em [CHAINNER.md](CHAINNER.md).

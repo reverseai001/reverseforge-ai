@@ -1480,3 +1480,18 @@ Uma imagem nossa, de tijolos com granulado, 32 pixels para 128, no processador, 
 | RealisticRescaler | 0,60 | 4 | `fp16` |
 
 - **Limites:** uma imagem pequena. O processador só imita esses números: **nenhum tempo foi medido**, e `fp16` nos dois últimos só roda na placa. Falta a etapa `speed` na RTX 5070 (TESTES_REAIS 6u).
+
+## 47. Os quatro modelos em ONNX, o passo antes do TensorRT
+Exportados com as versões que o chaiNNer 0.26.1 fixa (PyTorch 2.7.0, Spandrel 0.4.1, ONNX 1.16.0), no processador, e comparados com o PyTorch no ONNX Runtime. Diferenças de 255.
+
+| Modelo | Tile | Média | Maior | Exportar | Memória | Operações |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PBRify V4 (DAT2) | 256 | 0,00005 | 0,0005 | 177 s | 3,5 GB | 34.266 |
+| UltraSharp V2 (DAT2) | 64 | 0,0001 | 0,002 | 29 s | | 17.218 |
+| PBRify SPAN V4 | 512 | 0,00005 | 0,0004 | 9 s | 1,5 GB | 81 |
+| RealisticRescaler (ESRGAN) | 128 | 0,0006 | 0,055 | | | |
+| RealisticRescaler (ESRGAN) | 512 | 0,0001 | 0,006 | 214 s | 3,6 GB | 1.190 |
+
+- A exportação não perde nada que se veja. O que mudar na imagem virá de BF16, de FP16 ou do TensorRT.
+- Com tamanho livre, como o nó do chaiNNer exporta, o DAT2 também acerta em outros tamanhos (16 e 64 pixels), com 41.077 operações.
+- **Limites:** nenhuma engine do TensorRT foi criada, porque falta uma placa NVIDIA. O UltraSharp V2 não foi comparado em 256. Nenhum tempo daqui vale para a RTX 5070.

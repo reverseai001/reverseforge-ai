@@ -719,3 +719,216 @@ Guardado palavra por palavra; só a marcação das listas mudou. Vale como diret
 > Atualize o roadmap e a documentação, diferenciando funcionalidades implementadas, testes automatizados, testes aprovados na RTX 5070 e testes efetivamente realizados em jogos.
 > Não priorize refinamentos visuais do Studio nesta etapa. Corrija apenas os defeitos que comprometam a confiabilidade do motor e de seus resultados.
 > Não baixe modelos adicionais, não utilize serviços pagos e não publique releases sem autorização. Ao terminar, forneça os comandos exatos para validar os avanços localmente no Windows.
+
+# Pedido do dono de 02/01/2027: ReverseForge Engine + chaiNNer, mods de textura 2x
+
+> Nova direção do projeto — ReverseForge Engine + chaiNNer
+> Vamos iniciar a aplicação prática do motor no nosso projeto de remasterização de texturas, começando por Final Fantasy XII: The Zodiac Age.
+> Decidimos utilizar o chaiNNer como processador principal de imagens por IA. O Studio ficará em segundo plano, pois neste momento quero priorizar a produção de mods, não o desenvolvimento da interface gráfica.
+> O GPT ficará responsável pela orientação geral, pesquisa de modelos, planejamento e avaliação artística. Você ficará responsável pela implementação técnica, automação, classificação, integração e utilização do motor ReverseForge.
+> 1. Ambiente de processamento
+> Meu computador possui uma NVIDIA RTX 5070 Blackwell.
+> O ambiente já validado está em:
+> `C:\ReverseAI\FF12-Lab\gpu-env\Scripts\python.exe`
+> Os modelos estão em:
+> `C:\ReverseAI\FF12-Lab\models`
+> Estou usando o chaiNNer 0.26.1.
+> Investigue no código oficial do chaiNNer se podemos reutilizar o Python e as dependências existentes sem comprometer o ReverseForge. Caso não seja seguro, proponha um ambiente separado com o mínimo de instalações e duplicações.
+> Não altere nem faça downgrade no ambiente funcional do ReverseForge.
+> Investigue também:
+>
+> * Compatibilidade com Blackwell e CUDA.
+> * Utilização dos Tensor Cores pelo PyTorch.
+> * FP16, BF16 e TF32, quando suportados pelos modelos.
+> * Tile size, consumo de VRAM e desempenho.
+> * Possibilidade de utilização futura do chaiNNer em linha de comando.
+> * Se existe ganho prático com TensorRT para nossos modelos DAT2, SPAN e ESRGAN.
+>
+> Não presuma compatibilidade sem evidência. Diferencie o que for validado na sua VM do que depender da minha RTX 5070.
+> 2. Organização do projeto
+> Crie uma solução simples, utilizando o que já existe no motor, para:
+>
+> * Inventariar arquivos por metadados.
+> * Classificar texturas por categoria de objeto.
+> * Classificar texturas por material.
+> * Classificar texturas por finalidade do mapa.
+> * Agrupar mapas pertencentes ao mesmo material.
+> * Identificar duplicações e texturas compartilhadas.
+> * Preparar lotes para o chaiNNer.
+> * Guardar o modelo e as configurações utilizadas em cada lote.
+> * Receber as imagens processadas.
+> * Validar dimensões, canais, transparência e formatos.
+> * Preparar ZIPs modulares com manifesto e relatório de conflitos.
+>
+> Não crie uma nova interface gráfica. Priorize CLI, scripts PowerShell e funções existentes do ReverseForge.
+> Os caminhos relevantes são:
+> Jogo:
+> `C:\Program Files (x86)\Steam\steamapps\common\FINAL FANTASY XII THE ZODIAC AGE`
+> Vortex:
+> `%APPDATA%\Vortex\finalfantasy12\mods`
+> Laboratório:
+> `C:\ReverseAI\FF12-Lab`
+> Motor:
+> `C:\ReverseAI\ReverseForge-Lab`
+> Não extraia o VBF inteiro. Não modifique a instalação original do jogo. Trabalhe com inventários de metadados e materiais próprios ou autorizados.
+> 3. Referências externas
+> Investigue a organização, metodologia, formatos e compatibilidade destes projetos:
+>
+> * PS2 HD Texture Pack For PC:
+> https://www.nexusmods.com/finalfantasy12/mods/443
+> * The Zodiac Age Remastered:
+> https://www.nexusmods.com/finalfantasy12/mods/292
+> * FF12 External File Loader:
+> https://www.nexusmods.com/finalfantasy12/mods/170
+> * FF12specgen:
+> https://github.com/Zeneric09/FF12specgen
+>
+> Utilize-os como referências técnicas e organizacionais. Respeite as permissões dos autores.
+> Investigue especialmente as categorias shared, map, chara, high, bg_obj, gadget, treasure, weapon e summon.
+> 4. Classificação
+> Quero separar as texturas em três dimensões independentes:
+> Categoria de objeto:
+>
+> * Arquitetura.
+> * Chão e terreno.
+> * Céu e fundos.
+> * Vegetação.
+> * Objetos.
+> * Personagens.
+> * NPCs.
+> * Monstros.
+> * Armas e equipamentos.
+> * Tesouros.
+> * Texturas compartilhadas.
+> * Outros.
+>
+> Material:
+>
+> * Pedra.
+> * Madeira.
+> * Metal.
+> * Tecido.
+> * Couro.
+> * Pele.
+> * Cabelo.
+> * Vegetação.
+> * Vidro.
+> * Outros.
+>
+> Finalidade do mapa:
+>
+> * Diffuse/albedo.
+> * Normal.
+> * Specular.
+> * Roughness.
+> * Ambient occlusion.
+> * Height/displacement.
+> * Metalness.
+> * Opacity/alpha.
+> * Emissive.
+> * Mapas combinados.
+> * Desconhecido.
+>
+> Não presuma que o FFXII utiliza todos os mapas PBR modernos. Investigue quais existem efetivamente na pipeline gráfica do jogo.
+> Quando houver baixa confiança na classificação, marque a textura para revisão manual em vez de classificá-la arbitrariamente.
+> 5. Perfis de processamento
+> A resolução final do projeto será exclusivamente 2x.
+> Modelos principais já selecionados pelo GPT e pelo usuário durante os benchmarks:
+>
+> * 4x-PBRify_UpscalerV4.
+> * 4x-UltraSharpV2.
+> * 4x-PBRify_UpscalerSPANV4.
+> * 4x-RealisticRescaler.
+>
+> Os modelos são nativamente 4x. Podemos executar a IA e reduzir sua saída para 2x com um filtro adequado de redução.
+> Não utilizar Lanczos como método de upscale ou substituto automático das IAs.
+> Preferências já validadas visualmente:
+>
+> * Pedra: PBRify V4, seguido pelo UltraSharp V2.
+> * Madeira: PBRify V4, seguido pelo UltraSharp V2.
+> * Tecido: UltraSharp V2.
+> * Metal: PBRify V4, seguido pelo UltraSharp V2.
+> * Metal com detalhes criativos adicionais: RealisticRescaler.
+> * SPAN V4: alternativa rápida ou seletiva.
+>
+> Não precisamos repetir os benchmarks de seleção dessas quatro IAs.
+> Mapas normais não devem passar automaticamente por modelos de cor. Preservar os originais como padrão quando forem adequados. Mapas técnicos e transparência devem receber tratamento separado.
+> 6. Integração com o chaiNNer
+> Investigue o formato real dos arquivos de chain da versão instalada e a possibilidade de criar templates válidos.
+> Quero inicialmente cinco templates simples:
+>
+> 1. Albedo/diffuse 2x.
+> 2. Texturas RGBA com tratamento separado de alpha.
+> 3. Normal maps.
+> 4. Mapas escalares.
+> 5. Personagens.
+>
+> Não invente IDs de nodes nem formatos de arquivos. Verifique no código oficial.
+> Se for possível automatizar a criação das chains com segurança, implemente. Caso contrário, documente exatamente as conexões e configurações para montarmos manualmente.
+> 7. Armazenamento e empacotamento
+> Economizar espaço em disco é prioridade.
+>
+> * Não duplicar os modelos existentes.
+> * Não duplicar o jogo inteiro.
+> * Não criar grandes benchmarks novamente.
+> * Processar um lote de cada vez.
+> * Reutilizar arquivos temporários quando possível.
+> * Implementar limpeza seletiva apenas de temporários produzidos pela própria pipeline.
+> * Não apagar arquivos existentes ou resultados aprovados automaticamente.
+>
+> Os ZIPs finais precisam ser modulares e possuir caminhos internos compatíveis com o External File Loader e Vortex.
+> Detectar conflitos entre pacotes e evitar que a ordem de instalação seja relevante quando não houver dependências reais.
+> Validar os formatos DDS, mipmaps, transparência e eventuais contêineres específicos.
+> 8. Primeira entrega
+> Nesta primeira etapa, não quero processar o jogo inteiro.
+> Quero receber:
+>
+> 1. Diagnóstico do ambiente chaiNNer e RTX 5070.
+> 2. Inventário das funcionalidades existentes do motor que podemos reutilizar.
+> 3. Implementação mínima da integração de inventário, classificação e preparação de lotes.
+> 4. Um exemplo funcional utilizando pequenas texturas sintéticas ou autorizadas.
+> 5. Templates de chain, se tecnicamente viável.
+> 6. Comandos PowerShell completos para executar os testes no meu computador.
+> 7. Relatório dos problemas, limitações e pendências.
+> 8. Atualização do roadmap, DIRETRIZES.md, STATUS.md e TESTES_REAIS.md.
+>
+> Preserve o trabalho anterior. Não volte a investir tempo em telas ou funcionalidades cosméticas do Studio.
+> Trabalhe na branch atual, com commits organizados, testes e documentação. Não faça merge na main nem publique releases nesta etapa.
+> Nosso objetivo é chegar rapidamente a uma pipeline prática de produção de mods de textura 2x, usando o ReverseForge como auxiliar e o chaiNNer como processador principal.
+>
+> Complementando o pedido anterior:
+> Considere concluída a investigação inicial das dependências do chaiNNer. Vou instalar somente o PyTorch no Python Integrated, mantendo o ambiente do ReverseForge separado.
+> Aceito sua proposta de implementar FP16 e BF16 no motor, considerando a compatibilidade individual dos quatro modelos principais e minha RTX 5070 Blackwell.
+> Implemente as seguintes condições:
+>
+> * FP32 permanece disponível e como referência de qualidade.
+> * FP16 e BF16 devem ser opções explícitas.
+> * Não realizar fallback silencioso de precisão ou modelo.
+> * Registrar a precisão realmente utilizada.
+> * Criar um teste curto que compare tempo, VRAM, estabilidade e diferenças de imagem em relação ao FP32.
+> * Verificar valores inválidos, NaN, alterações de cor e artefatos.
+> * Não tornar precisão reduzida padrão antes da validação na minha GPU.
+>
+> Investigue também se o chaiNNer 0.26.1 oferece as mesmas opções de precisão ou se existem limitações específicas na implementação dele.
+> Não quero, contudo, que essa otimização se transforme em uma nova etapa extensa de desenvolvimento. Após a implementação mínima, priorize a integração ReverseForge + chaiNNer solicitada anteriormente, especialmente o inventário, a classificação, a preparação de lotes e o recebimento das texturas processadas para empacotamento.
+> A parte mais importante agora é conseguir produzir mods de textura reais, sem depender do Studio.
+
+# Pedido do dono de 02/01/2027: TensorRT desde o início
+
+> Decidimos utilizar TensorRT desde o início da produção definitiva das texturas.
+> O changelog oficial do chaiNNer 0.26.0 confirma suporte nativo à conversão e inferência TensorRT, inclusive BF16.
+> Vou instalar ONNX e TensorRT pelo Dependency Manager.
+> Acrescente à integração em desenvolvimento:
+>
+> * Suporte aos templates TensorRT do chaiNNer.
+> * Conversão dos quatro modelos principais para engines reutilizáveis.
+> * BF16 para os modelos DAT2, quando compatível.
+> * FP16 para SPAN e ESRGAN, quando compatível.
+> * Configuração de tiles e dimensões adequada à RTX 5070.
+> * Registro das configurações e reutilização das engines entre lotes.
+> * Preservação dos modelos originais.
+> * Validação de qualidade e desempenho.
+> * Identificação explícita de modelos não convertíveis.
+>
+> Não precisamos repetir os benchmarks de seleção artística das IAs. Precisamos apenas validar a aceleração e preparar o fluxo definitivo de produção 2x.
+> Priorize a integração com a implementação atual, sem criar novas interfaces ou aumentar desnecessariamente o escopo do projeto.

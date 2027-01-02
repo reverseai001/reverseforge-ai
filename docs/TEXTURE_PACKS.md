@@ -100,6 +100,7 @@ O Lanczos é só o controle das medidas (`--control`). Sem um modelo do plano no
 | `--by object`, `map`, `stuff`, `group` | Um ZIP por resposta |
 | `--maps normal roughness` | Só estes mapas |
 | `--only ID` | Só estes pacotes, com os IDs que `plan` mostra |
+| `--by theme` | As doze categorias da produção no FFXII: arquitetura, chão, céu, vegetação, objetos, personagens, NPCs, monstros, armas, tesouros, compartilhadas e outros. O que ninguém identificou sai à parte |
 | `--by all` ou `scale` | Um ZIP completo |
 | `--scales 2 4` | 2x e 4x como alternativas, que dizem isso uma da outra |
 | `--custom lista.json` | Pacotes seus: `[{"title": "Mundo", "parts": [{"where": {"object": ["ground", "sky"]}, "scale": 2}]}]` |

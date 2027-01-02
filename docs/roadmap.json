@@ -4491,9 +4491,47 @@
       "status": "review",
       "owner": "claude",
       "target": "engine",
-      "note": "--precision fast for texture-set, recipes and MCP; or fp16/bf16 by name; never back to fp32 by itself, invalid numbers end the texture; each row names its numbers. On a processor bf16 changes the picture by at most 0.6 of 255 on average (BENCHMARK 46). Open: time, memory and fp16 on the RTX 5070, then the owner decides about the standard. TensorRT stays out until this is measured.",
+      "note": "--precision fast for texture-set, recipes and MCP; or fp16/bf16 by name; never back to fp32 by itself, invalid numbers end the texture; each row names its numbers. On a processor bf16 changes the picture by at most 0.6 of 255 on average (BENCHMARK 46). Open: time, memory and fp16 on the RTX 5070, then the owner decides about the standard. TensorRT goes through chaiNNer: chainner-tensorrt.",
       "proof": "partial",
       "accept": "The stage speed passes on the RTX 5070 and shows time, memory and difference for the four models; the owner has seen the pictures.",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
+    },
+    {
+      "id": "chainner-batches",
+      "title": "2x textures through chaiNNer: inventory, batches with a chain, checked return, packs by category",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "texture-packs"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "Command chainner. Five templates, run by the real chaiNNer 0.26.1 on a processor (workflow job chainner). One batch at a time; model, hash and settings in lote.json; wrong size, lost alpha, another picture or another model is refused. Open: the owner's card, a real FFXII batch, and a pack seen in the game.",
+      "proof": "partial",
+      "accept": "Step 6v: CHAINNER_OK on the owner's computer, one batch of FFXII taken back whole, and one pack of it seen in the game.",
+      "evidence": [
+        "implemented",
+        "own_files"
+      ]
+    },
+    {
+      "id": "chainner-tensorrt",
+      "title": "TensorRT engines of the four models: made once, compared with fp32, used for all batches",
+      "area": "mods",
+      "priority": 1,
+      "depends": [
+        "chainner-batches"
+      ],
+      "status": "review",
+      "owner": "claude",
+      "target": "engine",
+      "note": "bf16 for DAT2 at 256, fp16 for SPAN and ESRGAN at 512. ONNX of a fixed size equals PyTorch (BENCHMARK 47). An engine is refused when its picture is too far from fp32, or for another card or version. Only stand-ins were tried: no runner has an NVIDIA card. Open: building, time, memory and picture on the RTX 5070.",
+      "proof": "partial",
+      "accept": "chainner engines on the RTX 5070 gives each of the four models a state with time, memory and difference, and a batch runs with an engine that is ready.",
       "evidence": [
         "implemented",
         "own_files"
