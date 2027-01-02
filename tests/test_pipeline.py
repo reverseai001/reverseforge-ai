@@ -59,4 +59,32 @@ class Way(Base):
         with q._tx() as c:c.execute("UPDATE jobs SET expires=0 WHERE state='running'")  # the minutes that a lost worker keeps its work
         x=subprocess.run(args,env=env,stdin=subprocess.DEVNULL,capture_output=True,timeout=110);d=json.loads(x.stdout);self.assertEqual((0,True),(x.returncode,d["complete"]),d["steps"][-1]);self.assertEqual([j],self.facts(d,"make")["jobs"],"the same job goes on")
         done=root/"runs/jobs"/j/"out/files";now={f.name:(f.read_bytes(),f.stat().st_mtime_ns) for f in done.rglob("*.png")};self.assertEqual(40,len(now));self.assertEqual({f.name:v for f,v in ready.items()},{f.name:now[f.name] for f in ready},"what was ready was neither made nor written again");self.assertEqual(0,self.facts(d,"check")["made_twice"])
+@unittest.skipIf(np is None,"needs Pillow and numpy")
+class Agent(Base):
+    """An agent leads the whole way over MCP, with a real server process."""
+    def setUp(self):
+        super().setUp();from tests.test_v510 import noise
+        f=self.base/"jogo"
+        for i in range(3):noise(f/f"stone_wall{i}_albedo.png",i,(32,32))
+        self.ident=sets.add(self.root,f,authorized=True)["id"];sets.scan(self.root,self.ident,authorized=True);kinds.sort(self.root,self.ident);self.env={**os.environ,"PYTHONPATH":str(ROOT),"PYTHONUTF8":"1"}
+    def allow(self,**k):
+        from reverseforge import mcp_server
+        g=mcp_server.Grants();g.allow(self.root,data=True,authorized=True,**k);return g
+    def ask(self,*calls):
+        rows=[{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-11-25"}},{"jsonrpc":"2.0","id":1,"method":"tools/list"},*({"jsonrpc":"2.0","id":i+2,"method":"tools/call","params":{"name":"texture_work","arguments":{"project":"alvo",**c}}} for i,c in enumerate(calls))]
+        p=subprocess.run([sys.executable,"-m","reverseforge.cli","mcp-serve"],env=self.env,input="".join(json.dumps(r)+"\n" for r in rows),capture_output=True,text=True,timeout=60);v=[json.loads(l)["result"] for l in p.stdout.splitlines()];return {t["name"] for t in v[1]["tools"]},[(r["isError"],r["content"][0]["text"] if r["isError"] else json.loads(r["content"][0]["text"])) for r in v[2:]]
+    def test_it_is_not_there_until_the_owner_allows_it(self):
+        self.allow();names,(r,)=self.ask({});self.assertNotIn("texture_work",names);self.assertTrue(r[0]);self.assertIn("not allowed",r[1])
+        from reverseforge import mcp_server
+        with self.assertRaisesRegex(ValueError,"data of the project too"):mcp_server.Grants().allow(self.root,work=True,authorized=True)
+    def test_plan_start_wait_check_and_pack(self):
+        self.allow(work=True);names,v=self.ask({},{"action":"plan","plan":{"maps":"keep","folder":"/etc"}},{"action":"start","make":{"packs":{"folder":"/tmp/x"}}},{"action":"start","make":{"device":"auto"}},{"action":"pause","make":{}});self.assertIn("texture_work",names);self.assertEqual([False,True,True,True,True],[x[0] for x in v]);self.assertEqual(0,v[0][1]["sizes"]["2x"]["wanted"],"no model is here, so nothing is promised")
+        sets.settle(self.root,self.ident,method="classic");_,v=self.ask({"action":"plan","plan":{"scale":4}},{"action":"start","make":{"scales":[2,4],"packs":{"by":"all","title":"Pedra"}}});self.assertEqual([False,False],[x[0] for x in v],v);self.assertEqual("started",v[1][1]["status"])
+        end=time.monotonic()+50
+        while pipeline.running(self.root) and time.monotonic()<end:time.sleep(.2)
+        _,v=self.ask({},{"action":"check"});d=v[0][1];self.assertTrue(d["last_pass"] and d["last_pass"]["complete"],d);self.assertEqual({"wanted":3,"ready":3,"missing":0},{k:d["sizes"]["4x"][k] for k in ("wanted","ready","missing")});self.assertEqual(2,len(d["packs"]));self.assertNotIn(str(self.base),json.dumps(d["packs"]));self.assertTrue(v[1][1]["ok"]);self.assertEqual(2,len(list((self.base/"home/packs/alvo").rglob("*.zip"))))
+    def test_one_pass_at_a_time(self):
+        fd=pipeline._hold(self.root);self.addCleanup(os.close,fd);self.assertTrue(pipeline.running(self.root))
+        with self.assertRaisesRegex(ValueError,"at work already"):pipeline.start(self.root,self.ident,authorized=True)
+        with self.assertRaisesRegex(ValueError,"Another pass"):pipeline.run({"schema_version":1,"kind":"texture-recipe","project":str(self.root),"source":{"folder":str(self.base/"jogo")}},authorized=True)
 if __name__=="__main__":unittest.main()

@@ -9,10 +9,13 @@ The steps are the functions that the Studio and the single commands use, in the 
 change something in the window and let the recipe go on. --only and --until choose steps. The report says for each step what was
 done, what was there already and what failed; "complete" stands there only if nothing of the plan is missing.
 """
+import contextlib
 import json
 import os
 import re
+import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from . import artifacts,jobs,modpacks,needs,projects,texture_kinds as kinds,texture_runs as runs,texture_sets as sets
@@ -21,7 +24,7 @@ from .evidence import digest_object,load_object
 from .largefiles import MIB
 
 STEPS=("computer","project","take","read","sort","plan","make","check","pack","verify")
-PLACE="private/pipelines"
+PLACE="private/pipelines";LOCK="private/pipeline.lock"
 PLAN=("scale","method","format","off","model","tones","normal_model","goal","rules","maps","profile")
 PACKS=("by","custom","maps","only","base","title","version","fomod","partial")
 KEYS={"schema_version","kind","project","title","source","game","plan","corrections","suggestions","scales","device","memory_percent","sample","packs"}
@@ -225,11 +228,14 @@ def run(recipe,*,at=None,only=None,until=None,dry=False,authorized=False,say=lam
         if x not in STEPS:raise ValueError("Steps: "+", ".join(STEPS))
     if until:names=names[:names.index(until)+1]
     if only:names=[x for x in names if x in only]
-    w=Run(r,dry=dry,say=say);rows=[];begun=time.time();stopped=None
+    w=Run(r,dry=dry,say=say);rows=[];begun=time.time();held=None
     for n in names:
+        if held is None and not dry and (w.root/"project.json").is_file():
+            held=_hold(w.root)
+            if held is None:raise ValueError("Another pass over this project is at work. Its state: texture-pipeline reports, or the MCP tool texture_work")
         start=time.monotonic();say(step=n,state="begins")
         try:state,facts=getattr(w,n)()
-        except KeyboardInterrupt:stopped=n;state,facts="stopped",{"why":"Somebody ended it. Running the recipe again goes on here"}
+        except KeyboardInterrupt:state,facts="stopped",{"why":"Somebody ended it. Running the recipe again goes on here"}
         except (ValueError,OSError) as e:state,facts="failed",{"why":(str(e) or type(e).__name__)[:800]}
         except ImportError as e:state,facts="failed",{"why":f"{e.name} is missing in this Python. See: doctor, tools-align"}
         rows.append({"step":n,"state":state,"seconds":round(time.monotonic()-start,2),"facts":facts});say(step=n,state=state,seconds=rows[-1]["seconds"])
@@ -239,7 +245,62 @@ def run(recipe,*,at=None,only=None,until=None,dry=False,authorized=False,say=lam
     if not dry and (w.root/"project.json").is_file():
         from . import stores
         place=_inside(w.root,PLACE)[1];artifacts._make(w.root,place);stores._write(w.root,place/f"{int(begun)}-{d['recipe'][:8]}.json",d)
+    if held is not None:os.close(held)
     return d
+
+# ---- a pass that outlives the one who began it
+
+def _hold(root):
+    """One pass at a time for each project. The lock is free again even after a crash."""
+    p=_inside(root,LOCK)[1];artifacts._make(root,p.parent);fd=projects.open_lock(p)
+    if projects.lock_file(fd,wait=False):return fd
+    os.close(fd);return None
+def running(root):
+    p=_inside(root,LOCK)[1]
+    if not p.is_file():return False
+    fd=_hold(root)
+    if fd is not None:os.close(fd)
+    return fd is None
+def start(root,ident,*,authorized,scales=None,device="cpu",sample=False,packs=None,until=None):
+    """Begin a pass over a set that is in this project, in the Python of the worker, and return. The packs go to a fixed folder beside the projects, so nobody names a path."""
+    if not authorized:raise ValueError("Explicit authorization required")
+    root=projects._root(root);d=sets.load(root,ident)
+    if packs is not None and (not isinstance(packs,dict) or set(packs)-{"by","maps","only","title","version","fomod","partial"}):raise ValueError("packs: by, maps, only, title, version, fomod, partial")
+    if until not in (None,*STEPS):raise ValueError("Steps: "+", ".join(STEPS))
+    r=check({"schema_version":1,"kind":"texture-recipe","project":str(root),"source":{"folder":d["folder"]},"scales":scales or [],"device":device,"sample":sample,**({"packs":{**packs,"folder":str(needs.home()/"packs"/projects.status(root)["slug"])}} if packs is not None else {})})
+    if running(root):raise ValueError("A pass is at work already. Ask for its state, or pause it")
+    from . import stores,studio
+    place=_inside(root,PLACE)[1];artifacts._make(root,place);stores._write(root,place/"now.recipe",{"recipe":r,"until":until});(place/"now.state").unlink(missing_ok=True);log=place/"now.log";python=needs.worker_python();code=str(Path(__file__).resolve().parents[1])
+    extra={"creationflags":subprocess.CREATE_NEW_PROCESS_GROUP|subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {"start_new_session":True}
+    with log.open("wb") as f:p=subprocess.Popen([python,"-m","reverseforge.pipeline",str(root)],cwd=code,env=needs.worker_env(python),stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,close_fds=True,**extra)
+    threading.Thread(target=p.wait,daemon=True).start();end=time.monotonic()+20
+    while time.monotonic()<end and p.poll() is None and not (place/"now.state").is_file():time.sleep(.05)
+    if p.poll():
+        from .diagnostics import clean
+        raise ValueError("The pass could not begin: "+clean(log.read_text(encoding="utf-8",errors="replace"))[-300:])
+    return {"status":"started","set":ident,"steps":list(STEPS[:STEPS.index(until)+1] if until else STEPS)}
+def _child(root):
+    from . import stores
+    root=projects._root(root);place=_inside(root,PLACE)[1];d=load_object(place/"now.recipe",4*MIB);last=[0];now={"step":None,"at":None}
+    def say(**k):
+        fresh="state" in k;now.update(step=k.pop("step"),at=int(time.time()),**k)
+        if fresh or time.monotonic()-last[0]>1:
+            last[0]=time.monotonic()
+            with contextlib.suppress(OSError):stores._write(root,place/"now.state",now)  # only told; a file in use for a moment stops no work
+        print(json.dumps({**k,"step":now["step"]},ensure_ascii=False),flush=True)
+    r=run(d["recipe"],until=d["until"],authorized=True,say=say);return 0 if r["ok"] else 1
+def look(root,ident,*,ai=None):
+    """Where a set stands: the pass, what is ready at each size, the jobs, and the newest report."""
+    root=projects._root(root);d=sets.load(root,ident);at=_inside(root,PLACE)[1]/"now.state";on=running(root);r=check({"schema_version":1,"kind":"texture-recipe","project":str(root),"source":{"folder":d["folder"]}});w=Run(r);w.ident=ident
+    if ai is not None:w._ai=lambda:ai
+    made={};now=runs._states(root);last=d["runs"][-1]["jobs"] if d.get("runs") else []
+    for k in dict.fromkeys((d["plan"]["scale"],2,4)):v=w._at(k);made[f"{k}x"]={a:v[a] for a in ("wanted","ready","missing")}|({"seconds_left":[v["time"]["low_seconds"],v["time"]["high_seconds"]]} if v["time"]["covered"] else {})
+    old=next(iter(reports(root,limit=1)),None);full=next(iter(sorted((p for p in at.parent.glob("*.json")),reverse=True)),None) if at.parent.is_dir() else None;packs=next((x["facts"].get("packs") for x in (load_object(full,16*MIB)["steps"] if full else []) if x["step"]=="pack" and x["state"] in ("done","already")),None)
+    return {"set":ident,"pass_at_work":on,**({"now":load_object(at,MIB)} if on and at.is_file() else {}),"plan":{k:d["plan"].get(k) for k in ("scale","model","maps","goal")}|{"profile":(d["plan"].get("profile") or {}).get("id"),"rules":len(d["plan"].get("rules") or [])},"sizes":made,"jobs":[{"job":j,"state":now.get(j,{}).get("state","removed"),"progress":now.get(j,{}).get("progress")} for j in last],"made_by":[{k:x[k] for k in ("name","ai","textures","devices")} for x in runs.makers([x for _,x in runs.made(root,d).values()])],"last_pass":old,**({"packs":packs} if packs else {})}
+def pause(root,ident):
+    """Ends the work in hand after its piece. start() goes on there."""
+    return runs.pause(root,ident)
+
 def reports(root,*,limit=10):
     """The newest passes of this project, without the facts of each step."""
     p=_inside(projects._root(root),PLACE)[1];out=[]
@@ -259,3 +320,4 @@ def main(args):
     if args.report:
         with args.report.open("x",encoding="utf-8",newline="\n") as f:f.write(json.dumps(d,indent=1,ensure_ascii=False)+"\n")
     return d
+if __name__=="__main__":sys.exit(_child(sys.argv[1]))
